@@ -21,11 +21,14 @@ import 'widgets/restaurant_card.dart';
 /// No es "los mas cercanos": es la interseccion entre su ubicacion y las
 /// zonas de reparto que dibujamos en Google My Maps.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({this.onLogout, super.key});
+  const HomeScreen({this.onLogout, this.onLogin, super.key});
 
   /// Cerrar sesion. Si viene null, NO se muestra el boton: pasa cuando el
   /// usuario entro con "Explorar sin cuenta" y no tiene sesion que cerrar.
   final Future<void> Function()? onLogout;
+
+  /// Lleva a «Entrar» a quien esta mirando sin cuenta.
+  final VoidCallback? onLogin;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -104,9 +107,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Se le pasa la MISMA ubicacion con la que se cargo el Home: con eso el
   /// backend resuelve la distancia y la tarifa de envio del detalle, y los
   /// numeros que se ven en la carta coinciden con los de la tarjeta.
-  void _openRestaurant(Restaurant restaurant) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+  ///
+  /// La carta devuelve true si, sin cuenta, tocaron «Entrar para pedir».
+  Future<void> _openRestaurant(Restaurant restaurant) async {
+    final login = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (BuildContext context) => RestaurantDetailScreen(
           restaurant: restaurant,
           latitude: _place.latitude,
@@ -114,6 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+    if (login == true) widget.onLogin?.call();
   }
 
   /// Pide confirmacion antes de cerrar sesion.
@@ -177,50 +183,37 @@ class _HomeScreenState extends State<HomeScreen> {
         onOrders: () => setState(() => _tab = 1),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      children: <Widget>[
-        Text(
-          widget.onLogout == null
-              ? 'Explorando sin cuenta'
-              : 'Tu cuenta en Toro Go',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        const Text('Perfil del cliente · Próximamente'),
-        const SizedBox(height: AppSpacing.lg),
-        Card(
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          child: Column(
-            children: const <Widget>[
-              ListTile(
-                leading: Icon(Icons.person_outline_rounded),
-                title: Text('Información personal'),
-                subtitle: Text('Próximamente'),
-              ),
-              ListTile(
-                leading: Icon(Icons.favorite_border_rounded),
-                title: Text('Favoritos'),
-                subtitle: Text('Próximamente'),
-              ),
-              ListTile(
-                leading: Icon(Icons.notifications_none_rounded),
-                title: Text('Notificaciones'),
-                subtitle: Text('Próximamente'),
-              ),
-            ],
+    return Theme(
+      data: AppTheme.client(Theme.of(context)),
+      child: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const Text(
+            'Entrá para hacer tu pedido',
+            style: TextStyle(
+              color: AppTheme.ink,
+              fontSize: 26,
+              height: 1.15,
+              letterSpacing: -.5,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-        if (widget.onLogout != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.lg),
-          OutlinedButton.icon(
-            onPressed: _confirmLogout,
-            icon: const Icon(Icons.logout_rounded),
-            label: const Text('Cerrar sesión'),
+          const SizedBox(height: 8),
+          const Text(
+            'Con tu cuenta pedís, seguís tu comida en el mapa y guardás tus direcciones.',
+            style: TextStyle(
+              color: AppTheme.inkMuted,
+              fontSize: 15,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: widget.onLogin,
+            child: const Text('Entrar o crear cuenta'),
           ),
         ],
-      ],
+      ),
     );
   }
 
@@ -279,25 +272,10 @@ class _HomeScreenState extends State<HomeScreen> {
             indicatorColor: AppTheme.fill,
             selectedIndex: _tab,
             onDestinationSelected: (index) {
-              if (index == 1 && widget.onLogout == null) {
-                showDialog<void>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Tus pedidos'),
-                    content: const Text(
-                      'Iniciá sesión para consultar tus pedidos.',
-                    ),
-                    actions: <Widget>[
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Entendido'),
-                      ),
-                    ],
-                  ),
-                );
-                return;
-              }
-              setState(() => _tab = index);
+              // Sin cuenta no hay pedidos: Perfil explica como entrar.
+              setState(
+                () => _tab = index == 1 && widget.onLogout == null ? 2 : index,
+              );
             },
             destinations: const <NavigationDestination>[
               NavigationDestination(

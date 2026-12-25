@@ -90,16 +90,16 @@ void main() {
     expect(
       tester
           .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Hacer pedido'),
+            find.widgetWithText(FilledButton, 'Entrar para pedir'),
           )
           .onPressed,
-      isNull,
+      isNotNull,
     );
     await tester.tap(find.text('Vaciar carrito'));
     await tester.pumpAndSettle();
     expect(container.read(cartProvider).isEmpty, isTrue);
     expect(find.text('Tu carrito está vacío.'), findsOneWidget);
-    expect(find.text('Hacer pedido'), findsNothing);
+    expect(find.text('Entrar para pedir'), findsNothing);
     await tester.tap(find.text('Volver al menú'));
     await tester.pumpAndSettle();
     expect(find.text('Menú').hitTestable(), findsOneWidget);

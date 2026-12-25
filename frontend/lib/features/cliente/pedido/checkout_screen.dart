@@ -59,6 +59,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   bool _loading = true;
   bool _sending = false;
+
+  /// Mira sin cuenta: ve su carrito, pero para pedir tiene que entrar.
+  bool _guest = false;
   String? _error;
   final ScrollController _scroll = ScrollController();
   String _selectedTip = '0.00';
@@ -117,6 +120,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     });
 
     try {
+      final token = await AuthStorage().readToken();
+      if (!mounted) return;
+      if (token == null || token.isEmpty) {
+        setState(() {
+          _guest = true;
+          _loading = false;
+        });
+        return;
+      }
       final ApiClient api = await _session.client();
       final OrderRepository repository = OrderRepository(api);
       _repository = repository;
@@ -653,139 +665,144 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                             ),
                           ],
                         ),
-                      _CheckoutSection(
-                        children: <Widget>[
-                          const _SectionTitle('Entrega'),
-                          _AddressCard(
-                            address: _address,
-                            onTap: _openAddressPicker,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          TextField(
-                            key: const ValueKey('checkout-notes'),
-                            controller: _notesController,
-                            enabled: !locked,
-                            maxLength: 255,
-                            minLines: 1,
-                            maxLines: 3,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                              labelText: 'Nota para la cocina (opcional)',
-                              hintText: 'Ej.: la carne bien cocida',
-                              counterText: '',
+                      if (!_guest) ...[
+                        _CheckoutSection(
+                          children: <Widget>[
+                            const _SectionTitle('Entrega'),
+                            _AddressCard(
+                              address: _address,
+                              onTap: _openAddressPicker,
                             ),
-                          ),
-                        ],
-                      ),
-                      _CheckoutSection(
-                        children: <Widget>[
-                          const _SectionTitle('Propina al motorista'),
-                          const Text(
-                            'Opcional. El 100 % es para quien te lleva el pedido.',
-                            style: TextStyle(
-                              color: AppTheme.inkMuted,
-                              fontSize: 13,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: [
-                              for (final amount in [...tipPresets, null])
-                                ChoiceChip(
-                                  showCheckmark: false,
-                                  backgroundColor: Colors.white,
-                                  selectedColor: AppTheme.ink,
-                                  disabledColor: AppTheme.fill,
-                                  side: const BorderSide(
-                                    color: Color(0xFFDADDE1),
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  labelStyle: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: WidgetStateColor.resolveWith(
-                                      (states) =>
-                                          states.contains(
-                                                WidgetState.selected,
-                                              ) &&
-                                              !states.contains(
-                                                WidgetState.disabled,
-                                              )
-                                          ? Colors.white
-                                          : AppTheme.ink,
-                                    ),
-                                  ),
-                                  label: Text(switch (amount) {
-                                    null => 'Otro monto',
-                                    '0.00' => 'Sin propina',
-                                    _ => '\$$amount',
-                                  }),
-                                  selected: amount == null
-                                      ? _customTip ||
-                                            (_pending != null &&
-                                                !tipPresets.contains(
-                                                  _tipAmount,
-                                                ))
-                                      : !_customTip && _tipAmount == amount,
-                                  onSelected: locked
-                                      ? null
-                                      : (_) => setState(() {
-                                          _customTip = amount == null;
-                                          if (amount != null) {
-                                            _selectedTip = amount;
-                                          }
-                                        }),
-                                ),
-                            ],
-                          ),
-                          if (_customTip && _pending == null) ...<Widget>[
-                            const SizedBox(height: AppSpacing.sm),
+                            const SizedBox(height: AppSpacing.md),
                             TextField(
-                              controller: _tipController,
-                              enabled: !_sending,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              decoration: InputDecoration(
-                                labelText: 'Propina personalizada',
-                                prefixText: '\$ ',
-                                helperText: 'Hasta \$100.00',
-                                errorText: _tipError,
+                              key: const ValueKey('checkout-notes'),
+                              controller: _notesController,
+                              enabled: !locked,
+                              maxLength: 255,
+                              minLines: 1,
+                              maxLines: 3,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: const InputDecoration(
+                                labelText: 'Nota para la cocina (opcional)',
+                                hintText: 'Ej.: la carne bien cocida',
+                                counterText: '',
                               ),
-                              onChanged: (_) => setState(() {}),
                             ),
                           ],
-                        ],
-                      ),
-                      _CheckoutSection(
-                        children: <Widget>[
-                          const _SectionTitle('Resumen'),
-                          _SummaryRow(
-                            label: 'Subtotal',
-                            value: '\$${cart.subtotal}',
-                          ),
-                          _SummaryRow(
-                            label: 'Envío',
-                            value: _feeReady
-                                ? (_deliveryFee == null
-                                      ? '—'
-                                      : '\$$_deliveryFee')
-                                : '...',
-                            hint:
-                                _feeReady &&
-                                    _address != null &&
-                                    _deliveryFee == null &&
-                                    _error == null
-                                ? 'No llegamos a esa dirección'
-                                : null,
-                          ),
-                          _SummaryRow(label: 'Propina', value: '\$$_tipAmount'),
-                        ],
-                      ),
+                        ),
+                        _CheckoutSection(
+                          children: <Widget>[
+                            const _SectionTitle('Propina al motorista'),
+                            const Text(
+                              'Opcional. El 100 % es para quien te lleva el pedido.',
+                              style: TextStyle(
+                                color: AppTheme.inkMuted,
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                for (final amount in [...tipPresets, null])
+                                  ChoiceChip(
+                                    showCheckmark: false,
+                                    backgroundColor: Colors.white,
+                                    selectedColor: AppTheme.ink,
+                                    disabledColor: AppTheme.fill,
+                                    side: const BorderSide(
+                                      color: Color(0xFFDADDE1),
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    labelStyle: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: WidgetStateColor.resolveWith(
+                                        (states) =>
+                                            states.contains(
+                                                  WidgetState.selected,
+                                                ) &&
+                                                !states.contains(
+                                                  WidgetState.disabled,
+                                                )
+                                            ? Colors.white
+                                            : AppTheme.ink,
+                                      ),
+                                    ),
+                                    label: Text(switch (amount) {
+                                      null => 'Otro monto',
+                                      '0.00' => 'Sin propina',
+                                      _ => '\$$amount',
+                                    }),
+                                    selected: amount == null
+                                        ? _customTip ||
+                                              (_pending != null &&
+                                                  !tipPresets.contains(
+                                                    _tipAmount,
+                                                  ))
+                                        : !_customTip && _tipAmount == amount,
+                                    onSelected: locked
+                                        ? null
+                                        : (_) => setState(() {
+                                            _customTip = amount == null;
+                                            if (amount != null) {
+                                              _selectedTip = amount;
+                                            }
+                                          }),
+                                  ),
+                              ],
+                            ),
+                            if (_customTip && _pending == null) ...<Widget>[
+                              const SizedBox(height: AppSpacing.sm),
+                              TextField(
+                                controller: _tipController,
+                                enabled: !_sending,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: InputDecoration(
+                                  labelText: 'Propina personalizada',
+                                  prefixText: '\$ ',
+                                  helperText: 'Hasta \$100.00',
+                                  errorText: _tipError,
+                                ),
+                                onChanged: (_) => setState(() {}),
+                              ),
+                            ],
+                          ],
+                        ),
+                        _CheckoutSection(
+                          children: <Widget>[
+                            const _SectionTitle('Resumen'),
+                            _SummaryRow(
+                              label: 'Subtotal',
+                              value: '\$${cart.subtotal}',
+                            ),
+                            _SummaryRow(
+                              label: 'Envío',
+                              value: _feeReady
+                                  ? (_deliveryFee == null
+                                        ? '—'
+                                        : '\$$_deliveryFee')
+                                  : '...',
+                              hint:
+                                  _feeReady &&
+                                      _address != null &&
+                                      _deliveryFee == null &&
+                                      _error == null
+                                  ? 'No llegamos a esa dirección'
+                                  : null,
+                            ),
+                            _SummaryRow(
+                              label: 'Propina',
+                              value: '\$$_tipAmount',
+                            ),
+                          ],
+                        ),
+                      ],
                       if (_error != null)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -823,18 +840,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         children: <Widget>[
                           Row(
                             children: [
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Total',
+                                      _guest ? 'Subtotal' : 'Total',
                                       style: TextStyle(
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
                                     Text(
-                                      'Pagás en efectivo al recibir',
+                                      _guest
+                                          ? 'El envío se calcula con tu dirección'
+                                          : 'Pagás en efectivo al recibir',
                                       style: TextStyle(
                                         color: AppTheme.inkMuted,
                                         fontSize: 13,
@@ -844,7 +863,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 ),
                               ),
                               Text(
-                                _deliveryFee == null ? '—' : '\$$_total',
+                                _guest
+                                    ? '\$${cart.subtotal}'
+                                    : _deliveryFee == null
+                                    ? '—'
+                                    : '\$$_total',
                                 style: const TextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.w800,
@@ -854,13 +877,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           ),
                           const SizedBox(height: 10),
                           CheckoutAction(
-                            _pending == null
+                            _guest
+                                ? 'Entrar para pedir'
+                                : _pending == null
                                 ? 'Hacer pedido'
                                 : 'Recuperar pedido',
-                            onPressed: canConfirm ? _confirm : null,
+                            onPressed: _guest
+                                ? () => Navigator.of(context).pop(true)
+                                : canConfirm
+                                ? _confirm
+                                : null,
                             loading: _sending,
                           ),
-                          if (!canConfirm &&
+                          if (!_guest &&
+                              !canConfirm &&
                               !_sending &&
                               _tipError == null) ...<Widget>[
                             const SizedBox(height: AppSpacing.sm),

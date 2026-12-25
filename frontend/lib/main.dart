@@ -159,7 +159,10 @@ class _StartupState extends State<_Startup> {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
 
       case _Start.home:
-        return HomeScreen(onLogout: _authenticated ? _logout : null);
+        return HomeScreen(
+          onLogout: _authenticated ? _logout : null,
+          onLogin: () => setState(() => _start = _Start.login),
+        );
 
       case _Start.restaurantMenu:
         // La app del restaurante ahora tiene pestanas (Pedidos / Mi menu):

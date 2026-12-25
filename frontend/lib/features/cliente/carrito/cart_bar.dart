@@ -51,11 +51,17 @@ class CartBar extends ConsumerWidget {
           borderRadius: BorderRadius.circular(AppRadius.image),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => CheckoutScreen(canAddMore: !fromAnother),
-              ),
-            ),
+            onTap: () async {
+              final login = await Navigator.of(context).push<bool>(
+                MaterialPageRoute<bool>(
+                  builder: (_) => CheckoutScreen(canAddMore: !fromAnother),
+                ),
+              );
+              // Sin cuenta: el Inicio es quien abre «Entrar».
+              if (login == true && context.mounted) {
+                Navigator.of(context).pop(true);
+              }
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
