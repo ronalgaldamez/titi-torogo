@@ -8,7 +8,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torogo/core/theme.dart';
 import 'package:torogo/features/cliente/carrito/cart_provider.dart';
-import 'package:torogo/features/cliente/carrito/cart_sheet.dart';
+import 'package:torogo/features/cliente/carrito/cart_bar.dart';
 import 'package:torogo/features/cliente/restaurante/restaurant_detail_screen.dart';
 import 'package:torogo/models/restaurant.dart';
 
@@ -56,6 +56,7 @@ void main() {
                     'id': entry.$1,
                     'name': entry.$3,
                     'price': '4.50',
+                    'regular_price': entry.$1 == 1 ? '6.00' : '4.50',
                     'is_available': true,
                     'sort_order': 0,
                   },
@@ -80,7 +81,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Elegí tu antojo.'), findsOneWidget);
+      expect(find.byType(CartBar), findsNothing);
       expect(
         find.byWidgetPredicate(
           (widget) =>
@@ -91,15 +92,18 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(find.byTooltip('Información'));
+      final info = find.text('A 0.9 km de vos · Ver información');
+      await tester.ensureVisible(info);
       await tester.pumpAndSettle();
-      expect(find.text('Centro de Tejutla'), findsWidgets);
+      await tester.tap(info);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Centro de Tejutla'), findsOneWidget);
       await tester.tap(find.text('Cerrar'));
       await tester.pumpAndSettle();
-      final drinks = find.widgetWithText(TextButton, 'Bebidas');
+      final drinks = find.widgetWithText(ChoiceChip, 'Bebidas');
       final pageScroll = find
           .descendant(
-            of: find.byType(ListView),
+            of: find.byType(CustomScrollView),
             matching: find.byType(Scrollable),
           )
           .first;
@@ -108,6 +112,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(drinks.hitTestable(), findsOneWidget);
       await tester.tap(drinks);
+      await tester.pumpAndSettle();
+      expect(find.text('Pizza personal'), findsNothing);
+      expect(find.text('Limonada'), findsOneWidget);
+      // La oferta solo sale en "Todo el menú"; el buscador filtra por nombre.
+      expect(find.text('En oferta'), findsNothing);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Todo el menú'));
+      await tester.pumpAndSettle();
+      expect(find.text('En oferta'), findsOneWidget);
+      expect(find.byKey(const ValueKey('menu-offer-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('menu-offer-2')), findsNothing);
+      await tester.tap(find.byTooltip('Buscar en el menú'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'sushi');
+      await tester.pumpAndSettle();
+      expect(find.text('No encontramos ese plato'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'LIMO');
       await tester.pumpAndSettle();
       expect(find.text('Pizza personal'), findsNothing);
       expect(find.text('Limonada'), findsOneWidget);
@@ -140,7 +160,6 @@ void main() {
       await tester.tap(find.text(r'Agregar al carrito · $9.00'));
       await tester.pumpAndSettle();
       expect(container.read(cartProvider).quantityOf(2), 2);
-      expect(find.text('Elegí tu antojo.'), findsNothing);
       expect(find.text('Ver pedido').hitTestable(), findsOneWidget);
       expect(tester.getSize(find.byType(CartBar)).height, lessThan(160));
       expect(tester.takeException(), isNull);

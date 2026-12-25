@@ -89,6 +89,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text(r'$2.50').first, findsOneWidget);
+        expect(find.text(r'$1.00 propina'), findsOneWidget);
         await tapVisible(find.text('Restaurante'));
         await tester.pumpAndSettle();
         expect(find.text('Tu ganancia'), findsOneWidget);
@@ -101,7 +102,8 @@ void main() {
         expect(find.text('Aceptado por el restaurante'), findsNothing);
         await tester.pageBack();
         await tester.pumpAndSettle();
-        await tapVisible(find.text('Cancelados'));
+        await tapVisible(find.byType(DropdownButton<String>));
+        await tapVisible(find.text('Cancelados').last);
         await tester.pumpAndSettle();
         expect(
           find.text('No tenés pedidos cancelados en este período.'),
@@ -109,7 +111,8 @@ void main() {
         );
         expect(find.text(r'$2.50').first, findsOneWidget);
         fail = true;
-        await tapVisible(find.text('Todos'));
+        await tapVisible(find.byType(DropdownButton<String>));
+        await tapVisible(find.text('Todos').last);
         await tester.pumpAndSettle();
         expect(find.text('Sin conexión'), findsOneWidget);
         fail = false;

@@ -66,6 +66,10 @@ void main() {
         'estimated_delivery_minutes': 30,
       };
       final client = MockClient((request) async {
+        // Los mosaicos del mapa de la dirección no se piden en pruebas.
+        if (request.url.host == 'tile.openstreetmap.org') {
+          return http.Response('', 404);
+        }
         if (request.url.path.endsWith('/me')) {
           return http.Response(jsonEncode({'id': 9}), 200);
         }
@@ -189,7 +193,7 @@ void main() {
           findsOneWidget,
         );
         if (rejection.containsKey(scenario)) {
-          final confirm = find.widgetWithText(FilledButton, 'Confirmar pedido');
+          final confirm = find.widgetWithText(FilledButton, 'Hacer pedido');
           await tester.tap(confirm);
           await tester.pumpAndSettle();
           expect(submissions, hasLength(1));
@@ -265,7 +269,7 @@ void main() {
           Navigator.of(tester.element(find.byType(AddressesScreen))).pop();
           await tester.pumpAndSettle();
           final confirm = tester.widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Confirmar pedido'),
+            find.widgetWithText(FilledButton, 'Hacer pedido'),
           );
           if (scenario == 'edited') {
             expect(find.text('Casa actualizada'), findsOneWidget);
@@ -283,4 +287,70 @@ void main() {
       }, () => client);
     });
   }
+
+  testWidgets('Sin señal al cotizar no dice que la dirección queda fuera', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.runAsync(
+      () => container
+          .read(cartProvider.notifier)
+          .add(
+            const Product(
+              id: 3,
+              name: 'Plato',
+              price: '4.00',
+              isAvailable: true,
+              sortOrder: 0,
+            ),
+            restaurantId: 7,
+            restaurantName: 'Local',
+          ),
+    );
+    final client = MockClient((request) async {
+      if (request.url.host == 'tile.openstreetmap.org') {
+        return http.Response('', 404);
+      }
+      if (request.url.path.endsWith('/me')) {
+        return http.Response(jsonEncode({'id': 9}), 200);
+      }
+      if (request.url.path.endsWith('/addresses')) {
+        return http.Response(
+          jsonEncode({
+            'addresses': [
+              {
+                'id': 1,
+                'label': 'Casa',
+                'address': 'Centro',
+                'latitude': 14.2,
+                'longitude': -89.2,
+                'is_default': true,
+                'delivery_version': 'version-1',
+              },
+            ],
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({'message': 'Sin servicio'}), 503);
+    });
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: CheckoutScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sin servicio'), findsOneWidget);
+      expect(find.textContaining('llegamos a esa dirección'), findsNothing);
+      expect(
+        find.text('Revisá el aviso de arriba y tocá Actualizar.'),
+        findsOneWidget,
+      );
+    }, () => client);
+  });
 }

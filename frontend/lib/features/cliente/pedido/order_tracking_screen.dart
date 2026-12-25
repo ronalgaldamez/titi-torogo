@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/auth_storage.dart';
@@ -13,7 +13,6 @@ import '../../../core/widgets/torogo_map.dart';
 import '../../../models/order.dart';
 import '../../../models/courier_location.dart';
 import 'order_repository.dart';
-import 'order_presentation.dart';
 import 'order_tracking_content.dart';
 
 /// El seguimiento de UN pedido.
@@ -23,13 +22,7 @@ import 'order_tracking_content.dart';
 /// en el backend), asi que esto es el historial de lo que paso de verdad, no
 /// una estimacion.
 class OrderTrackingScreen extends StatefulWidget {
-  const OrderTrackingScreen({
-    required this.orderId,
-    this.onDestinationSelected,
-    super.key,
-  });
-
-  final ValueChanged<int>? onDestinationSelected;
+  const OrderTrackingScreen({required this.orderId, super.key});
 
   final int orderId;
 
@@ -63,7 +56,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
 
   /// ¿El WebSocket esta conectado AHORA?
   ///
-  /// Se muestra en la barra de arriba. Importa porque, cuando el tiempo real no
+  /// Se muestra sobre el mapa. Importa porque, cuando el tiempo real no
   /// anda, no hay ningun sintoma: la pantalla simplemente no se actualiza sola.
   bool _connected = false;
 
@@ -154,8 +147,18 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
 
     // Se pide de nuevo en vez de recibirlo de la pantalla anterior: mientras el
     // cliente venia caminando hasta aca, el restaurante pudo haberlo aceptado.
-    final order = await OrderRepository(api).show(widget.orderId);
+    final Order order;
+    try {
+      order = await OrderRepository(api).show(widget.orderId);
+    } on ApiException catch (error) {
+      // Sin señal en la puerta, el cliente igual necesita su PIN.
+      final known = _gpsOrder;
+      if (known == null || !error.isTemporary) rethrow;
+      if (version == _orderVersion) _gpsError = true;
+      return known;
+    }
     if (mounted && version == _orderVersion) {
+      _gpsError = false;
       _syncLocation(order);
     }
     return order;
@@ -250,22 +253,25 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     try {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text('¿Cancelar el pedido #${widget.orderId}?'),
-          content: const Text(
-            'Podés cancelar mientras el restaurante no lo haya aceptado. '
-            'Si se cancela, no tenés que pagar.',
+        builder: (context) => Theme(
+          data: AppTheme.client(Theme.of(context)),
+          child: AlertDialog(
+            title: Text('¿Cancelar el pedido #${widget.orderId}?'),
+            content: const Text(
+              'Podés cancelar mientras el restaurante no lo haya aceptado. '
+              'Si se cancela, no tenés que pagar.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Seguir esperando'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Sí, cancelar'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Seguir esperando'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Sí, cancelar'),
-            ),
-          ],
         ),
       );
       if (confirmed != true || !mounted) {
@@ -303,94 +309,227 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: OrderPresentation.theme(context),
-    child: Scaffold(
-      backgroundColor: OrderPresentation.background,
-      bottomNavigationBar: widget.onDestinationSelected == null
-          ? null
-          : OrderBottomNavigation(
-              onSelected: (index) {
-                Navigator.of(context).pop();
-                widget.onDestinationSelected!(index);
-              },
+    data: AppTheme.client(Theme.of(context)),
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: FutureBuilder<Order>(
+        future: _future,
+        builder: (context, snapshot) {
+          final order = _liveOrder ?? snapshot.data;
+          if (order != null && order.isActive) {
+            return Scaffold(body: _active(order));
+          }
+          return Scaffold(
+            appBar: AppBar(
+              backgroundColor: Colors.white,
+              foregroundColor: AppTheme.ink,
+              surfaceTintColor: Colors.transparent,
+              actions: [
+                if (order != null)
+                  IconButton(
+                    onPressed: _reload,
+                    tooltip: 'Actualizar',
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+              ],
             ),
-      body: SafeArea(
-        bottom: widget.onDestinationSelected == null,
-        child: Column(
-          children: [
-            const OrderBrandHeader(),
-            Expanded(
-              child: FutureBuilder<Order>(
-                future: _future,
-                builder: (context, snapshot) {
-                  final order = _liveOrder ?? snapshot.data;
-                  if (order == null &&
-                      snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (order == null) {
-                    final error = snapshot.error;
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.cloud_off_rounded,
-                              size: 40,
-                              color: OrderPresentation.coral,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              error is ApiException
-                                  ? error.message
-                                  : 'No pudimos cargar el pedido.',
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 16),
-                            FilledButton(
-                              onPressed: _reload,
-                              child: const Text('Reintentar'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-                  return OrderTrackingContent(
-                    order: order,
-                    connected: _connected,
-                    cancelling: _cancelling,
-                    onCancel: _cancel,
-                    onRefresh: _reload,
-                    map: _OrderMap(order: order, location: _location),
-                    location: _location,
-                    gpsError: _gpsError,
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
+            body: order != null
+                ? _closed(order)
+                : snapshot.connectionState == ConnectionState.waiting
+                ? const Center(child: CircularProgressIndicator())
+                : _failure(snapshot.error),
+          );
+        },
       ),
     ),
   );
+
+  Widget _content(Order order) => OrderTrackingContent(
+    order: order,
+    cancelling: _cancelling,
+    onCancel: _cancel,
+    closedMap: TorogoMap(points: _points(order), fitPoints: true),
+  );
+
+  Widget _closed(Order order) => RefreshIndicator(
+    onRefresh: () async => _reload(),
+    child: SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        8,
+        20,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: _content(order),
+    ),
+  );
+
+  Widget _active(Order order) => LayoutBuilder(
+    builder: (context, constraints) {
+      // La hoja nunca baja de aquí: así el crédito de OpenStreetMap y los
+      // controles del mapa quedan siempre a la vista en la posición normal.
+      const sheet = .58;
+      const corner = 28.0;
+      return Stack(
+        children: [
+          _OrderMap(
+            points: _points(order),
+            courier: _freshLocation,
+            status: _locationStatus(order),
+            height: constraints.maxHeight * (1 - sheet) + corner,
+            // Arriba y a los lados van los botones del mapa.
+            inset: EdgeInsets.fromLTRB(
+              36,
+              MediaQuery.paddingOf(context).top + 36,
+              36,
+              corner,
+            ),
+            onRefresh: _reload,
+          ),
+          DraggableScrollableSheet(
+            initialChildSize: sheet,
+            minChildSize: sheet,
+            maxChildSize: .92,
+            builder: (context, controller) => Material(
+              color: Colors.white,
+              elevation: 8,
+              clipBehavior: Clip.antiAlias,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(corner),
+              ),
+              child: SingleChildScrollView(
+                controller: controller,
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  10,
+                  20,
+                  24 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFC9CDD2),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _content(order),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _failure(Object? error) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.cloud_off_rounded,
+            size: 40,
+            color: AppTheme.inkMuted,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            error is ApiException
+                ? error.message
+                : 'No pudimos cargar el pedido.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _reload, child: const Text('Reintentar')),
+        ],
+      ),
+    ),
+  );
+
+  CourierLocation? get _freshLocation =>
+      _location?.isFresh == true ? _location : null;
+
+  /// Lo que dice la pastilla sobre el mapa. Null = no hay nada que avisar.
+  ({String label, bool live})? _locationStatus(Order order) {
+    final location = _freshLocation;
+    if (_gpsError) {
+      return (
+        label: location == null ? 'Sin conexión' : 'Última ubicación',
+        live: false,
+      );
+    }
+    if (order.courier == null) {
+      return _connected ? (label: 'En vivo', live: true) : null;
+    }
+    if (location == null) {
+      return (label: 'Esperando ubicación', live: false);
+    }
+    final minutes = DateTime.now().difference(location.capturedAt).inMinutes;
+    return minutes < 1
+        ? (label: 'Ubicación en vivo', live: true)
+        : (label: 'Ubicación hace $minutes min', live: false);
+  }
+
+  List<MapPoint> _points(Order order) {
+    final location = _freshLocation;
+    final delivery = order.delivery;
+    return [
+      MapPoint(
+        latitude: order.restaurant.latitude,
+        longitude: order.restaurant.longitude,
+        icon: Icons.storefront_rounded,
+        color: AppTheme.inkMuted,
+      ),
+      if (delivery != null)
+        MapPoint(
+          latitude: delivery.latitude,
+          longitude: delivery.longitude,
+          icon: Icons.home_rounded,
+          color: AppTheme.ink,
+        ),
+      // El motorista va de último para que quede encima de los otros dos.
+      if (location != null)
+        MapPoint(
+          latitude: location.latitude,
+          longitude: location.longitude,
+          icon: Icons.delivery_dining_rounded,
+          color: AppTheme.coral,
+        ),
+    ];
+  }
 }
 
 class _OrderMap extends StatefulWidget {
-  const _OrderMap({required this.order, this.location});
-  final Order order;
-  final CourierLocation? location;
+  const _OrderMap({
+    required this.points,
+    required this.courier,
+    required this.status,
+    required this.height,
+    required this.inset,
+    required this.onRefresh,
+  });
+
+  final List<MapPoint> points;
+  final CourierLocation? courier;
+  final ({String label, bool live})? status;
+  final double height;
+  final EdgeInsets inset;
+  final VoidCallback onRefresh;
+
   @override
   State<_OrderMap> createState() => _OrderMapState();
 }
 
 class _OrderMapState extends State<_OrderMap> {
   final _controller = MapController();
-  Order get order => widget.order;
-  CourierLocation? get location =>
-      widget.location?.isFresh == true ? widget.location : null;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -398,102 +537,138 @@ class _OrderMapState extends State<_OrderMap> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: <Widget>[
-      TorogoMap(
-        controller: _controller,
-        points: <MapPoint>[
-          if (location != null)
-            MapPoint(
-              latitude: location!.latitude,
-              longitude: location!.longitude,
-              icon: Icons.delivery_dining_rounded,
-              color: OrderPresentation.yellow,
-            ),
-          MapPoint(
-            latitude: order.restaurant.latitude,
-            longitude: order.restaurant.longitude,
-            icon: Icons.storefront_rounded,
-            color: OrderPresentation.yellow,
+  Widget build(BuildContext context) {
+    final status = widget.status;
+    return SizedBox(
+      height: widget.height,
+      child: Stack(
+        children: [
+          TorogoMap(
+            controller: _controller,
+            points: widget.points,
+            fitPoints: true,
+            height: widget.height,
+            radius: 0,
+            inset: widget.inset,
           ),
-          if (order.delivery != null)
-            MapPoint(
-              latitude: order.delivery!.latitude,
-              longitude: order.delivery!.longitude,
-              icon: Icons.home_rounded,
-              color: OrderPresentation.coral,
-            ),
-        ],
-      ),
-      if (location != null)
-        TextButton.icon(
-          onPressed: () => _controller.move(
-            LatLng(location!.latitude, location!.longitude),
-            15,
-          ),
-          icon: const Icon(Icons.my_location_rounded),
-          label: const Text('Ver motorista en el mapa'),
-        ),
-      const SizedBox(height: AppSpacing.sm),
-      Row(
-        children: <Widget>[
-          Expanded(
-            child: _MapLegend(
-              color: OrderPresentation.yellow,
-              icon: Icons.storefront_rounded,
-              label: order.restaurant.name,
-            ),
-          ),
-          if (order.delivery != null)
-            const Expanded(
-              child: _MapLegend(
-                color: OrderPresentation.coral,
-                icon: Icons.home_rounded,
-                label: 'Tu dirección',
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _MapButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Volver',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Expanded(
+                    child: status == null
+                        ? const SizedBox.shrink()
+                        : Center(
+                            heightFactor: 1,
+                            child: _StatusPill(status.label, live: status.live),
+                          ),
+                  ),
+                  Column(
+                    children: [
+                      _MapButton(
+                        icon: Icons.refresh_rounded,
+                        tooltip: 'Actualizar',
+                        onPressed: widget.onRefresh,
+                      ),
+                      const SizedBox(height: 8),
+                      _MapButton(
+                        icon: Icons.my_location_rounded,
+                        tooltip: widget.courier == null
+                            ? 'Centrar mapa'
+                            : 'Ver motorista en el mapa',
+                        onPressed: _center,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
+          ),
         ],
       ),
-    ],
+    );
+  }
+
+  void _center() {
+    if (widget.courier != null) {
+      _controller.move(widget.points.last.latLng, 15);
+    } else {
+      _controller.fitCamera(TorogoMap.fit(widget.points, widget.inset));
+    }
+  }
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onPressed,
+    tooltip: tooltip,
+    icon: Icon(icon, size: 22),
+    style: IconButton.styleFrom(
+      backgroundColor: Colors.white,
+      foregroundColor: AppTheme.ink,
+      fixedSize: const Size.square(44),
+      elevation: 3,
+      shadowColor: Colors.black38,
+    ),
   );
 }
 
-class _MapLegend extends StatelessWidget {
-  const _MapLegend({
-    required this.color,
-    required this.icon,
-    required this.label,
-  });
+class _StatusPill extends StatelessWidget {
+  const _StatusPill(this.label, {required this.live});
 
-  final Color color;
-  final IconData icon;
   final String label;
+  final bool live;
 
   @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return Row(
-      children: <Widget>[
-        Container(
-          width: 18,
-          height: 18,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: Icon(icon, size: 12, color: OrderPresentation.background),
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.fromLTRB(8, 7, 8, 0),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: const [
+        BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 2)),
+      ],
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircleAvatar(
+          radius: 4,
+          backgroundColor: live ? AppTheme.success : AppTheme.inkMuted,
         ),
-        const SizedBox(width: 4),
-        Expanded(
+        const SizedBox(width: 6),
+        Flexible(
           child: Text(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodySmall?.copyWith(
-              color: OrderPresentation.muted,
-              fontSize: 11,
+            key: const ValueKey('courier-gps-status'),
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.ink,
             ),
           ),
         ),
       ],
-    );
-  }
+    ),
+  );
 }

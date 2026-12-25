@@ -209,11 +209,7 @@ void main() {
             });
             await tester.pump();
           }
-          final button = find.text(
-            status == 'picked_up'
-                ? 'Cómo llegar al cliente'
-                : 'Cómo llegar al restaurante',
-          );
+          final button = find.text('Cómo llegar');
           await tester.ensureVisible(button);
           await tester.tap(button);
           await tester.pump();

@@ -1,61 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
-
-const flowSheet = Color(0xFF163744);
-const flowField = Color(0xFF0D2734);
-const flowRule = Color(0xFF395361);
-const flowMint = Color(0xFF91D9C9);
-
-ThemeData checkoutTheme(BuildContext context) {
-  final theme = Theme.of(context);
-  return theme.copyWith(
-    colorScheme: const ColorScheme.dark(
-      primary: flowMint,
-      onPrimary: AppTheme.discoveryBackground,
-      surface: flowField,
-      onSurface: AppTheme.discoveryPaper,
-      onSurfaceVariant: AppTheme.discoveryMuted,
-      outline: flowRule,
-      outlineVariant: flowRule,
-      error: AppTheme.discoveryAccent,
-    ),
-    textTheme: theme.textTheme.apply(
-      bodyColor: AppTheme.discoveryPaper,
-      displayColor: AppTheme.discoveryPaper,
-    ),
-    dividerTheme: const DividerThemeData(color: flowRule),
-    iconTheme: const IconThemeData(color: AppTheme.discoveryPaper),
-  );
-}
+import '../../core/widgets/torogo_wordmark.dart';
 
 AppBar checkoutAppBar({bool back = true, List<Widget>? actions}) => AppBar(
   automaticallyImplyLeading: back,
-  backgroundColor: AppTheme.discoveryBackground,
-  foregroundColor: AppTheme.discoveryPaper,
+  backgroundColor: Colors.white,
+  foregroundColor: AppTheme.ink,
   surfaceTintColor: Colors.transparent,
   centerTitle: true,
-  title: const Text.rich(
-    TextSpan(
-      children: [
-        TextSpan(text: 'toro'),
-        TextSpan(
-          text: 'go',
-          style: TextStyle(color: AppTheme.yellow),
-        ),
-        TextSpan(
-          text: '.',
-          style: TextStyle(color: AppTheme.discoveryAccent),
-        ),
-      ],
-    ),
-    semanticsLabel: 'ToroGo',
-    style: TextStyle(
-      fontSize: 28,
-      fontWeight: FontWeight.w900,
-      letterSpacing: -1.8,
-    ),
-  ),
+  title: const ToroGoWordmark(),
   actions: actions,
 );
 
@@ -73,7 +27,7 @@ class CheckoutHeading extends StatelessWidget {
         Text(
           caption.toUpperCase(),
           style: const TextStyle(
-            color: AppTheme.discoveryMuted,
+            color: AppTheme.inkMuted,
             fontSize: 11,
             letterSpacing: 1.8,
             fontWeight: FontWeight.w700,
@@ -84,11 +38,11 @@ class CheckoutHeading extends StatelessWidget {
       Text(
         title,
         style: const TextStyle(
-          color: AppTheme.discoveryPaper,
-          fontSize: 34,
-          height: 1.05,
-          letterSpacing: -1.5,
-          fontWeight: FontWeight.w900,
+          color: AppTheme.ink,
+          fontSize: 26,
+          height: 1.15,
+          letterSpacing: -.5,
+          fontWeight: FontWeight.w800,
         ),
       ),
     ],
@@ -112,13 +66,7 @@ class CheckoutAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FilledButton(
     onPressed: onPressed,
-    style: FilledButton.styleFrom(
-      backgroundColor: AppTheme.discoveryAccent,
-      foregroundColor: AppTheme.discoveryBackground,
-      minimumSize: const Size.fromHeight(51),
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-    ),
+    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
     child: loading
         ? const SizedBox.square(
             dimension: 22,
@@ -140,23 +88,23 @@ class CheckoutAction extends StatelessWidget {
 }
 
 class CheckoutThumbnail extends StatelessWidget {
-  const CheckoutThumbnail(this.url, {super.key});
+  const CheckoutThumbnail(this.url, {this.size = 64, super.key});
 
   final String? url;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    const size = 54.0;
     final url = this.url;
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
     const placeholder = ColoredBox(
-      color: flowSheet,
+      color: AppTheme.fill,
       child: Center(
-        child: Icon(Icons.restaurant_rounded, color: AppTheme.discoveryMuted),
+        child: Icon(Icons.restaurant_rounded, color: AppTheme.inkMuted),
       ),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(14),
       child: SizedBox.square(
         dimension: size,
         child: url == null || url.isEmpty

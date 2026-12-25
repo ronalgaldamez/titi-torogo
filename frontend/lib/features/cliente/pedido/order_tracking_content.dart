@@ -1,367 +1,236 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../models/courier_location.dart';
+import '../../../core/phone.dart';
+import '../../../core/theme.dart';
 import '../../../models/order.dart';
 import 'order_presentation.dart';
 
+const _caption = TextStyle(fontSize: 13, height: 1.4, color: AppTheme.inkMuted);
+const _rowTitle = TextStyle(
+  fontSize: 15,
+  fontWeight: FontWeight.w700,
+  color: AppTheme.ink,
+);
+
+/// Los datos del pedido: en la hoja sobre el mapa si sigue activo, o en una
+/// pantalla normal si ya se cerró.
 class OrderTrackingContent extends StatelessWidget {
   const OrderTrackingContent({
     required this.order,
-    required this.connected,
     required this.cancelling,
     required this.onCancel,
-    required this.onRefresh,
-    required this.map,
-    required this.location,
-    required this.gpsError,
+    required this.closedMap,
     super.key,
   });
 
   final Order order;
-  final bool connected;
   final bool cancelling;
   final VoidCallback onCancel;
-  final VoidCallback onRefresh;
-  final Widget map;
-  final CourierLocation? location;
-  final bool gpsError;
+
+  /// Solo se muestra en pedidos cerrados: en los activos el mapa va arriba.
+  final Widget closedMap;
 
   @override
   Widget build(BuildContext context) {
     final closed = order.status == 'cancelled' || order.status == 'rejected';
-    final date = order.createdAt;
+    final cash = order.paymentMethod == 'cash';
     final deliveryPin = order.deliveryPin;
-    return RefreshIndicator(
-      onRefresh: () async => onRefresh(),
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 26, 24, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    final delivery = order.delivery;
+    final notes = order.notes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Pedido #${order.id} · ${order.restaurant.name}',
+          style: _caption.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _headline(order),
+          style: const TextStyle(
+            fontSize: 28,
+            height: 1.15,
+            letterSpacing: -.7,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.ink,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _stateLine(order),
+          key: const ValueKey('order-current-status'),
+          style: _caption,
+        ),
+        if (!closed) ...[
+          const SizedBox(height: 18),
+          _StageProgress(status: order.status),
+        ],
+        if (order.acceptanceDeadlineLabel case final label?) ...[
+          const SizedBox(height: 14),
+          Text(
+            label,
+            style: _caption.copyWith(
+              color: AppTheme.warning,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+        if (closed) ...[
+          const SizedBox(height: 18),
+          _Box(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                      label: const Text(
-                        'Mis pedidos',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      style: TextButton.styleFrom(
-                        foregroundColor: OrderPresentation.muted,
-                        padding: EdgeInsets.zero,
-                      ),
+                Text(
+                  order.status == 'rejected'
+                      ? 'El restaurante no pudo con este pedido.'
+                      : order.cancellationReason ?? 'Este pedido se canceló.',
+                  style: const TextStyle(fontSize: 14, height: 1.4),
+                ),
+                if (cash) ...[
+                  const SizedBox(height: 6),
+                  const Text(
+                    'No tenés que pagar este pedido.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.success,
                     ),
-                  ),
-                ),
-                if (!order.isActive)
-                  const Flexible(
-                    child: Text(
-                      'PEDIDO CERRADO',
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        fontSize: 9,
-                        letterSpacing: 1.4,
-                        color: OrderPresentation.muted,
-                      ),
-                    ),
-                  )
-                else if (connected)
-                  const OrderLiveLabel(),
-                IconButton(
-                  onPressed: onRefresh,
-                  tooltip: 'Actualizar',
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            Text(
-              'PEDIDO #${order.id}${date == null ? '' : ' · ${_shortDate(date)}'}',
-              style: const TextStyle(
-                fontSize: 9,
-                letterSpacing: 1.6,
-                color: OrderPresentation.muted,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (deliveryPin != null)
-              Card(
-                margin: const EdgeInsets.only(top: 13),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Código de entrega · Pedido #${order.id}'),
-                      SelectableText(
-                        deliveryPin,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const Text(
-                        'Dale este código al motorista cuando recibás tu pedido',
-                      ),
-                      TextButton.icon(
-                        onPressed: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: deliveryPin),
-                          );
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Código copiado')),
-                          );
-                        },
-                        icon: const Icon(Icons.copy_rounded),
-                        label: const Text('Copiar código'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            const SizedBox(height: 13),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: closed ? 'Este antojo\n' : 'Tu antojo,\n'),
-                  TextSpan(
-                    text: _headline(order),
-                    style: const TextStyle(color: OrderPresentation.coral),
                   ),
                 ],
-              ),
-              style: const TextStyle(
-                fontSize: 34,
-                height: 1.12,
-                letterSpacing: -1.1,
-                fontWeight: FontWeight.w800,
-              ),
+              ],
             ),
-            const SizedBox(height: 12),
-            Text(order.restaurant.name, style: const TextStyle(fontSize: 14)),
-            const SizedBox(height: 8),
-            Text(
-              _stateLine(order),
-              key: const ValueKey('order-current-status'),
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.6,
-                color: OrderPresentation.muted,
-              ),
-            ),
-            if (!closed) ...[
-              const SizedBox(height: 23),
-              _StageProgress(order: order),
-            ],
-            if (order.acceptanceDeadlineLabel != null)
+          ),
+        ],
+        if (order.status == 'pending' && order.acceptedAt == null) ...[
+          const SizedBox(height: 18),
+          OutlinedButton(
+            onPressed: cancelling ? null : onCancel,
+            child: Text(cancelling ? 'Procesando…' : 'Cancelar pedido'),
+          ),
+        ],
+        if (order.courier case final courier?) ...[
+          const SizedBox(height: 20),
+          _CourierCard(courier: courier),
+        ],
+        if (deliveryPin != null) ...[
+          const SizedBox(height: 14),
+          _DeliveryPin(pin: deliveryPin),
+        ],
+        const SizedBox(height: 20),
+        const Divider(),
+        _Disclosure(
+          title: 'Detalle del pedido',
+          subtitle: order.totalUnits == 1
+              ? '1 producto'
+              : '${order.totalUnits} productos',
+          children: [
+            for (final item in order.items)
               Padding(
-                padding: const EdgeInsets.only(top: 18),
-                child: Text(
-                  order.acceptanceDeadlineLabel!,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: OrderPresentation.yellow,
-                  ),
-                ),
-              ),
-            if (order.status == 'pending' && order.acceptedAt == null)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: OutlinedButton.icon(
-                  onPressed: cancelling ? null : onCancel,
-                  icon: const Icon(Icons.close_rounded, size: 18),
-                  label: Text(cancelling ? 'Procesando…' : 'Cancelar pedido'),
-                ),
-              )
-            else if (order.isActive)
-              const _Notice(
-                'El restaurante ya aceptó tu pedido. Ya no podés cancelarlo desde la app.',
-              ),
-            if (closed) ...[
-              _Notice(
-                order.status == 'rejected'
-                    ? 'El restaurante no pudo con este pedido.'
-                    : order.cancellationReason ?? 'Este pedido se canceló.',
-                icon: Icons.cancel_outlined,
-              ),
-              if (order.paymentMethod == 'cash')
-                const Row(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.verified_user_outlined,
-                      color: OrderPresentation.mint,
-                      size: 18,
-                    ),
-                    SizedBox(width: 7),
+                    Text('${item.quantity}×', style: _rowTitle),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'No tenés que pagar este pedido.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: OrderPresentation.mint,
-                        ),
+                        item.name,
+                        style: const TextStyle(fontSize: 15),
                       ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '\$${item.subtotal}',
+                      style: const TextStyle(fontSize: 15),
                     ),
                   ],
                 ),
-            ],
-            if (order.status == 'ready')
-              const _Notice('Está listo. Falta que un motorizado lo recoja.'),
-            if (order.status == 'picked_up')
-              const _Notice('Va en camino hacia tu dirección.'),
-            Container(
-              margin: const EdgeInsets.only(bottom: 24),
-              padding: const EdgeInsets.only(top: 24, bottom: 22),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: OrderPresentation.line),
-                ),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          closed ? 'Total original' : 'Total del pedido',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          closed
-                              ? 'Conservado en tu historial'
-                              : order.paymentMethod == 'cash'
-                              ? 'Pagás en efectivo al recibir'
-                              : 'Pago: ${order.paymentMethod}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: OrderPresentation.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      '\$${order.total}',
-                      style: const TextStyle(
-                        fontSize: 32,
-                        letterSpacing: -1,
-                        color: OrderPresentation.coral,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
+            if (notes != null && notes.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text('Nota para la cocina: $notes', style: _caption),
               ),
-            ),
-            if (order.isActive) ...[
-              _MapDisclosure(orderId: order.id, map: map),
-              if (order.courier != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Tu motorizado: ${order.courier!.name}',
-                  style: const TextStyle(fontSize: 12),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  location?.isFresh == true
-                      ? gpsError
-                            ? 'Última ubicación recibida · Sin conexión GPS actualizada'
-                            : 'GPS actualizado · Precisión ±${location!.accuracy.round()} m'
-                      : 'Esperando una ubicación reciente del motorista.',
-                  key: const ValueKey('courier-gps-status'),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: OrderPresentation.muted,
-                  ),
-                ),
-              ],
-            ],
-            _Disclosure(
-              title: 'Tu pedido',
-              initiallyExpanded: true,
-              children: [
-                for (final item in order.items)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 21),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${item.quantity}×',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: OrderPresentation.coral,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            item.name,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          '\$${item.subtotal}',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                _SummaryRow('Productos', order.subtotal),
-                _SummaryRow('Envío', order.deliveryFee),
-                _SummaryRow('Propina', order.tipAmount),
-              ],
-            ),
-            _Disclosure(
-              title: 'Entrega',
-              children: [
-                if (order.delivery != null) ...[
-                  Text(
-                    order.delivery!.address,
-                    style: const TextStyle(fontSize: 13, height: 1.6),
-                  ),
-                  if (order.delivery!.reference?.isNotEmpty ?? false)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        order.delivery!.reference!,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: OrderPresentation.muted,
-                          height: 1.6,
-                        ),
-                      ),
-                    ),
-                ],
-                if (!order.isActive && order.courier != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      'Tu motorizado: ${order.courier!.name}',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                if (!order.isActive)
-                  _MapDisclosure(orderId: order.id, map: map, closed: true),
-              ],
-            ),
-            _Disclosure(
-              title: 'Recorrido del pedido',
-              children: [_Timeline(order: order)],
-            ),
+            _SummaryRow('Productos', order.subtotal),
+            _SummaryRow('Envío', order.deliveryFee),
+            _SummaryRow('Propina', order.tipAmount),
           ],
         ),
-      ),
+        const Divider(),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      closed ? 'Total original' : 'Total del pedido',
+                      style: _rowTitle,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      closed
+                          ? 'Conservado en tu historial'
+                          : !cash
+                          ? 'Pago: ${order.paymentMethod}'
+                          : order.status == 'delivered'
+                          ? 'Pagaste en efectivo'
+                          : 'Pagás en efectivo al recibir',
+                      style: _caption,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '\$${order.total}',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(),
+        if (delivery != null) ...[
+          _Disclosure(
+            title: 'Entrega',
+            subtitle: delivery.address,
+            children: [
+              Text(
+                delivery.address,
+                style: const TextStyle(fontSize: 15, height: 1.4),
+              ),
+              if (delivery.reference case final reference?
+                  when reference.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(reference, style: _caption),
+              ],
+              if (!order.isActive) ...[const SizedBox(height: 14), closedMap],
+            ],
+          ),
+          const Divider(),
+        ],
+        _Disclosure(
+          title: 'Recorrido del pedido',
+          subtitle: 'La hora de cada paso',
+          children: [_Timeline(order: order)],
+        ),
+        if (order.isActive && order.status != 'pending') ...[
+          const Divider(),
+          const SizedBox(height: 16),
+          const Text(
+            'El restaurante ya aceptó tu pedido. Ya no podés cancelarlo desde la app.',
+            style: _caption,
+          ),
+        ],
+      ],
     );
   }
 
@@ -378,172 +247,232 @@ class OrderTrackingContent extends StatelessWidget {
     return '${order.statusLabel}${date == null ? '' : ' · ${OrderPresentation.date(date)}'}';
   }
 
-  String _shortDate(DateTime date) {
-    const months = [
-      'ENE',
-      'FEB',
-      'MAR',
-      'ABR',
-      'MAY',
-      'JUN',
-      'JUL',
-      'AGO',
-      'SEP',
-      'OCT',
-      'NOV',
-      'DIC',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
-
   String _headline(Order order) => switch (order.status) {
-    'pending' => 'recién pedido.',
-    'accepted' || 'preparing' => 'en preparación.',
-    'ready' => 'listo para recoger.',
-    'picked_up' => 'en camino.',
-    'delivered' => 'entregado.',
-    'cancelled' || 'rejected' => 'no pudo ser.',
+    'pending' => 'Esperando al restaurante',
+    'accepted' || 'preparing' => 'Preparando tu comida',
+    'ready' => 'Tu comida está lista',
+    'picked_up' => 'Va hacia tu dirección',
+    'delivered' => '¡Buen provecho!',
+    'cancelled' => 'Se canceló tu pedido',
+    'rejected' => 'El restaurante no pudo',
     _ => order.statusLabel,
   };
 }
 
-class _Notice extends StatelessWidget {
-  const _Notice(this.message, {this.icon});
-  final String message;
-  final IconData? icon;
+class _Box extends StatelessWidget {
+  const _Box({required this.child});
+  final Widget child;
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(vertical: 22),
-    padding: const EdgeInsets.only(left: 12, top: 3, bottom: 3),
-    decoration: const BoxDecoration(
-      border: Border(
-        left: BorderSide(color: OrderPresentation.coral, width: 2),
-      ),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppTheme.fill,
+      borderRadius: BorderRadius.circular(18),
     ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 10)],
-        Expanded(
-          child: Text(
-            message,
-            style: const TextStyle(
-              fontSize: 11,
-              height: 1.7,
-              color: OrderPresentation.muted,
-            ),
-          ),
-        ),
-      ],
-    ),
+    child: child,
   );
 }
 
 class _StageProgress extends StatelessWidget {
-  const _StageProgress({required this.order});
-  final Order order;
+  const _StageProgress({required this.status});
+  final String status;
 
   @override
   Widget build(BuildContext context) {
-    final stage = switch (order.status) {
-      'pending' => 1,
-      'accepted' || 'preparing' => 2,
-      'ready' => 3,
-      'picked_up' => 4,
-      'delivered' => 5,
+    final cooking = status == 'accepted' || status == 'preparing';
+    final labels = [
+      'Recibido',
+      cooking ? 'Preparando' : 'Preparado',
+      'En camino',
+      'Entregado',
+    ];
+    final current = switch (status) {
+      'accepted' || 'preparing' || 'ready' => 1,
+      'picked_up' => 2,
+      'delivered' => 3,
       _ => 0,
     };
     return Semantics(
-      label: '$stage de 5 etapas completadas',
-      child: Column(
+      label: 'Paso ${current + 1} de 4: ${labels[current]}',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: List.generate(
-              5,
-              (index) => Expanded(
-                child: Container(
-                  height: 4,
-                  margin: EdgeInsets.only(right: index == 4 ? 0 : 5),
-                  decoration: BoxDecoration(
-                    color: index < stage
-                        ? OrderPresentation.coral
-                        : OrderPresentation.line,
-                    borderRadius: BorderRadius.circular(5),
+          for (var i = 0; i < labels.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: i > current
+                          ? AppTheme.line
+                          : i == current && status != 'delivered'
+                          ? AppTheme.coral
+                          : AppTheme.ink,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      labels[i],
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: i == current ? AppTheme.ink : AppTheme.inkMuted,
+                        fontWeight: i == current
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  'Recibido',
-                  style: TextStyle(fontSize: 9, color: OrderPresentation.muted),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  'Preparando',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 9, color: OrderPresentation.muted),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  'Entregado',
-                  textAlign: TextAlign.end,
-                  style: TextStyle(fontSize: 9, color: OrderPresentation.muted),
-                ),
-              ),
-            ],
-          ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _MapDisclosure extends StatelessWidget {
-  const _MapDisclosure({
-    required this.orderId,
-    required this.map,
-    this.closed = false,
-  });
-  final int orderId;
-  final Widget map;
-  final bool closed;
+class _CourierCard extends StatelessWidget {
+  const _CourierCard({required this.courier});
+  final OrderCourier courier;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8, bottom: 8),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Material(
-        color: OrderPresentation.surface,
-        child: ExpansionTile(
-          key: PageStorageKey('customer-order-map-$orderId'),
-          tilePadding: const EdgeInsets.symmetric(horizontal: 15),
-          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-          shape: const Border(),
-          collapsedShape: const Border(),
-          iconColor: OrderPresentation.ink,
-          collapsedIconColor: OrderPresentation.ink,
-          leading: const Icon(
-            Icons.map_outlined,
-            size: 18,
-            color: OrderPresentation.ink,
-          ),
-          title: Text(
-            closed ? 'Ver ubicación en el mapa' : 'Dónde va tu pedido',
-            style: const TextStyle(fontSize: 12, color: OrderPresentation.ink),
-          ),
-          children: [map],
-        ),
+  Widget build(BuildContext context) {
+    final phone = courier.phone;
+    final initials = courier.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .take(2)
+        .map((word) => word.characters.first.toUpperCase())
+        .join();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppTheme.line, width: 1.5),
+        borderRadius: BorderRadius.circular(18),
       ),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: AppTheme.fill,
+              child: Text(
+                initials,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.ink,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(courier.name, style: _rowTitle.copyWith(fontSize: 16)),
+                const SizedBox(height: 2),
+                const Text('Tu motorista', style: _caption),
+              ],
+            ),
+          ),
+          if (phone != null && phone.isNotEmpty) ...[
+            const SizedBox(width: 12),
+            FilledButton.icon(
+              onPressed: () => callPhone(context, phone),
+              icon: const Icon(Icons.call_rounded, size: 18),
+              label: const Text('Llamar'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.ink,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DeliveryPin extends StatelessWidget {
+  const _DeliveryPin({required this.pin});
+  final String pin;
+
+  @override
+  Widget build(BuildContext context) => _Box(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(child: Text('PIN de entrega', style: _rowTitle)),
+            TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: pin));
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('PIN copiado')));
+              },
+              icon: const Icon(Icons.copy_rounded, size: 16),
+              label: const Text('Copiar'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          label: 'PIN ${pin.split('').join(' ')}',
+          excludeSemantics: true,
+          child: Row(
+            children: [
+              for (var i = 0; i < pin.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: Container(
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      pin[i],
+                      key: ValueKey('delivery-pin-$i'),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Dáselo al motorista solo cuando tengas tu pedido en la mano.',
+          style: _caption,
+        ),
+      ],
     ),
   );
 }
@@ -551,42 +480,31 @@ class _MapDisclosure extends StatelessWidget {
 class _Disclosure extends StatelessWidget {
   const _Disclosure({
     required this.title,
+    required this.subtitle,
     required this.children,
-    this.initiallyExpanded = false,
   });
   final String title;
+  final String subtitle;
   final List<Widget> children;
-  final bool initiallyExpanded;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: OrderPresentation.line)),
+  Widget build(BuildContext context) => ExpansionTile(
+    key: PageStorageKey('customer-order-section-$title'),
+    tilePadding: const EdgeInsets.symmetric(vertical: 4),
+    childrenPadding: const EdgeInsets.only(top: 4, bottom: 16),
+    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+    shape: const Border(),
+    collapsedShape: const Border(),
+    iconColor: AppTheme.ink,
+    collapsedIconColor: AppTheme.inkMuted,
+    title: Text(title, style: _rowTitle),
+    subtitle: Text(
+      subtitle,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: _caption,
     ),
-    child: ExpansionTile(
-      key: PageStorageKey('customer-order-section-$title'),
-      initiallyExpanded: initiallyExpanded,
-      tilePadding: const EdgeInsets.symmetric(vertical: 7),
-      childrenPadding: const EdgeInsets.only(top: 8, bottom: 19),
-      shape: const Border(),
-      collapsedShape: const Border(),
-      iconColor: OrderPresentation.ink,
-      collapsedIconColor: OrderPresentation.ink,
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: OrderPresentation.ink,
-        ),
-      ),
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
-      ],
-    ),
+    children: children,
   );
 }
 
@@ -597,22 +515,11 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: OrderPresentation.muted,
-            ),
-          ),
-        ),
-        Text(
-          '\$$value',
-          style: const TextStyle(fontSize: 12, color: OrderPresentation.muted),
-        ),
+        Expanded(child: Text(label, style: _caption)),
+        Text('\$$value', style: _caption),
       ],
     ),
   );
@@ -639,84 +546,94 @@ class _Timeline extends StatelessWidget {
     return Column(
       children: [
         for (var i = 0; i < steps.length; i++)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Column(
-                  children: [
-                    Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color:
-                            steps[i].date != null ||
-                                closed && i == steps.length - 1
-                            ? OrderPresentation.coral
-                            : Colors.transparent,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: OrderPresentation.line),
-                      ),
-                      child:
-                          steps[i].date != null ||
-                              closed && i == steps.length - 1
-                          ? Icon(
-                              closed && i == steps.length - 1
-                                  ? Icons.close_rounded
-                                  : Icons.check_rounded,
-                              size: 12,
-                              color: OrderPresentation.background,
-                            )
-                          : null,
-                    ),
-                    if (i < steps.length - 1)
-                      Expanded(
-                        child: Container(
-                          width: 1,
-                          color: OrderPresentation.line,
-                          margin: const EdgeInsets.symmetric(vertical: 3),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      bottom: i == steps.length - 1 ? 0 : 24,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          steps[i].label,
-                          key: ValueKey('order-milestone-$i'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: steps[i].date != null
-                                ? OrderPresentation.ink
-                                : OrderPresentation.muted,
-                          ),
-                        ),
-                        if (steps[i].date != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text(
-                              OrderPresentation.date(steps[i].date!),
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: OrderPresentation.muted,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          _TimelineStep(
+            index: i,
+            label: steps[i].label,
+            date: steps[i].date,
+            last: i == steps.length - 1,
+            failed: closed && i == steps.length - 1,
           ),
       ],
+    );
+  }
+}
+
+class _TimelineStep extends StatelessWidget {
+  const _TimelineStep({
+    required this.index,
+    required this.label,
+    required this.date,
+    required this.last,
+    required this.failed,
+  });
+  final int index;
+  final String label;
+  final DateTime? date;
+  final bool last;
+  final bool failed;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = this.date;
+    final done = date != null || failed;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: failed
+                      ? AppTheme.coralDeep
+                      : done
+                      ? AppTheme.ink
+                      : AppTheme.fill,
+                  shape: BoxShape.circle,
+                ),
+                child: done
+                    ? Icon(
+                        failed ? Icons.close_rounded : Icons.check_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      )
+                    : null,
+              ),
+              if (!last)
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    color: AppTheme.line,
+                    margin: const EdgeInsets.symmetric(vertical: 3),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: last ? 0 : 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    key: ValueKey('order-milestone-$index'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: done ? AppTheme.ink : AppTheme.inkMuted,
+                    ),
+                  ),
+                  if (date != null)
+                    Text(OrderPresentation.date(date), style: _caption),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

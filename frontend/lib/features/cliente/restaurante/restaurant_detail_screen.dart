@@ -9,7 +9,7 @@ import '../../../models/product.dart';
 import '../../../models/restaurant.dart';
 import '../carrito/cart.dart';
 import '../carrito/cart_provider.dart';
-import '../carrito/cart_sheet.dart';
+import '../carrito/cart_bar.dart';
 import 'restaurant_detail_repository.dart';
 import 'restaurant_profile_widgets.dart';
 
@@ -49,6 +49,14 @@ class _RestaurantDetailScreenState
     extends ConsumerState<RestaurantDetailScreen> {
   late Future<RestaurantDetail> _future;
   int? _categoryId;
+  bool _searching = false;
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -89,20 +97,14 @@ class _RestaurantDetailScreenState
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.discoveryBackground,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppRadius.card),
         ),
       ),
       builder: (BuildContext sheetContext) => Theme(
-        data: ThemeData.dark().copyWith(
-          colorScheme: const ColorScheme.dark(
-            primary: AppTheme.discoveryAccent,
-            surface: AppTheme.discoveryBackground,
-            onSurface: AppTheme.discoveryPaper,
-          ),
-        ),
+        data: AppTheme.client(Theme.of(context)),
         child: _ProductSheet(
           product: product,
           quantityInCart: cart.quantityOf(product.id),
@@ -157,27 +159,26 @@ class _RestaurantDetailScreenState
 
     return showDialog<bool>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('¿Empezar de nuevo?'),
-        content: Text(
-          'Tu pedido es de ${current ?? 'otro restaurante'}. Para pedir en '
-          '$restaurantName hay que vaciarlo, porque un pedido va a un solo '
-          'restaurante.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
+      builder: (BuildContext context) => Theme(
+        data: AppTheme.client(Theme.of(context)),
+        child: AlertDialog(
+          title: const Text('¿Empezar de nuevo?'),
+          content: Text(
+            'Tu pedido es de ${current ?? 'otro restaurante'}. Para pedir en '
+            '$restaurantName hay que vaciarlo, porque un pedido va a un solo '
+            'restaurante.',
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.coral,
-              foregroundColor: Colors.white,
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
             ),
-            child: const Text('Vaciar y agregar'),
-          ),
-        ],
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Vaciar y agregar'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -185,161 +186,144 @@ class _RestaurantDetailScreenState
   void _showInfo(Restaurant restaurant) {
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(restaurant.name),
-        content: SingleChildScrollView(
-          child: Text(
-            [
-              restaurant.address,
-              if (restaurant.phone?.isNotEmpty ?? false)
-                'Teléfono: ${restaurant.phone}',
-            ].join('\n\n'),
+      builder: (context) => Theme(
+        data: AppTheme.client(Theme.of(context)),
+        child: AlertDialog(
+          title: Text(restaurant.name),
+          content: SingleChildScrollView(
+            child: Text(
+              [
+                restaurant.address,
+                if (restaurant.phone?.isNotEmpty ?? false)
+                  'Teléfono: ${restaurant.phone}',
+                'Pago: efectivo al recibir',
+              ].join('\n\n'),
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cerrar'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cerrar'),
-          ),
-        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Theme(
-      data: theme.copyWith(
-        colorScheme: const ColorScheme.dark(
-          primary: AppTheme.discoveryAccent,
-          onPrimary: AppTheme.discoveryBackground,
-          surface: AppTheme.discoveryBackground,
-          onSurface: AppTheme.discoveryPaper,
-          onSurfaceVariant: AppTheme.discoveryMuted,
-          secondaryContainer: AppTheme.yellow,
-          onSecondaryContainer: AppTheme.discoveryBackground,
-        ),
-        textTheme: theme.textTheme.apply(
-          bodyColor: AppTheme.discoveryPaper,
-          displayColor: AppTheme.discoveryPaper,
-        ),
-      ),
+      data: AppTheme.client(Theme.of(context)),
       child: Scaffold(
-        backgroundColor: AppTheme.discoveryBackground,
-        appBar: AppBar(
-          backgroundColor: AppTheme.discoveryBackground,
-          foregroundColor: AppTheme.discoveryPaper,
-          surfaceTintColor: Colors.transparent,
-          title: const Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: 'toro',
-                  style: TextStyle(color: AppTheme.discoveryPaper),
-                ),
-                TextSpan(
-                  text: 'go',
-                  style: TextStyle(color: AppTheme.yellow),
-                ),
-                TextSpan(
-                  text: '.',
-                  style: TextStyle(color: AppTheme.discoveryAccent),
-                ),
-              ],
-            ),
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 25,
-              letterSpacing: -1.4,
-            ),
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Información',
-              onPressed: () => _showInfo(widget.restaurant),
-              icon: const Icon(Icons.info_outline),
-            ),
-          ],
-        ),
         bottomNavigationBar: ref.watch(cartProvider).isEmpty
-            ? const RestaurantEmptyCartBar()
-            : CartBar(restaurantId: widget.restaurant.id, discovery: true),
+            ? null
+            : CartBar(restaurantId: widget.restaurant.id),
         body: FutureBuilder<RestaurantDetail>(
           future: _future,
           builder: (context, snapshot) {
             final restaurant = snapshot.data?.restaurant ?? widget.restaurant;
             final categories = snapshot.data?.categories ?? <MenuCategory>[];
-            String? coverUrl = restaurant.coverUrl;
-            for (final category in categories) {
-              if (coverUrl != null) {
-                break;
-              }
-              for (final product in category.products) {
-                if (product.imageUrl?.isNotEmpty ?? false) {
-                  coverUrl = product.imageUrl;
-                  break;
-                }
-              }
-              if (coverUrl != null) {
-                break;
-              }
-            }
+            final products = categories.expand((category) => category.products);
+            // Sin portada propia se usa la foto de un plato del local.
+            final coverUrl =
+                restaurant.coverUrl ??
+                products
+                    .map((product) => product.imageUrl)
+                    .where((url) => url?.isNotEmpty ?? false)
+                    .firstOrNull;
             final selected =
                 categories.any((category) => category.id == _categoryId)
                 ? _categoryId
                 : null;
-            return ListView(
-              children: [
-                RestaurantProfileCover(
-                  imageUrl: coverUrl,
-                  isOpen: restaurant.isOpen,
+            final query = _search.text.trim().toLowerCase();
+            final visible = [
+              for (final category in categories)
+                if (selected == null || category.id == selected)
+                  category.copyWith(
+                    products: category.products
+                        .where((p) => p.name.toLowerCase().contains(query))
+                        .toList(),
+                  ),
+            ].where((category) => category.products.isNotEmpty).toList();
+            final offers = selected == null && query.isEmpty
+                ? products.where((product) => product.hasDiscount).toList()
+                : const <Product>[];
+
+            return CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  expandedHeight: RestaurantProfileCover.height,
+                  backgroundColor: Colors.white,
+                  surfaceTintColor: Colors.transparent,
+                  automaticallyImplyLeading: false,
+                  leadingWidth: 64,
+                  leading: Navigator.canPop(context)
+                      ? _CircleButton(
+                          tooltip: 'Volver',
+                          icon: Icons.arrow_back_rounded,
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        )
+                      : null,
+                  actions: [
+                    if (categories.isNotEmpty)
+                      _CircleButton(
+                        tooltip: _searching
+                            ? 'Cerrar búsqueda'
+                            : 'Buscar en el menú',
+                        icon: _searching
+                            ? Icons.close_rounded
+                            : Icons.search_rounded,
+                        onPressed: () => setState(() {
+                          _searching = !_searching;
+                          _search.clear();
+                        }),
+                      ),
+                    const SizedBox(width: 8),
+                  ],
+                  flexibleSpace: FlexibleSpaceBar(
+                    background: RestaurantProfileCover(
+                      restaurant: restaurant,
+                      imageUrl: coverUrl,
+                    ),
+                  ),
                 ),
-                RestaurantProfileHeader(
-                  restaurant: restaurant,
-                  onInfo: () => _showInfo(restaurant),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 24, 22, 30),
+                SliverToBoxAdapter(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'HECHO CERCA.',
-                        style: TextStyle(
-                          color: AppTheme.yellow,
-                          fontSize: 11,
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      RestaurantProfileHeader(
+                        restaurant: restaurant,
+                        onInfo: () => _showInfo(restaurant),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Tu próximo antojo\nempieza aquí.',
-                        style: TextStyle(
-                          color: AppTheme.discoveryPaper,
-                          fontSize: 23,
-                          height: 1.2,
-                          fontWeight: FontWeight.w800,
+                      if (_searching)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                          child: TextField(
+                            controller: _search,
+                            autofocus: true,
+                            onChanged: (_) => setState(() {}),
+                            textInputAction: TextInputAction.search,
+                            decoration: const InputDecoration(
+                              hintText: 'Buscar un plato',
+                              prefixIcon: Icon(Icons.search_rounded),
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 28),
-                      const Text(
-                        '¿Qué vas a pedir?',
-                        style: TextStyle(
-                          color: AppTheme.discoveryPaper,
-                          fontSize: 23,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
                       if (categories.isNotEmpty)
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
                           child: Row(
+                            spacing: 8,
                             children: [
-                              _categoryButton('Todo el menú', null, selected),
+                              _categoryChip('Todo el menú', null, selected),
                               for (final category in categories)
-                                _categoryButton(
+                                _categoryChip(
                                   category.name,
                                   category.id,
                                   selected,
@@ -347,38 +331,24 @@ class _RestaurantDetailScreenState
                             ],
                           ),
                         ),
-                      const SizedBox(height: 20),
-                      if (snapshot.connectionState == ConnectionState.waiting)
-                        const Center(child: CircularProgressIndicator())
-                      else if (snapshot.hasError)
-                        _ErrorBox(
-                          message: _errorMessage(snapshot.error),
-                          onRetry: _reload,
-                        )
-                      else if (!(snapshot.data?.hasMenu ?? false))
-                        const _EmptyMenu()
-                      else
-                        for (final category in categories.where(
-                          (category) =>
-                              selected == null || category.id == selected,
-                        )) ...[
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 14),
-                            child: Text(
-                              category.name,
-                              style: const TextStyle(
-                                color: AppTheme.discoveryMuted,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                          RestaurantProductGrid(
-                            products: category.products,
-                            onOpen: _openProduct,
-                          ),
-                        ],
-                      const SizedBox(height: 12),
-                      const RestaurantMenuFooter(),
+                      const Divider(),
+                      const SizedBox(height: 22),
+                      if (offers.isNotEmpty) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 20),
+                          child: _MenuHeading('En oferta'),
+                        ),
+                        const SizedBox(height: 12),
+                        RestaurantOffers(
+                          products: offers,
+                          onOpen: _openProduct,
+                        ),
+                        const SizedBox(height: 28),
+                      ],
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        child: _menu(snapshot, visible),
+                      ),
                     ],
                   ),
                 ),
@@ -390,109 +360,154 @@ class _RestaurantDetailScreenState
     );
   }
 
-  Widget _categoryButton(String label, int? id, int? selected) => Padding(
-    padding: const EdgeInsets.only(right: 18),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: id == selected
-                ? AppTheme.discoveryAccent
-                : Colors.transparent,
-            width: 2,
+  Widget _menu(
+    AsyncSnapshot<RestaurantDetail> snapshot,
+    List<MenuCategory> visible,
+  ) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (snapshot.hasError) {
+      return _MenuMessage(
+        icon: Icons.cloud_off_rounded,
+        title: _errorMessage(snapshot.error),
+        onRetry: _reload,
+      );
+    }
+    if (!(snapshot.data?.hasMenu ?? false)) {
+      return const _MenuMessage(
+        icon: Icons.restaurant_menu_rounded,
+        title: 'Por ahora no hay platos disponibles',
+        message: 'El restaurante no tiene nada cargado o se le agotó todo.',
+      );
+    }
+    if (visible.isEmpty) {
+      return const _MenuMessage(
+        icon: Icons.search_off_rounded,
+        title: 'No encontramos ese plato',
+        message: 'Probá con otro nombre.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final category in visible) ...[
+          _MenuHeading(category.name),
+          RestaurantProductList(
+            products: category.products,
+            onOpen: _openProduct,
           ),
-        ),
-      ),
-      child: TextButton(
-        onPressed: () => setState(() => _categoryId = id),
-        style: TextButton.styleFrom(
-          foregroundColor: id == selected
-              ? AppTheme.discoveryAccent
-              : AppTheme.discoveryMuted,
-          shape: const RoundedRectangleBorder(),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-        ),
-        child: Text(label),
+          const SizedBox(height: 26),
+        ],
+      ],
+    );
+  }
+
+  Widget _categoryChip(String label, int? id, int? selected) => ChoiceChip(
+    label: Text(label),
+    selected: id == selected,
+    onSelected: (_) => setState(() => _categoryId = id),
+    showCheckmark: false,
+    selectedColor: AppTheme.ink,
+    backgroundColor: AppTheme.fill,
+    side: BorderSide.none,
+    shape: const StadiumBorder(),
+    labelStyle: TextStyle(
+      color: id == selected ? Colors.white : AppTheme.ink,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+    ),
+  );
+}
+
+class _MenuHeading extends StatelessWidget {
+  const _MenuHeading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -.3,
+    ),
+  );
+}
+
+/// Botón redondo blanco: se lee igual sobre la portada que sobre la barra.
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 22),
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: AppTheme.ink,
       ),
     ),
   );
 }
 
-/// La carta esta vacia (todos los platos agotados, o el restaurante no cargo
-/// ninguno).
-class _EmptyMenu extends StatelessWidget {
-  const _EmptyMenu();
+/// Carta vacía, búsqueda sin resultados o error de carga.
+class _MenuMessage extends StatelessWidget {
+  const _MenuMessage({
+    required this.icon,
+    required this.title,
+    this.message,
+    this.onRetry,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? message;
+  final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: const Color(0xFF204555),
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: Column(
-        children: <Widget>[
-          const Icon(
-            Icons.restaurant_menu_rounded,
-            size: 40,
-            color: AppTheme.yellow,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Por ahora no hay platos disponibles',
-            textAlign: TextAlign.center,
-            style: text.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: AppTheme.discoveryPaper,
-            ),
-          ),
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(AppSpacing.lg),
+    decoration: BoxDecoration(
+      color: AppTheme.fill,
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Column(
+      children: [
+        Icon(icon, size: 36, color: AppTheme.inkMuted),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+        if (message != null) ...[
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'El restaurante no tiene nada cargado o se le agotó todo.',
+            message!,
             textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: AppTheme.discoveryPaper),
+            style: const TextStyle(color: AppTheme.inkMuted, fontSize: 13),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// El aviso de error, con boton para reintentar.
-class _ErrorBox extends StatelessWidget {
-  const _ErrorBox({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: const Color(0xFF204555),
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: Column(
-        children: <Widget>[
-          const Icon(Icons.cloud_off_rounded, size: 40, color: AppTheme.teal),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: text.bodyMedium?.copyWith(color: AppTheme.discoveryPaper),
-          ),
+        if (onRetry != null) ...[
           const SizedBox(height: AppSpacing.md),
           FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
         ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
 /// La hoja con el detalle de un plato, y el boton de agregar.
@@ -552,7 +567,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                       widget.product.name,
                       style: text.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.discoveryPaper,
+                        color: AppTheme.ink,
                       ),
                     ),
                   ),
@@ -560,7 +575,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                     tooltip: 'Cerrar detalle',
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
-                    color: AppTheme.discoveryPaper,
+                    color: AppTheme.ink,
                   ),
                 ],
               ),
@@ -570,31 +585,16 @@ class _ProductSheetState extends State<_ProductSheet> {
                 Text(
                   widget.product.description!,
                   style: text.bodyMedium?.copyWith(
-                    color: AppTheme.discoveryMuted,
+                    color: AppTheme.inkMuted,
                     height: 1.4,
                   ),
                 ),
               ],
               const SizedBox(height: AppSpacing.md),
-              if (widget.product.hasDiscount)
-                Text(
-                  '\$${widget.product.regularPrice}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.discoveryMuted,
-                    decoration: TextDecoration.lineThrough,
-                  ),
-                ),
-              Text(
-                '\$${widget.product.price}',
-                style: text.headlineSmall?.copyWith(
-                  color: AppTheme.discoveryAccent,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+              ProductPrice(product: widget.product, fontSize: 24),
               Text(
                 'por unidad',
-                style: text.bodySmall?.copyWith(color: AppTheme.discoveryMuted),
+                style: text.bodySmall?.copyWith(color: AppTheme.inkMuted),
               ),
               if (widget.quantityInCart > 0) ...<Widget>[
                 const SizedBox(height: AppSpacing.xs),
@@ -602,18 +602,22 @@ class _ProductSheetState extends State<_ProductSheet> {
                   widget.quantityInCart == 1
                       ? 'Ya tenés 1 en el carrito.'
                       : 'Ya tenés ${widget.quantityInCart} en el carrito.',
-                  style: text.bodySmall?.copyWith(color: AppTheme.yellow),
+                  style: text.bodySmall?.copyWith(
+                    color: AppTheme.warning,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
               const SizedBox(height: AppSpacing.lg),
               const Divider(),
+              const SizedBox(height: AppSpacing.md),
               Row(
                 children: <Widget>[
                   Expanded(
                     child: Text(
                       'Cantidad',
                       style: text.titleSmall?.copyWith(
-                        color: AppTheme.discoveryPaper,
+                        color: AppTheme.ink,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -655,21 +659,9 @@ class _ProductSheetState extends State<_ProductSheet> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: () => widget.onAdd(_quantity),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 54),
-                    backgroundColor: AppTheme.discoveryAccent,
-                    foregroundColor: AppTheme.discoveryBackground,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.image),
-                    ),
-                  ),
                   icon: const Icon(Icons.add_shopping_cart_rounded, size: 20),
                   label: Text(
                     'Agregar al carrito · \$${Money.multiply(widget.product.price, _quantity)}',
-                    style: text.labelLarge?.copyWith(
-                      color: AppTheme.discoveryBackground,
-                      fontWeight: FontWeight.w700,
-                    ),
                   ),
                 ),
               ),

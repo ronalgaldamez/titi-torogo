@@ -61,7 +61,8 @@ class LandingPageTest extends TestCase
                 ->assertSee('mailto:torogoappsv@gmail.com', false);
         }
         $this->get('/informacion/privacidad')->assertSee('Ubicación para disponibilidad y entregas')
-            ->assertSee('Mientras el motorista mantiene Disponible activado');
+            ->assertSee('Mientras el motorista mantiene Disponible activado')
+            ->assertSee('pueden ver el teléfono del otro');
         $this->get('/informacion/terminos')->assertSee('cinco minutos')->assertSee('Tejutla');
         $this->get('/informacion/cookies')->assertSee('XSRF-TOKEN')->assertSee('no guarda consentimiento');
         $this->get('/informacion/invalido')->assertNotFound();

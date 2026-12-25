@@ -11,10 +11,8 @@ import '../../core/notifications.dart';
 import '../../core/realtime.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
-import '../cliente/pedido/order_presentation.dart';
+import '../shared/client_profile_widgets.dart';
 import 'courier_presentation.dart';
-import 'courier_profile_content.dart';
-import '../../core/widgets/torogo_map.dart';
 import '../../models/order.dart';
 import 'courier_profile.dart';
 import 'pedidos/courier_order_repository.dart';
@@ -95,7 +93,7 @@ class _CourierScreenState extends State<CourierScreen>
   StreamSubscription<Map<String, dynamic>>? _liveSub;
   StreamSubscription<bool>? _connectedSub;
 
-  /// Se muestra la chapita En vivo en la barra de arriba.
+  /// La lista se está actualizando sola.
   bool _connected = false;
 
   @override
@@ -251,10 +249,17 @@ class _CourierScreenState extends State<CourierScreen>
         return;
       }
 
+      // A mitad de una entrega no se le quita la dirección por falta de señal.
+      final keep = _mine.isNotEmpty && error.isTemporary;
       setState(() {
-        _error = error.message;
+        _error = keep ? null : error.message;
         _loading = false;
       });
+      if (keep) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
+      }
     }
   }
 
@@ -323,7 +328,8 @@ class _CourierScreenState extends State<CourierScreen>
   void _ringIfNewAvailable(Map<String, dynamic> payload) {
     final dynamic orderId = payload['order_id'];
 
-    if (!_available || orderId is! int) {
+    // Durante una entrega no suena: esos pedidos ni se muestran.
+    if (!_available || _mine.isNotEmpty || orderId is! int) {
       return;
     }
 
@@ -477,7 +483,9 @@ class _CourierScreenState extends State<CourierScreen>
     if (pinRequired) {
       _pinPromptOpen = true;
       try {
-        pin = await _askOrderPin(order.id, pickingUp: pickingUp);
+        pin = await _sheet<String>(
+          CourierPinSheet(order: order, pickingUp: pickingUp),
+        );
       } finally {
         _pinPromptOpen = false;
       }
@@ -512,65 +520,23 @@ class _CourierScreenState extends State<CourierScreen>
     );
   }
 
-  Future<String?> _askOrderPin(int orderId, {required bool pickingUp}) async {
-    final title = pickingUp ? 'PIN de recogida' : 'PIN de entrega';
-    String enteredPin = '';
-    bool submitted = false;
-    final formKey = GlobalKey<FormState>();
-    final pin = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: Text('$title · #$orderId'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                pickingUp
-                    ? 'Pedile al restaurante el código cuando recibás la comida.'
-                    : 'Pedile al cliente el código cuando le entregués el pedido.',
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                onChanged: (value) => enteredPin = value,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'PIN de 6 dígitos',
-                ),
-                validator: (value) =>
-                    RegExp(r'^[0-9]{6}$').hasMatch(value ?? '')
-                    ? null
-                    : 'Ingresá los 6 dígitos del código.',
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (submitted) return;
-              if (formKey.currentState!.validate()) {
-                submitted = true;
-                Navigator.pop(dialogContext, enteredPin);
-              }
-            },
-            child: Text(pickingUp ? 'Confirmar recogida' : 'Confirmar entrega'),
-          ),
-        ],
+  /// Hoja blanca desde abajo. El tema se pone acá porque esta pantalla lo
+  /// aplica por debajo de su propio contexto.
+  Future<T?> _sheet<T>(Widget child) => showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (context) => Theme(
+      data: AppTheme.client(Theme.of(context)),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: AppTheme.ink),
+        child: child,
       ),
-    );
-    return pin;
-  }
+    ),
+  );
 
   Future<bool> _confirm({
     required String title,
@@ -580,23 +546,22 @@ class _CourierScreenState extends State<CourierScreen>
     final bool confirmed =
         await showDialog<bool>(
           context: context,
-          builder: (BuildContext dialogContext) => AlertDialog(
-            title: Text(title),
-            content: Text(message),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.coralDeep,
-                  foregroundColor: Colors.white,
+          builder: (BuildContext dialogContext) => Theme(
+            data: AppTheme.client(Theme.of(dialogContext)),
+            child: AlertDialog(
+              title: Text(title),
+              content: Text(message),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancelar'),
                 ),
-                child: Text(actionLabel),
-              ),
-            ],
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: Text(actionLabel),
+                ),
+              ],
+            ),
           ),
         ) ??
         false;
@@ -638,8 +603,8 @@ class _CourierScreenState extends State<CourierScreen>
   }
 
   Future<void> _confirmLogout() async {
-    final confirmed = await showCourierLogout(context);
-    if (confirmed && mounted) {
+    final confirmed = await _sheet<bool>(const ClientLogoutSheet());
+    if (confirmed == true && mounted) {
       _gps.setAvailable(false);
       _gps.setOrders({});
       widget.onLogout?.call();
@@ -657,9 +622,10 @@ class _CourierScreenState extends State<CourierScreen>
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: OrderPresentation.theme(context),
-    child: Builder(
-      builder: (context) => PopScope(
+    data: AppTheme.client(Theme.of(context)),
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: PopScope(
         canPop: _tab == 0,
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop) {
@@ -667,12 +633,10 @@ class _CourierScreenState extends State<CourierScreen>
           }
         },
         child: Scaffold(
-          backgroundColor: OrderPresentation.background,
           body: SafeArea(
             bottom: false,
             child: Column(
               children: [
-                if (_tab != 2) const CourierBrandHeader(),
                 Expanded(
                   child: IndexedStack(
                     index: _tab,
@@ -697,41 +661,34 @@ class _CourierScreenState extends State<CourierScreen>
           ),
           bottomNavigationBar: NavigationBarTheme(
             data: NavigationBarThemeData(
-              height: 76,
               iconTheme: WidgetStateProperty.resolveWith(
                 (states) => IconThemeData(
-                  size: 20,
                   color: states.contains(WidgetState.selected)
-                      ? OrderPresentation.background
-                      : OrderPresentation.muted,
+                      ? AppTheme.ink
+                      : AppTheme.inkMuted,
                 ),
               ),
-              labelTextStyle: WidgetStateProperty.resolveWith(
-                (states) => TextStyle(
-                  fontSize: 11,
-                  color: states.contains(WidgetState.selected)
-                      ? OrderPresentation.ink
-                      : OrderPresentation.muted,
-                ),
+              labelTextStyle: const WidgetStatePropertyAll(
+                TextStyle(color: AppTheme.ink, fontSize: 12),
               ),
             ),
             child: NavigationBar(
               selectedIndex: _tab,
               onDestinationSelected: _selectTab,
-              backgroundColor: OrderPresentation.background,
-              surfaceTintColor: Colors.transparent,
-              indicatorColor: OrderPresentation.coral,
+              backgroundColor: Colors.white,
+              indicatorColor: AppTheme.fill,
               destinations: const [
                 NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
+                  icon: Icon(Icons.two_wheeler_rounded),
                   label: 'Inicio',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.history_outlined),
+                  icon: Icon(Icons.history_rounded),
                   label: 'Historial',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
                   label: 'Perfil',
                 ),
               ],
@@ -742,124 +699,168 @@ class _CourierScreenState extends State<CourierScreen>
     ),
   );
 
-  Widget _dayHeading() => CourierHeading(
-    eyebrow: 'CADA ENTREGA CUENTA',
-    title: 'Mi día',
-    subtitle: _summary?['date'] == null
-        ? 'Cada recorrido suma.'
-        : historyDate(DateTime.parse(_summary!['date'] as String)),
-    action: IconButton(
-      onPressed: _busy ? null : _load,
-      tooltip: 'Actualizar',
-      icon: const Icon(Icons.refresh_rounded, color: OrderPresentation.muted),
+  Widget _refreshButton() => IconButton(
+    onPressed: _busy ? null : _load,
+    tooltip: 'Actualizar',
+    icon: const Icon(Icons.refresh_rounded),
+    style: IconButton.styleFrom(
+      backgroundColor: AppTheme.fill,
+      foregroundColor: AppTheme.ink,
+      fixedSize: const Size.square(48),
     ),
+  );
+
+  Widget _nearbyHeading() {
+    final count = _nearby.length;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _loading
+                    ? 'Buscando pedidos…'
+                    : count == 0
+                    ? 'Pedidos cerca'
+                    : count == 1
+                    ? '1 pedido cerca'
+                    : '$count pedidos cerca',
+                style: const TextStyle(
+                  fontSize: 21,
+                  letterSpacing: -.4,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (_connected && _available && !_loading)
+                const Text(
+                  'Se actualiza solo',
+                  style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        _refreshButton(),
+      ],
+    );
+  }
+
+  Widget _gpsLabel({required bool onMap}) => CourierGpsLabel(
+    message: _gps.message,
+    onStart: _gps.running ? null : () => _gps.start(ask: true),
+    style: onMap
+        ? const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.ink,
+          )
+        : courierPanelCaption,
   );
 
   Widget _body() {
     if (_loading) {
       return Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 30, 24, 16),
-            child: _dayHeading(),
-          ),
+          Padding(padding: const EdgeInsets.all(16), child: _nearbyHeading()),
           const Expanded(child: Center(child: CircularProgressIndicator())),
         ],
       );
     }
 
     if (_error != null) {
-      return _Message(
-        icon: Icons.cloud_off_rounded,
-        title: 'No pudimos cargar tus pedidos',
-        message: _error!,
-        actionLabel: 'Reintentar',
-        onAction: _load,
+      return Center(
+        child: SingleChildScrollView(
+          child: CourierEmpty(
+            icon: Icons.cloud_off_rounded,
+            title: 'No pudimos cargar tus pedidos',
+            message: _error!,
+            action: FilledButton(
+              onPressed: _load,
+              child: const Text('Reintentar'),
+            ),
+          ),
+        ),
       );
     }
 
     return RefreshIndicator(
       onRefresh: _load,
-      color: OrderPresentation.mint,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 30, 24, 25),
         children: <Widget>[
-          _dayHeading(),
-          const SizedBox(height: 16),
-          _AvailabilityCard(
-            available: _available,
-            busy: _busy,
-            onChanged: _setAvailability,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _DaySummary(
-            summary: _summary,
-            error: _summaryError,
-            onHistory: () => _selectTab(1),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-
-          if (_available || _mine.isNotEmpty) ...<Widget>[
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(
-                Icons.gps_fixed_rounded,
-                color: OrderPresentation.mint,
-              ),
-              title: Text(_gps.message),
-              subtitle: const Text(
-                'Activo mientras estás disponible o llevás una entrega. Solo el cliente de tu pedido ve tu ubicación.',
-              ),
-              trailing: _gps.running
+          for (final Order order in _mine)
+            CourierDelivery(
+              order: order,
+              onNavigate: _busy ? null : () => _navigate(order),
+              controls: order != _mine.first
                   ? null
-                  : IconButton(
-                      tooltip: 'Activar seguimiento GPS',
-                      icon: const Icon(Icons.my_location_rounded),
-                      onPressed: () => _gps.start(ask: true),
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Material(
+                              color: Colors.white,
+                              elevation: 2,
+                              borderRadius: BorderRadius.circular(20),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                child: _gpsLabel(onMap: true),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        _refreshButton(),
+                      ],
                     ),
             ),
-            for (final Order order in _mine)
-              _MyOrderCard(
-                order: order,
-                busy: _busy,
-                onNavigate: () => _navigate(order),
-              ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-
-          Row(
-            children: [
-              const Expanded(child: CourierEyebrow('PEDIDOS CERCA')),
-              if (_connected) const OrderLiveLabel(),
-            ],
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: CourierStatusCard(
+              available: _available,
+              onChanged: _busy ? null : _setAvailability,
+              gps: _available && _mine.isEmpty ? _gpsLabel(onMap: false) : null,
+              summary: _summary,
+              error: _summaryError,
+              onHistory: () => _selectTab(1),
+            ),
           ),
-          const SizedBox(height: 23),
-          if (!_available)
-            const CourierEmpty(
-              icon: Icons.two_wheeler_outlined,
-              title: 'Tu próxima ruta empieza aquí.',
-              message: 'Ponete disponible para ver los pedidos que hay cerca.',
-            )
-          else if (_mine.isNotEmpty)
-            const CourierEmpty(
-              icon: Icons.two_wheeler_outlined,
-              title: 'Una entrega a la vez.',
-              message: 'Terminá tu pedido actual para tomar otro.',
-            )
-          else if (_nearby.isEmpty)
-            const CourierEmpty(
-              icon: Icons.two_wheeler_outlined,
-              title: 'Todo listo para salir.',
-              message:
-                  'No hay pedidos cerca por ahora. Deslizá para actualizar.',
-            )
-          else
-            for (final Order order in _nearby)
-              _AvailableCard(
-                order: order,
-                busy: _busy,
-                onTake: () => _take(order),
+          // Una entrega a la vez: los demás pedidos vuelven al terminar esta.
+          if (_mine.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _nearbyHeading(),
+                  const SizedBox(height: 14),
+                  if (!_available)
+                    const CourierEmpty(
+                      icon: Icons.two_wheeler_rounded,
+                      title: 'Estás fuera de ruta',
+                      message: 'Ponete disponible para ver los pedidos cerca.',
+                    )
+                  else if (_nearby.isEmpty)
+                    CourierEmpty(
+                      icon: Icons.two_wheeler_rounded,
+                      title: 'No hay pedidos por ahora',
+                      message: _connected
+                          ? 'Dejá la app abierta: te avisamos cuando salga uno.'
+                          : 'Deslizá hacia abajo para actualizar.',
+                    )
+                  else
+                    for (final Order order in _nearby)
+                      CourierAvailableCard(
+                        order: order,
+                        onTake: _busy ? null : () => _take(order),
+                      ),
+                ],
               ),
+            ),
         ],
       ),
     );
@@ -870,594 +871,53 @@ class _CourierScreenState extends State<CourierScreen>
     if (orders.isEmpty) {
       return const SizedBox.shrink();
     }
-    return Material(
-      color: OrderPresentation.surface,
-      child: SafeArea(
-        top: false,
-        bottom: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.3,
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                for (final order in orders)
-                  Padding(
-                    padding: EdgeInsets.only(
-                      bottom: order == orders.last ? 0 : AppSpacing.sm,
-                    ),
-                    child: FilledButton(
-                      key: ValueKey('courier-action-${order.id}'),
-                      onPressed: _busy
-                          ? null
-                          : () => _advance(order, _stepFor(order)!),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: OrderPresentation.mint,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(48),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm,
-                        ),
-                      ),
-                      child: _busy
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(
-                              '${_stepFor(order)!.label} · #${order.id}',
-                              textAlign: TextAlign.center,
-                            ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppTheme.line)),
       ),
-    );
-  }
-}
-
-class _DaySummary extends StatelessWidget {
-  const _DaySummary({
-    required this.summary,
-    required this.error,
-    required this.onHistory,
-  });
-  final Map<String, dynamic>? summary;
-  final String? error;
-  final VoidCallback onHistory;
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (error != null)
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            error!,
-            style: const TextStyle(color: OrderPresentation.ink),
-          ),
-        )
-      else
-        CourierEarnings(
-          eyebrow: 'LO QUE TE GANASTE HOY',
-          earnings: summary?['earnings']?.toString() ?? '0.00',
-          deliveries: summary?['deliveries'] as int? ?? 0,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.3,
         ),
-      const SizedBox(height: 23),
-      DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(
-            top: BorderSide(color: OrderPresentation.line),
-            bottom: BorderSide(color: OrderPresentation.line),
-          ),
-        ),
-        child: TextButton(
-          onPressed: onHistory,
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 19),
-            foregroundColor: OrderPresentation.coral,
-          ),
-          child: const Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Ver historial de entregas',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-              ),
-              Icon(Icons.arrow_forward_rounded, size: 18),
-            ],
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-class _AvailabilityCard extends StatelessWidget {
-  const _AvailabilityCard({
-    required this.available,
-    required this.busy,
-    required this.onChanged,
-  });
-  final bool available;
-  final bool busy;
-  final ValueChanged<bool> onChanged;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 25),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: OrderPresentation.line)),
-    ),
-    child: Row(
-      children: [
-        Expanded(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.circle,
-                    size: 6,
-                    color: available
-                        ? OrderPresentation.mint
-                        : OrderPresentation.muted,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (final order in orders)
+                Padding(
+                  padding: EdgeInsets.only(
+                    bottom: order == orders.last ? 0 : AppSpacing.sm,
                   ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      available ? 'Disponible para repartir' : 'Fuera de ruta',
-                      style: const TextStyle(
-                        fontSize: 13,
+                  child: FilledButton(
+                    key: ValueKey('courier-action-${order.id}'),
+                    onPressed: _busy
+                        ? null
+                        : () => _advance(order, _stepFor(order)!),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(58),
+                      textStyle: const TextStyle(
+                        fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: OrderPresentation.ink,
                       ),
                     ),
+                    child: _busy
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            orders.length == 1
+                                ? _stepFor(order)!.label
+                                : '${_stepFor(order)!.label} · #${order.id}',
+                            textAlign: TextAlign.center,
+                          ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              Text(
-                available
-                    ? 'Ya podés ver los pedidos disponibles.'
-                    : 'Activá tu disponibilidad al salir a repartir.',
-                style: const TextStyle(
-                  fontSize: 11,
-                  height: 1.65,
-                  color: OrderPresentation.muted,
                 ),
-              ),
             ],
           ),
-        ),
-        const SizedBox(width: 17),
-        Switch(
-          value: available,
-          onChanged: busy ? null : onChanged,
-          activeTrackColor: OrderPresentation.coral,
-          activeThumbColor: OrderPresentation.background,
-          inactiveTrackColor: const Color(0xFF496570),
-          inactiveThumbColor: OrderPresentation.ink,
-          trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Un pedido disponible: donde se recoge, a donde va y cuanto se gana.
-class _AvailableCard extends StatelessWidget {
-  const _AvailableCard({
-    required this.order,
-    required this.busy,
-    required this.onTake,
-  });
-
-  final Order order;
-  final bool busy;
-  final VoidCallback onTake;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    final ColorScheme colors = Theme.of(context).colorScheme;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.image),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              Text(
-                '#${order.id}',
-                style: text.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: OrderPresentation.ink,
-                ),
-              ),
-              if (order.distanceKm != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: OrderPresentation.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text(
-                    '${order.distanceKm!.toStringAsFixed(1)} km al restaurante',
-                    style: text.labelSmall?.copyWith(
-                      color: OrderPresentation.mint,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text('Tu ganancia', style: text.labelSmall),
-                  Text(
-                    '\$${order.courierEarnings}',
-                    style: text.titleLarge?.copyWith(
-                      color: OrderPresentation.mint,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _Place(
-            icon: Icons.storefront_rounded,
-            title: 'Recoger en',
-            value: order.restaurant.name,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Dirección de entrega disponible al tomar el pedido',
-            style: text.bodySmall,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            '${order.totalUnits} ${order.totalUnits == 1 ? 'plato' : 'platos'}'
-            ' · \$${order.total} a cobrar',
-            style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: busy ? null : onTake,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.coralDeep,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-              ),
-              child: const Text(
-                'Tomar el pedido',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// El pedido que el motorizado ya tiene encima.
-class _MyOrderCard extends StatelessWidget {
-  const _MyOrderCard({
-    required this.order,
-    required this.busy,
-    required this.onNavigate,
-  });
-
-  final Order order;
-  final bool busy;
-  final VoidCallback onNavigate;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final bool delivering = order.status == 'picked_up';
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.image),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          const _SectionTitle('MI PEDIDO'),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              Text(
-                '#${order.id}',
-                style: text.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: OrderPresentation.ink,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: OrderPresentation.mint,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  order.statusLabel,
-                  style: text.labelSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            delivering
-                ? 'Llevá el pedido al cliente'
-                : 'Andá al restaurante a recoger',
-            style: text.titleMedium?.copyWith(
-              color: OrderPresentation.ink,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _Place(
-            icon: Icons.storefront_rounded,
-            title: 'Recoger en',
-            value: order.restaurant.name,
-          ),
-          const SizedBox(height: 4),
-          _Place(
-            icon: Icons.place_rounded,
-            title: 'Entregar en',
-            value: order.delivery!.address,
-          ),
-          if (order.delivery!.reference != null &&
-              order.delivery!.reference!.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 4),
-            _Place(
-              icon: Icons.info_outline_rounded,
-              title: 'Referencia',
-              value: order.delivery!.reference!,
-            ),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: OrderPresentation.surface,
-              borderRadius: BorderRadius.circular(AppRadius.image),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text('Cobrar al cliente · efectivo', style: text.bodySmall),
-                Text(
-                  '\$${order.total}',
-                  style: text.titleLarge?.copyWith(
-                    color: OrderPresentation.ink,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Tu ganancia: \$${order.courierEarnings}',
-                  style: text.titleSmall?.copyWith(
-                    color: OrderPresentation.mint,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  'Entrega: \$${order.courierFee} · Propina: \$${order.tipAmount}',
-                  style: text.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          // El mapa del pedido: donde recoger y donde entregar.
-          //
-          // Mas bajo que en el seguimiento del cliente (160 y no 220): aca es
-          // una ayuda para ubicarse, no la pantalla principal, y el motorizado
-          // puede tener dos o tres pedidos seguidos en la lista.
-          TorogoMap(
-            points: <MapPoint>[
-              MapPoint(
-                latitude: order.restaurant.latitude,
-                longitude: order.restaurant.longitude,
-                icon: Icons.storefront_rounded,
-                color: OrderPresentation.mint,
-              ),
-              MapPoint(
-                latitude: order.delivery!.latitude,
-                longitude: order.delivery!.longitude,
-                icon: Icons.place_rounded,
-                color: AppTheme.coral,
-              ),
-            ],
-            center: MapPoint(
-              latitude: delivering
-                  ? order.delivery!.latitude
-                  : order.restaurant.latitude,
-              longitude: delivering
-                  ? order.delivery!.longitude
-                  : order.restaurant.longitude,
-              icon: delivering ? Icons.place_rounded : Icons.storefront_rounded,
-              color: OrderPresentation.mint,
-            ),
-            key: ValueKey('${order.id}-${order.status}'),
-            height: 160,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: busy ? null : onNavigate,
-              icon: const Icon(Icons.directions_rounded),
-              label: Text(
-                delivering
-                    ? 'Cómo llegar al cliente'
-                    : 'Cómo llegar al restaurante',
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: OrderPresentation.mint,
-                minimumSize: const Size.fromHeight(48),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Una linea con icono: "Recoger en Los Tres Cerditos".
-class _Place extends StatelessWidget {
-  const _Place({required this.icon, required this.title, required this.value});
-
-  final IconData icon;
-  final String title;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    final ColorScheme colors = Theme.of(context).colorScheme;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Icon(icon, size: 16, color: OrderPresentation.mint),
-        const SizedBox(width: 6),
-        Text(
-          '$title ',
-          style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: text.bodySmall?.copyWith(
-              color: OrderPresentation.ink,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// El titulo de una seccion.
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Text(
-        title,
-        style: text.labelMedium?.copyWith(
-          color: OrderPresentation.mint,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.6,
-        ),
-      ),
-    );
-  }
-}
-
-/// Pantalla de aviso: error de red.
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.icon,
-    required this.title,
-    required this.message,
-    required this.actionLabel,
-    required this.onAction,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-  final String actionLabel;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 48, color: OrderPresentation.mint),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: text.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: OrderPresentation.ink,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: text.bodyMedium?.copyWith(color: OrderPresentation.ink),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton(onPressed: onAction, child: Text(actionLabel)),
-          ],
         ),
       ),
     );

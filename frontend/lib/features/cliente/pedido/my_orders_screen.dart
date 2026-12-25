@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
 import 'my_orders_content.dart';
-import 'order_presentation.dart';
 import '../../../models/order.dart';
 import 'order_repository.dart';
 import 'order_tracking_screen.dart';
@@ -19,9 +19,7 @@ import 'order_tracking_screen.dart';
 /// entra a ver como va lo suyo. Por eso van en una sola pantalla, con lo que
 /// esta vivo primero.
 class MyOrdersScreen extends StatefulWidget {
-  const MyOrdersScreen({this.onDestinationSelected, super.key});
-
-  final ValueChanged<int>? onDestinationSelected;
+  const MyOrdersScreen({super.key});
 
   @override
   State<MyOrdersScreen> createState() => _MyOrdersScreenState();
@@ -117,10 +115,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
   Future<void> _openTracking(Order order) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (BuildContext context) => OrderTrackingScreen(
-          orderId: order.id,
-          onDestinationSelected: widget.onDestinationSelected,
-        ),
+        builder: (BuildContext context) =>
+            OrderTrackingScreen(orderId: order.id),
       ),
     );
 
@@ -133,18 +129,10 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: OrderPresentation.theme(context),
-    child: Scaffold(
-      backgroundColor: OrderPresentation.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const OrderBrandHeader(),
-            Expanded(child: _body()),
-          ],
-        ),
-      ),
+    data: AppTheme.client(Theme.of(context)),
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(body: SafeArea(bottom: false, child: _body())),
     ),
   );
 
@@ -161,7 +149,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
             children: [
               const Icon(
                 Icons.cloud_off_rounded,
-                color: OrderPresentation.coral,
+                color: AppTheme.inkMuted,
                 size: 40,
               ),
               const SizedBox(height: 16),

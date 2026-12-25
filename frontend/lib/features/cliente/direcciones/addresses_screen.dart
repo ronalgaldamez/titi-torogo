@@ -87,9 +87,9 @@ class _AddressesScreenState extends State<AddressesScreen> {
   @override
   Widget build(BuildContext context) {
     return Theme(
-      data: checkoutTheme(context),
+      data: AppTheme.client(Theme.of(context)),
       child: Scaffold(
-        backgroundColor: AppTheme.discoveryBackground,
+        backgroundColor: Colors.white,
         appBar: checkoutAppBar(),
         bottomNavigationBar: SafeArea(
           top: false,
@@ -145,7 +145,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
 
     return RefreshIndicator(
       onRefresh: _load,
-      color: flowMint,
+      color: AppTheme.success,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(22, 0, 22, AppSpacing.md),
@@ -177,13 +177,13 @@ class _AddressRow extends StatelessWidget {
           address.isDefault
               ? Icons.check_circle_outline_rounded
               : Icons.place_outlined,
-          color: address.isDefault ? flowMint : AppTheme.discoveryMuted,
+          color: address.isDefault ? AppTheme.success : AppTheme.inkMuted,
         ),
         title: Text(
           address.label,
           style: TextStyle(
             fontWeight: FontWeight.w800,
-            color: address.isDefault ? flowMint : AppTheme.discoveryPaper,
+            color: address.isDefault ? AppTheme.success : AppTheme.ink,
           ),
         ),
         subtitle: Column(
@@ -230,21 +230,21 @@ class _Message extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(icon, size: 48, color: flowMint),
+            Icon(icon, size: 48, color: AppTheme.success),
             const SizedBox(height: AppSpacing.md),
             Text(
               title,
               textAlign: TextAlign.center,
               style: text.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: AppTheme.discoveryPaper,
+                color: AppTheme.ink,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: text.bodyMedium?.copyWith(color: AppTheme.discoveryPaper),
+              style: text.bodyMedium?.copyWith(color: AppTheme.ink),
             ),
             const SizedBox(height: AppSpacing.md),
             FilledButton(onPressed: onAction, child: Text(actionLabel)),

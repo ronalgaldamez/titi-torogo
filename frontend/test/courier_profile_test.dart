@@ -47,7 +47,7 @@ void main() {
       }
 
       await openProfile();
-      await tapVisible(tester, find.text('Elegí tu avatar'));
+      await tapVisible(tester, find.byTooltip('Cambiar avatar'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Avatar 2'));
       await tester.pumpAndSettle();
@@ -62,16 +62,16 @@ void main() {
             .assetName,
         'assets/avatars/avatar_2.png',
       );
-      await tapVisible(tester, find.text('Información personal'));
+      await tapVisible(tester, find.text('Datos personales'));
       await tester.pumpAndSettle();
-      expect(find.text('CORREO ELECTRÓNICO'), findsOneWidget);
+      expect(find.text('Correo electrónico'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       await tapVisible(tester, find.text('Volver al perfil'));
       await tester.pumpAndSettle();
       userId = 2;
       await openProfile();
       expect(find.text('MD'), findsOneWidget);
-      await tapVisible(tester, find.text('Elegí tu avatar'));
+      await tapVisible(tester, find.byTooltip('Cambiar avatar'));
       await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Cancelar'));
       await tester.pumpAndSettle();
@@ -112,7 +112,7 @@ void main() {
       fail = false;
       await tester.tap(find.text('Reintentar'));
       await tester.pumpAndSettle();
-      expect(find.text('Motorizado\nDemo.'), findsOneWidget);
+      expect(find.text('Motorizado Demo'), findsOneWidget);
       expect(find.text('MD'), findsOneWidget);
       expect(find.text('moto@torogo.local'), findsOneWidget);
       expect(find.text('Sin conexión'), findsNothing);

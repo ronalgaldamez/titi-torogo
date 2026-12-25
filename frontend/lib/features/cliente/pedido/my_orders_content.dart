@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme.dart';
 import '../../../models/order.dart';
 import 'order_presentation.dart';
 
@@ -54,256 +55,136 @@ class MyOrdersContent extends StatelessWidget {
       child: ListView(
         key: const ValueKey('customer-orders-list'),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 26, 24, 32),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
           Row(
             children: [
               const Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(text: 'Mis pedidos'),
-                      TextSpan(
-                        text: '.',
-                        style: TextStyle(color: OrderPresentation.coral),
-                      ),
-                    ],
-                  ),
+                child: Text(
+                  'Mis pedidos',
                   style: TextStyle(
-                    fontSize: 30,
-                    height: 1.1,
-                    letterSpacing: -1.2,
+                    fontSize: 28,
+                    height: 1.15,
+                    letterSpacing: -.7,
                     fontWeight: FontWeight.w800,
+                    color: AppTheme.ink,
                   ),
                 ),
               ),
               IconButton(
                 onPressed: onRefresh,
                 tooltip: 'Actualizar',
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const Icon(Icons.refresh_rounded),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          const Text(
-            'Lo que se viene. Lo que ya disfrutaste.',
-            style: TextStyle(
-              fontSize: 12,
-              color: OrderPresentation.muted,
-              height: 1.6,
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            // Los filtros llegan al borde de la pantalla: se nota que siguen.
+            clipBehavior: Clip.none,
+            child: Row(
+              children: [
+                for (final (index, label) in const [
+                  'Todos',
+                  'En curso',
+                  'Completados',
+                  'Cancelados',
+                ].indexed) ...[
+                  if (index > 0) const SizedBox(width: 8),
+                  ChoiceChip(
+                    key: ValueKey('order-filter-$index'),
+                    label: Text('$label ${counts[index]}'),
+                    selected: filter == index,
+                    onSelected: (_) => onFilter(index),
+                    showCheckmark: false,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    visualDensity: VisualDensity.standard,
+                    backgroundColor: AppTheme.fill,
+                    selectedColor: AppTheme.ink,
+                    side: BorderSide.none,
+                    shape: const StadiumBorder(),
+                    labelStyle: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: filter == index ? Colors.white : AppTheme.ink,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: 24),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              const labels = ['Todos', 'En curso', 'Completados', 'Cancelados'];
-              final textStyle = DefaultTextStyle.of(context).style;
-              final inlineWidth = labels.asMap().entries.fold<double>(60, (
-                width,
-                entry,
-              ) {
-                final label = TextPainter(
-                  text: TextSpan(
-                    text: entry.value,
-                    style: textStyle.copyWith(
-                      fontSize: 11,
-                      fontWeight: filter == entry.key
-                          ? FontWeight.w700
-                          : FontWeight.w400,
-                    ),
-                  ),
-                  textDirection: Directionality.of(context),
-                  textScaler: MediaQuery.textScalerOf(context),
-                )..layout();
-                final count = TextPainter(
-                  text: TextSpan(
-                    text: '${counts[entry.key]}',
-                    style: textStyle.copyWith(fontSize: 11),
-                  ),
-                  textDirection: Directionality.of(context),
-                  textScaler: MediaQuery.textScalerOf(context),
-                )..layout();
-                final measured = label.width + 4 + count.width;
-                label.dispose();
-                count.dispose();
-                return width + (measured < 48 ? 48 : measured);
-              });
-              final wrap = inlineWidth > constraints.maxWidth;
-              final controls = List.generate(
-                4,
-                (index) => Semantics(
-                  selected: filter == index,
-                  button: true,
-                  child: InkWell(
-                    key: ValueKey('order-filter-$index'),
-                    onTap: () => onFilter(index),
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            width: 3,
-                            color: filter == index
-                                ? OrderPresentation.coral
-                                : Colors.transparent,
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            labels[index],
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: filter == index
-                                  ? OrderPresentation.ink
-                                  : OrderPresentation.muted,
-                              fontWeight: filter == index
-                                  ? FontWeight.w700
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${counts[index]}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: OrderPresentation.coral,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-              return Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: OrderPresentation.line),
-                  ),
-                ),
-                child: wrap
-                    ? Wrap(spacing: 20, children: controls)
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: controls,
-                      ),
-              );
-            },
-          ),
           if (visibleActive.isNotEmpty) ...[
-            const _SectionLabel('TU ANTOJO SIGUE EN MARCHA'),
+            const _SectionLabel('En curso'),
             for (final order in visibleActive)
               _ActiveOrder(order: order, onTap: () => onOpen(order)),
           ],
           if (visibleHistory.isNotEmpty) ...[
-            _SectionLabel(
-              'LOS ANTOJOS ANTERIORES',
-              count: visibleHistory.length,
-            ),
+            const _SectionLabel('Anteriores'),
             for (final order in visibleHistory)
               _HistoryOrder(order: order, onTap: () => onOpen(order)),
           ],
           if (visibleActive.isEmpty && visibleHistory.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
+              padding: const EdgeInsets.symmetric(vertical: 64),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const Icon(
+                    Icons.receipt_long_outlined,
+                    size: 44,
+                    color: AppTheme.inkMuted,
+                  ),
+                  const SizedBox(height: 14),
                   Text(
                     empty
                         ? 'Todavía no pediste nada'
                         : 'No hay pedidos en este filtro',
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.ink,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
                     empty
                         ? 'Tus pedidos aparecerán acá cuando hagás el primero.'
                         : 'Probá otra opción para consultar tus pedidos.',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: OrderPresentation.muted,
-                    ),
+                    textAlign: TextAlign.center,
+                    style: _caption,
                   ),
-                  TextButton(
+                  const SizedBox(height: 16),
+                  OutlinedButton(
                     onPressed: empty ? onRefresh : () => onFilter(0),
                     child: Text(empty ? 'Actualizar' : 'Ver todos'),
                   ),
                 ],
               ),
             ),
-          const SizedBox(height: 32),
-          const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.favorite_border_rounded,
-                color: OrderPresentation.coral,
-                size: 18,
-              ),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Menos vueltas.\nMás de lo que te gusta.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.7,
-                    color: OrderPresentation.muted,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
   }
 }
 
+const _caption = TextStyle(fontSize: 13, height: 1.4, color: AppTheme.inkMuted);
+
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.label, {this.count});
+  const _SectionLabel(this.label);
   final String label;
-  final int? count;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 26, bottom: 16),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 9,
-              letterSpacing: 1.6,
-              color: OrderPresentation.muted,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        if (count != null) ...[
-          const SizedBox(width: 8),
-          Text(
-            '$count ${count == 1 ? 'PEDIDO' : 'PEDIDOS'}',
-            style: const TextStyle(
-              fontSize: 9,
-              letterSpacing: 1.2,
-              color: OrderPresentation.muted,
-            ),
-          ),
-        ],
-      ],
+    padding: const EdgeInsets.only(top: 22, bottom: 12),
+    child: Text(
+      label,
+      style: const TextStyle(
+        fontSize: 18,
+        letterSpacing: -.3,
+        fontWeight: FontWeight.w800,
+        color: AppTheme.ink,
+      ),
     ),
   );
 }
@@ -315,105 +196,53 @@ class _ActiveOrder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: 12),
     child: Material(
-      color: OrderPresentation.surface,
-      borderRadius: BorderRadius.circular(18),
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppTheme.line, width: 1.5),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Pedido #${order.id}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: OrderPresentation.muted,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  if (order.createdAt != null)
-                    Flexible(
-                      child: Text(
-                        OrderPresentation.date(order.createdAt!),
-                        textAlign: TextAlign.end,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: OrderPresentation.muted,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 19),
               Row(
                 children: [
                   Icon(
                     OrderPresentation.statusIcon(order),
-                    color: OrderPresentation.yellow,
-                    size: 18,
+                    color: AppTheme.coral,
+                    size: 20,
                   ),
-                  const SizedBox(width: 7),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       order.statusLabel,
                       style: const TextStyle(
-                        fontSize: 11,
-                        color: OrderPresentation.yellow,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.coralDeep,
                       ),
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  Text('Pedido #${order.id}', style: _caption),
                 ],
               ),
               const SizedBox(height: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 220),
-                child: Text(
-                  order.restaurant.name,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    height: 1.25,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.5,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                _itemsLabel(order),
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: OrderPresentation.muted,
-                ),
-              ),
-              const SizedBox(height: 22),
-              const Divider(height: 1),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '\$${order.total}',
-                      style: const TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -.7,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Flexible(
-                    child: _OpenOrder(label: 'Ver seguimiento', onTap: onTap),
-                  ),
-                ],
+              _NameAndTotal(order: order, size: 18),
+              const SizedBox(height: 4),
+              Text(_itemsLabel(order), style: _caption),
+              if (order.createdAt case final date?)
+                Text(OrderPresentation.date(date), style: _caption),
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: onTap,
+                child: const Text('Ver seguimiento'),
               ),
             ],
           ),
@@ -431,95 +260,82 @@ class _HistoryOrder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = order.deliveredAt ?? order.cancelledAt ?? order.createdAt;
+    final color = order.status == 'delivered'
+        ? AppTheme.success
+        : AppTheme.coralDeep;
     return InkWell(
       onTap: onTap,
       child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.only(top: 18, bottom: 22),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: OrderPresentation.line)),
+          border: Border(bottom: BorderSide(color: AppTheme.line)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Pedido #${order.id}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: OrderPresentation.muted,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      OrderPresentation.statusIcon(order),
-                      size: 15,
-                      color: OrderPresentation.coral,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      order.statusLabel,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: OrderPresentation.coral,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _NameAndTotal(order: order, size: 16),
+                  const SizedBox(height: 4),
+                  Text(_itemsLabel(order), style: _caption),
+                  if (date != null)
+                    Text(OrderPresentation.date(date), style: _caption),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(
+                        OrderPresentation.statusIcon(order),
+                        size: 16,
+                        color: color,
                       ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            if (date != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  OrderPresentation.date(date),
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: OrderPresentation.muted,
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          order.statusLabel,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: color,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text('Pedido #${order.id}', style: _caption),
+                    ],
                   ),
-                ),
-              ),
-            const SizedBox(height: 10),
-            Text(
-              order.restaurant.name,
-              style: const TextStyle(
-                fontSize: 15,
-                height: 1.4,
-                fontWeight: FontWeight.w700,
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              _itemsLabel(order),
-              style: const TextStyle(
-                fontSize: 11,
-                color: OrderPresentation.muted,
-              ),
-            ),
-            const SizedBox(height: 13),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '\$${order.total}',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                _OpenOrder(label: 'Ver detalle', onTap: onTap),
-              ],
-            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, color: AppTheme.inkMuted),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _NameAndTotal extends StatelessWidget {
+  const _NameAndTotal({required this.order, required this.size});
+  final Order order;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: size,
+      height: 1.25,
+      fontWeight: FontWeight.w800,
+      color: AppTheme.ink,
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Text(order.restaurant.name, style: style)),
+        const SizedBox(width: 12),
+        Text('\$${order.total}', style: style),
+      ],
     );
   }
 }
@@ -530,33 +346,4 @@ String _itemsLabel(Order order) {
   return order.items.length == 1
       ? '${order.items.first.quantity} ${order.items.first.name} · $units'
       : units;
-}
-
-class _OpenOrder extends StatelessWidget {
-  const _OpenOrder({required this.label, required this.onTap});
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: onTap,
-    style: TextButton.styleFrom(
-      padding: EdgeInsets.zero,
-      minimumSize: const Size(48, 44),
-      foregroundColor: OrderPresentation.coral,
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(width: 9),
-        const Icon(Icons.north_east_rounded, size: 17),
-      ],
-    ),
-  );
 }

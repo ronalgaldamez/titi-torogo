@@ -209,6 +209,9 @@ class ApiException implements Exception {
   final int? statusCode;
   final Set<String> validationFields;
 
+  /// Sin señal o el servidor caído: lo que ya estaba en pantalla sigue valiendo.
+  bool get isTemporary => statusCode == null || statusCode! >= 500;
+
   @override
   String toString() => message;
 }

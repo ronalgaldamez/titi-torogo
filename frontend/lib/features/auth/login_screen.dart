@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_storage.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/torogo_wordmark.dart';
 import '../../models/user.dart';
 import 'auth_repository.dart';
 
@@ -23,7 +24,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
+  GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _name = TextEditingController();
@@ -94,8 +95,9 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
-    _formKey.currentState?.reset();
     setState(() {
+      // Formulario nuevo: sin errores viejos y conservando el correo escrito.
+      _formKey = GlobalKey<FormState>();
       _registering = !_registering;
       _error = null;
       _showPassword = false;
@@ -106,613 +108,311 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: _Colors.background,
-      ),
-      child: Scaffold(
-        backgroundColor: _Colors.background,
-        body: Stack(
-          children: [
-            const Positioned.fill(
-              child: IgnorePointer(
-                child: ExcludeSemantics(child: _FoodPattern()),
-              ),
-            ),
-            SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 28,
-                      vertical: 24,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: 420,
-                          minHeight: (constraints.maxHeight - 48).clamp(
-                            0.0,
-                            double.infinity,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Expanded(
-                                      child: Text.rich(
-                                        TextSpan(
-                                          children: [
-                                            TextSpan(text: 'toro'),
-                                            TextSpan(
-                                              text: 'go',
-                                              style: TextStyle(
-                                                color: AppTheme.yellow,
-                                              ),
-                                            ),
-                                            TextSpan(
-                                              text: '.',
-                                              style: TextStyle(
-                                                color: _Colors.accent,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        style: TextStyle(
-                                          color: _Colors.paper,
-                                          fontSize: 32,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: -2,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    OutlinedButton(
-                                      onPressed: _loading ? null : _switchMode,
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: _Colors.paper,
-                                        side: BorderSide(
-                                          color: _Colors.paper.withValues(
-                                            alpha: .25,
-                                          ),
-                                        ),
-                                        minimumSize: const Size(0, 44),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        _registering
-                                            ? 'Iniciar sesión'
-                                            : 'Crear cuenta',
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: _registering ? 24 : 42),
-                                const Row(
-                                  children: [
-                                    Icon(
-                                      Icons.circle,
-                                      color: AppTheme.yellow,
-                                      size: 6,
-                                    ),
-                                    SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'QUÉ BUENO TENERTE AQUÍ',
-                                        style: TextStyle(
-                                          color: _Colors.muted,
-                                          fontSize: 11,
-                                          letterSpacing: 1.4,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 18),
-                                Text.rich(
-                                  TextSpan(
-                                    children: [
-                                      TextSpan(
-                                        text: _registering
-                                            ? 'Tu lugar\n'
-                                            : 'Pedí cerca.\n',
-                                      ),
-                                      TextSpan(
-                                        text: _registering
-                                            ? 'a la mesa.'
-                                            : 'Comé rico.',
-                                        style: const TextStyle(
-                                          color: _Colors.accent,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  style: const TextStyle(
-                                    color: _Colors.paper,
-                                    fontSize: 46,
-                                    height: 1.08,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -2,
-                                  ),
-                                ),
-                                const SizedBox(height: 20),
-                                Row(
-                                  children: [
-                                    const Expanded(
-                                      child: Text(
-                                        'Tu próximo antojo\nestá más cerca.',
-                                        style: TextStyle(
-                                          color: _Colors.muted,
-                                          height: 1.65,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                    ),
-                                    Transform.rotate(
-                                      angle: .15,
-                                      child: const SizedBox(
-                                        width: 90,
-                                        height: 76,
-                                        child: ExcludeSemantics(
-                                          child: Stack(
-                                            children: [
-                                              Positioned(
-                                                left: 0,
-                                                top: 0,
-                                                child: SizedBox(
-                                                  width: 16,
-                                                  height: 16,
-                                                  child: CustomPaint(
-                                                    painter: _BagPainter(),
-                                                  ),
-                                                ),
-                                              ),
-                                              Positioned(
-                                                left: 19,
-                                                top: 34,
-                                                child: Text(
-                                                  'go.',
-                                                  style: TextStyle(
-                                                    color: AppTheme.yellow,
-                                                    fontSize: 21,
-                                                    height: 1,
-                                                    fontWeight: FontWeight.w800,
-                                                    letterSpacing: -1,
-                                                  ),
-                                                ),
-                                              ),
-                                              Positioned(
-                                                right: 0,
-                                                top: 0,
-                                                child: SizedBox(
-                                                  width: 16,
-                                                  height: 16,
-                                                  child: CustomPaint(
-                                                    painter: _SparkPainter(),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 32),
-                                AutofillGroup(
-                                  child: Form(
-                                    key: _formKey,
-                                    autovalidateMode:
-                                        AutovalidateMode.onUserInteraction,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        if (_registering) ...[
-                                          _Field(
-                                            controller: _name,
-                                            label: 'Tu nombre',
-                                            hint: '¿Cómo te llamás?',
-                                            enabled: !_loading,
-                                            textInputAction:
-                                                TextInputAction.next,
-                                            autofillHints: const [
-                                              AutofillHints.name,
-                                            ],
-                                            maxLength: 255,
-                                            suffix: const Icon(
-                                              Icons.person_outline,
-                                              color: _Colors.muted,
-                                              size: 20,
-                                            ),
-                                            validator: (value) =>
-                                                (value ?? '').trim().isEmpty
-                                                ? 'Escribí tu nombre.'
-                                                : null,
-                                          ),
-                                          const SizedBox(height: 22),
-                                        ],
-                                        _Field(
-                                          controller: _email,
-                                          label: 'Correo electrónico',
-                                          maxLength: 255,
-                                          hint: 'tu@correo.com',
-                                          enabled: !_loading,
-                                          keyboardType:
-                                              TextInputType.emailAddress,
-                                          textInputAction: TextInputAction.next,
-                                          autofillHints: const [
-                                            AutofillHints.email,
-                                          ],
-                                          suffix: const Icon(
-                                            Icons.alternate_email,
-                                            color: _Colors.muted,
-                                            size: 20,
-                                          ),
-                                          validator: (value) {
-                                            final email = (value ?? '').trim();
-                                            if (email.isEmpty) {
-                                              return 'Escribí tu correo.';
-                                            }
-                                            if (!email.contains('@') ||
-                                                !email.contains('.')) {
-                                              return 'Ese correo no parece válido.';
-                                            }
-                                            return null;
-                                          },
-                                        ),
-                                        const SizedBox(height: 22),
-                                        _Field(
-                                          controller: _password,
-                                          label: 'Contraseña',
-                                          hint: 'Tu contraseña',
-                                          enabled: !_loading,
-                                          obscure: !_showPassword,
-                                          textInputAction: _registering
-                                              ? TextInputAction.next
-                                              : TextInputAction.done,
-                                          autofillHints: [
-                                            _registering
-                                                ? AutofillHints.newPassword
-                                                : AutofillHints.password,
-                                          ],
-                                          onSubmitted: _registering
-                                              ? null
-                                              : (_) => _submit(),
-                                          suffix: IconButton(
-                                            onPressed: _loading
-                                                ? null
-                                                : () => setState(
-                                                    () => _showPassword =
-                                                        !_showPassword,
-                                                  ),
-                                            tooltip: _showPassword
-                                                ? 'Ocultar contraseña'
-                                                : 'Mostrar contraseña',
-                                            icon: Icon(
-                                              _showPassword
-                                                  ? Icons
-                                                        .visibility_off_outlined
-                                                  : Icons.visibility_outlined,
-                                              color: _Colors.muted,
-                                              size: 20,
-                                            ),
-                                          ),
-                                          validator: (value) {
-                                            if ((value ?? '').isEmpty) {
-                                              return 'Escribí tu contraseña.';
-                                            }
-                                            if (_registering &&
-                                                value!.runes.length < 8) {
-                                              return 'Usá al menos 8 caracteres.';
-                                            }
-                                            return null;
-                                          },
-                                        ),
-                                        if (_registering) ...[
-                                          const SizedBox(height: 22),
-                                          _Field(
-                                            controller: _confirmation,
-                                            label: 'Confirmá tu contraseña',
-                                            hint: 'Una vez más',
-                                            enabled: !_loading,
-                                            obscure: !_showPassword,
-                                            autofillHints: const [
-                                              AutofillHints.newPassword,
-                                            ],
-                                            textInputAction:
-                                                TextInputAction.done,
-                                            onSubmitted: (_) => _submit(),
-                                            suffix: const Icon(
-                                              Icons.lock_outline,
-                                              color: _Colors.muted,
-                                              size: 20,
-                                            ),
-                                            validator: (value) {
-                                              if ((value ?? '').isEmpty) {
-                                                return 'Confirmá tu contraseña.';
-                                              }
-                                              return value != _password.text
-                                                  ? 'Las contraseñas no coinciden.'
-                                                  : null;
-                                            },
-                                          ),
-                                        ],
-                                        if (_error != null) ...[
-                                          const SizedBox(height: 16),
-                                          Semantics(
-                                            liveRegion: true,
-                                            child: Text(
-                                              _error!,
-                                              style: const TextStyle(
-                                                color: _Colors.accent,
-                                                fontSize: 14,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                        const SizedBox(height: 30),
-                                        FilledButton(
-                                          onPressed: _loading ? null : _submit,
-                                          style: FilledButton.styleFrom(
-                                            backgroundColor: _Colors.button,
-                                            foregroundColor: _Colors.background,
-                                            disabledBackgroundColor: _Colors
-                                                .button
-                                                .withValues(alpha: .6),
-                                            padding: const EdgeInsets.fromLTRB(
-                                              20,
-                                              10,
-                                              10,
-                                              10,
-                                            ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(16),
-                                            ),
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  _loading
-                                                      ? 'Un momento…'
-                                                      : _registering
-                                                      ? 'Crear mi cuenta'
-                                                      : 'Puyale, pedí ya',
-                                                  style: const TextStyle(
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                              ),
-                                              Container(
-                                                width: 42,
-                                                height: 42,
-                                                decoration: BoxDecoration(
-                                                  color: _Colors.background,
-                                                  borderRadius:
-                                                      BorderRadius.circular(11),
-                                                ),
-                                                child: _loading
-                                                    ? const Padding(
-                                                        padding: EdgeInsets.all(
-                                                          12,
-                                                        ),
-                                                        child:
-                                                            CircularProgressIndicator(
-                                                              color:
-                                                                  _Colors.paper,
-                                                              strokeWidth: 2,
-                                                            ),
-                                                      )
-                                                    : const Icon(
-                                                        Icons.arrow_forward,
-                                                        color: _Colors.paper,
-                                                        size: 21,
-                                                      ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                Center(
-                                  child: TextButton.icon(
-                                    onPressed: _loading ? null : widget.onSkip,
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: _Colors.paper,
-                                      minimumSize: const Size(0, 48),
-                                    ),
-                                    icon: const Icon(
-                                      Icons.explore_outlined,
-                                      size: 18,
-                                    ),
-                                    label: const Text(
-                                      'Primero quiero explorar',
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 24),
-                                const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.favorite_border_rounded,
-                                      color: _Colors.accent,
-                                      size: 24,
-                                    ),
-                                    SizedBox(width: 12),
-                                    Flexible(
-                                      child: Text.rich(
-                                        TextSpan(
-                                          children: [
-                                            TextSpan(text: 'Menos vueltas.\n'),
-                                            TextSpan(
-                                              text: 'Más de lo que te gusta.',
-                                              style: TextStyle(
-                                                color: _Colors.paper,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        style: TextStyle(
-                                          color: _Colors.muted,
-                                          fontSize: 12,
-                                          height: 1.65,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.only(top: 30),
-                              child: Column(
-                                children: [
-                                  Divider(
-                                    color: _Colors.paper.withValues(alpha: .15),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  const Row(
-                                    children: [
-                                      Text(
-                                        'TOROGO',
-                                        style: TextStyle(
-                                          color: _Colors.muted,
-                                          fontSize: 11,
-                                          letterSpacing: 1.8,
-                                        ),
-                                      ),
-                                      Spacer(),
-                                      Flexible(
-                                        child: Text(
-                                          'Hecho para estar cerca.',
-                                          textAlign: TextAlign.end,
-                                          style: TextStyle(
-                                            color: _Colors.muted,
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
+    final overlay = _registering
+        ? SystemUiOverlayStyle.dark
+        : SystemUiOverlayStyle.light;
+    return Theme(
+      data: AppTheme.client(Theme.of(context)),
+      child: PopScope(
+        // Atrás en «Crear cuenta» vuelve a «Entrar» en vez de cerrar la app.
+        canPop: !_registering,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) {
+            _switchMode();
+          }
+        },
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlay.copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: Colors.white,
+            systemNavigationBarIconBrightness: Brightness.dark,
+          ),
+          child: Scaffold(
+            backgroundColor: _registering ? Colors.white : AppTheme.brandNavy,
+            body: _registering ? _registerPage() : _loginPage(),
+          ),
         ),
       ),
     );
   }
-}
 
-class _Colors {
-  static const background = Color(0xFF102E3C);
-  static const paper = Color(0xFFFFF8ED);
-  static const muted = Color(0xFFB0C0C6);
-  static const accent = Color(0xFFFF825E);
-  static const button = Color(0xFFF2613F);
-}
+  Widget _loginPage() => SafeArea(
+    bottom: false,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        // Las alas ceden su espacio en pantallas bajas y con el teclado abierto.
+        final wings = (constraints.maxHeight - 640).clamp(0.0, 155.0);
+        return CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: _centered(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const ToroGoWordmark(color: Colors.white),
+                      const SizedBox(height: 28),
+                      if (wings >= 60) ...[
+                        CustomPaint(
+                          size: Size(wings * 2, wings),
+                          painter: const _WingsPainter(),
+                        ),
+                        const SizedBox(height: 28),
+                      ],
+                      const Text(
+                        'Pedí cerca. Comé rico.',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 32,
+                          height: 1.19,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: _centered(
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 26, 20, 16),
+                      child: _form([
+                        const Text(
+                          'Entrá a tu cuenta',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -.4,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _emailField(),
+                        const SizedBox(height: 12),
+                        _passwordField(),
+                        ..._errorAndSubmit('Entrar'),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          onPressed: _loading ? null : _switchMode,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(64, 52),
+                          ),
+                          child: const Text('Crear cuenta nueva'),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          onPressed: _loading ? null : widget.onSkip,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppTheme.inkMuted,
+                            minimumSize: const Size(64, 48),
+                          ),
+                          iconAlignment: IconAlignment.end,
+                          icon: const Icon(Icons.chevron_right, size: 20),
+                          label: const Text('Ver restaurantes sin cuenta'),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 
-// Los trazos finos reproducen la bolsa del canvas sin depender del icono sólido de Android.
-class _BagPainter extends CustomPainter {
-  const _BagPainter();
+  Widget _registerPage() => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      child: _centered(
+        _form([
+          Row(
+            children: [
+              IconButton.filled(
+                onPressed: _loading ? null : _switchMode,
+                tooltip: 'Volver a entrar',
+                style: IconButton.styleFrom(
+                  backgroundColor: AppTheme.fill,
+                  foregroundColor: AppTheme.ink,
+                  minimumSize: const Size.square(48),
+                ),
+                icon: const Icon(Icons.arrow_back),
+              ),
+              const Expanded(child: Center(child: ToroGoWordmark())),
+              const SizedBox(width: 48),
+            ],
+          ),
+          const SizedBox(height: 28),
+          const Text(
+            'Creá tu cuenta',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.7,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Para pedir y seguir tu comida hasta la puerta.',
+            style: TextStyle(color: AppTheme.inkMuted, fontSize: 15),
+          ),
+          const SizedBox(height: 20),
+          _Field(
+            controller: _name,
+            label: 'Tu nombre',
+            hint: '¿Cómo te llamás?',
+            enabled: !_loading,
+            keyboardType: TextInputType.name,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.name],
+            maxLength: 255,
+            validator: (value) =>
+                (value ?? '').trim().isEmpty ? 'Escribí tu nombre.' : null,
+          ),
+          const SizedBox(height: 12),
+          _emailField(),
+          const SizedBox(height: 12),
+          _passwordField(),
+          const SizedBox(height: 12),
+          _Field(
+            controller: _confirmation,
+            label: 'Repetí la contraseña',
+            hint: 'Una vez más',
+            enabled: !_loading,
+            obscure: !_showPassword,
+            autofillHints: const [AutofillHints.newPassword],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            suffix: _passwordToggle(),
+            validator: (value) {
+              if ((value ?? '').isEmpty) {
+                return 'Repetí tu contraseña.';
+              }
+              return value != _password.text
+                  ? 'Las contraseñas no coinciden.'
+                  : null;
+            },
+          ),
+          ..._errorAndSubmit('Crear mi cuenta'),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: _loading ? null : _switchMode,
+            style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+            child: const Text('¿Ya tenés cuenta? Entrá'),
+          ),
+        ]),
+      ),
+    ),
+  );
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 24, size.height / 24);
-    final paint = Paint()
-      ..color = _Colors.accent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(
-      Path()
-        ..moveTo(6, 2)
-        ..lineTo(3, 6)
-        ..lineTo(3, 20)
-        ..quadraticBezierTo(3, 22, 5, 22)
-        ..lineTo(19, 22)
-        ..quadraticBezierTo(21, 22, 21, 20)
-        ..lineTo(21, 6)
-        ..lineTo(18, 2)
-        ..close(),
-      paint,
-    );
-    canvas.drawLine(const Offset(3, 6), const Offset(21, 6), paint);
-    canvas.drawPath(
-      Path()
-        ..moveTo(8, 10)
-        ..cubicTo(8, 15.3, 16, 15.3, 16, 10),
-      paint,
-    );
-    canvas.restore();
-  }
+  Widget _centered(Widget child) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: SizedBox(width: double.infinity, child: child),
+    ),
+  );
 
-  @override
-  bool shouldRepaint(_BagPainter oldDelegate) => false;
-}
+  Widget _form(List<Widget> children) => AutofillGroup(
+    child: Form(
+      key: _formKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
 
-class _SparkPainter extends CustomPainter {
-  const _SparkPainter();
+  Widget _emailField() => _Field(
+    controller: _email,
+    label: 'Correo electrónico',
+    hint: 'tu@correo.com',
+    enabled: !_loading,
+    maxLength: 255,
+    keyboardType: TextInputType.emailAddress,
+    textInputAction: TextInputAction.next,
+    autofillHints: const [AutofillHints.email],
+    validator: (value) {
+      final email = (value ?? '').trim();
+      if (email.isEmpty) {
+        return 'Escribí tu correo.';
+      }
+      if (!email.contains('@') || !email.contains('.')) {
+        return 'Ese correo no parece válido.';
+      }
+      return null;
+    },
+  );
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppTheme.yellow
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeJoin = StrokeJoin.round;
-    void star(double x, double y, double radius) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(x, y - radius)
-          ..lineTo(x + radius * .3, y - radius * .3)
-          ..lineTo(x + radius, y)
-          ..lineTo(x + radius * .3, y + radius * .3)
-          ..lineTo(x, y + radius)
-          ..lineTo(x - radius * .3, y + radius * .3)
-          ..lineTo(x - radius, y)
-          ..lineTo(x - radius * .3, y - radius * .3)
-          ..close(),
-        paint,
-      );
-    }
+  Widget _passwordField() => _Field(
+    controller: _password,
+    label: 'Contraseña',
+    hint: 'Tu contraseña',
+    helper: _registering ? 'Al menos 8 caracteres' : null,
+    enabled: !_loading,
+    obscure: !_showPassword,
+    textInputAction: _registering ? TextInputAction.next : TextInputAction.done,
+    autofillHints: [
+      _registering ? AutofillHints.newPassword : AutofillHints.password,
+    ],
+    onSubmitted: _registering ? null : (_) => _submit(),
+    suffix: _passwordToggle(),
+    validator: (value) {
+      if ((value ?? '').isEmpty) {
+        return 'Escribí tu contraseña.';
+      }
+      if (_registering && value!.runes.length < 8) {
+        return 'Usá al menos 8 caracteres.';
+      }
+      return null;
+    },
+  );
 
-    star(size.width * .35, size.height * .63, size.width * .29);
-    star(size.width * .8, size.height * .2, size.width * .13);
-  }
+  Widget _passwordToggle() => IconButton(
+    onPressed: _loading
+        ? null
+        : () => setState(() => _showPassword = !_showPassword),
+    tooltip: _showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña',
+    icon: Icon(
+      _showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+      color: AppTheme.inkMuted,
+      size: 22,
+    ),
+  );
 
-  @override
-  bool shouldRepaint(_SparkPainter oldDelegate) => false;
+  List<Widget> _errorAndSubmit(String label) => [
+    if (_error case final error?) ...[
+      const SizedBox(height: 14),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          error,
+          style: const TextStyle(
+            color: AppTheme.coralDeep,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    ],
+    const SizedBox(height: 18),
+    FilledButton(
+      onPressed: _loading ? null : _submit,
+      child: Text(_loading ? 'Un momento…' : label),
+    ),
+  ];
 }
 
 class _Field extends StatelessWidget {
@@ -722,7 +422,8 @@ class _Field extends StatelessWidget {
     required this.hint,
     required this.enabled,
     required this.validator,
-    required this.suffix,
+    this.suffix,
+    this.helper,
     this.obscure = false,
     this.keyboardType,
     this.textInputAction,
@@ -733,13 +434,14 @@ class _Field extends StatelessWidget {
   final TextEditingController controller;
   final String label;
   final String hint;
+  final String? helper;
   final bool enabled;
   final bool obscure;
   final FormFieldValidator<String> validator;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final List<String>? autofillHints;
-  final Widget suffix;
+  final Widget? suffix;
   final ValueChanged<String>? onSubmitted;
   final int? maxLength;
 
@@ -756,87 +458,62 @@ class _Field extends StatelessWidget {
     maxLength: maxLength,
     autocorrect: false,
     enableSuggestions: !obscure,
-    cursorColor: AppTheme.yellow,
-    style: const TextStyle(color: _Colors.paper, fontSize: 16),
+    style: const TextStyle(color: AppTheme.ink, fontSize: 16),
+    // UnderlineInputBorder deja la etiqueta dentro del cuadro, no en su borde.
     decoration: InputDecoration(
       counterText: '',
-      labelText: label.toUpperCase(),
+      labelText: label,
       hintText: hint,
-      floatingLabelBehavior: FloatingLabelBehavior.always,
-      labelStyle: const TextStyle(
-        color: _Colors.muted,
-        fontSize: 12,
-        letterSpacing: 1.3,
-        fontWeight: FontWeight.w700,
-      ),
-      hintStyle: const TextStyle(color: _Colors.muted, fontSize: 16),
-      errorStyle: const TextStyle(color: _Colors.accent),
+      helperText: helper,
       errorMaxLines: 3,
-      filled: true,
-      fillColor: _Colors.background.withValues(alpha: .8),
-      contentPadding: const EdgeInsets.symmetric(vertical: 16),
+      floatingLabelBehavior: FloatingLabelBehavior.always,
       suffixIcon: suffix,
-      border: const UnderlineInputBorder(),
-      enabledBorder: UnderlineInputBorder(
-        borderSide: BorderSide(color: _Colors.paper.withValues(alpha: .35)),
-      ),
-      disabledBorder: UnderlineInputBorder(
-        borderSide: BorderSide(color: _Colors.paper.withValues(alpha: .2)),
-      ),
-      focusedBorder: const UnderlineInputBorder(
-        borderSide: BorderSide(color: AppTheme.yellow, width: 2),
-      ),
-      errorBorder: const UnderlineInputBorder(
-        borderSide: BorderSide(color: _Colors.accent),
-      ),
-      focusedErrorBorder: const UnderlineInputBorder(
-        borderSide: BorderSide(color: _Colors.accent, width: 2),
+      border: _border(BorderSide.none),
+      enabledBorder: _border(BorderSide.none),
+      disabledBorder: _border(BorderSide.none),
+      focusedBorder: _border(const BorderSide(color: AppTheme.ink, width: 2)),
+      errorBorder: _border(const BorderSide(color: AppTheme.coralDeep)),
+      focusedErrorBorder: _border(
+        const BorderSide(color: AppTheme.coralDeep, width: 2),
       ),
     ),
   );
+
+  static InputBorder _border(BorderSide side) => UnderlineInputBorder(
+    borderRadius: const BorderRadius.all(Radius.circular(14)),
+    borderSide: side,
+  );
 }
 
-class _FoodPattern extends StatelessWidget {
-  const _FoodPattern();
-  static const _icons = [
-    Icons.lunch_dining_outlined,
-    Icons.local_pizza_outlined,
-    Icons.coffee_outlined,
-    Icons.icecream_outlined,
-    Icons.bakery_dining_outlined,
-    Icons.local_drink_outlined,
-    Icons.cookie_outlined,
-    Icons.set_meal_outlined,
-    Icons.cake_outlined,
-    Icons.egg_alt_outlined,
-    Icons.ramen_dining_outlined,
-    Icons.restaurant_outlined,
-  ];
+/// Las alas del torogoz, con los mismos trazos del icono de la app.
+class _WingsPainter extends CustomPainter {
+  const _WingsPainter();
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final columns = (constraints.maxWidth / 84).ceil();
-      final rows = (constraints.maxHeight / 100).ceil();
-      return Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          for (var row = 0; row < rows; row++)
-            for (var column = 0; column < columns; column++)
-              Positioned(
-                left: column * 84.0 + (row.isOdd ? 25 : -8),
-                top: row * 100.0 + (column.isOdd ? 22 : 0),
-                child: Transform.rotate(
-                  angle: ((row * 3 + column) % 5 - 2) * .18,
-                  child: Icon(
-                    _icons[(row * columns + column) % _icons.length],
-                    size: (row + column).isEven ? 42 : 32,
-                    color: _Colors.muted.withValues(alpha: .10),
-                  ),
-                ),
-              ),
-        ],
-      );
-    },
-  );
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 190);
+    canvas.translate(-33.2, -84);
+    canvas.drawPath(
+      Path()
+        ..moveTo(33.219, 139.382)
+        ..cubicTo(44.310, 116.847, 55.400, 92.814, 66.491, 88.161)
+        ..cubicTo(77.435, 83.465, 88.380, 84.631, 99.325, 85.097)
+        ..cubicTo(121.214, 86.614, 143.104, 96.466, 164.993, 112.240)
+        ..lineTo(164.993, 112.677)
+        ..cubicTo(121.068, 106.401, 77.144, 102.324, 33.219, 140.258)
+        ..close()
+        ..moveTo(72.620, 171.341)
+        ..cubicTo(85.170, 151.264, 97.720, 133.691, 110.270, 125.811)
+        ..cubicTo(122.820, 120.273, 135.369, 123.380, 147.919, 123.184)
+        ..cubicTo(173.019, 123.233, 198.119, 125.925, 223.219, 128.000)
+        ..lineTo(223.219, 128.438)
+        ..cubicTo(198.119, 131.574, 173.019, 135.082, 147.919, 141.134)
+        ..cubicTo(122.820, 146.231, 97.720, 154.501, 72.620, 171.779)
+        ..close(),
+      Paint()..color = AppTheme.brandYellow,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WingsPainter oldDelegate) => false;
 }

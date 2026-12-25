@@ -54,6 +54,9 @@ class TorogoMap extends StatelessWidget {
     this.zoom = 15,
     this.height = 220,
     this.controller,
+    this.fitPoints = false,
+    this.radius = AppRadius.card,
+    this.inset = EdgeInsets.zero,
     super.key,
   });
 
@@ -67,6 +70,26 @@ class TorogoMap extends StatelessWidget {
   final double height;
   final MapController? controller;
 
+  /// Arranca mostrando todos los puntos, en vez de centrarse en uno.
+  final bool fitPoints;
+
+  final double radius;
+
+  /// Lo que tapan los controles o una hoja encima: ahi no se ponen ni los
+  /// puntos ni el credito del mapa.
+  final EdgeInsets inset;
+
+  /// El encuadre donde caben todos los puntos.
+  static CameraFit fit(
+    List<MapPoint> points, [
+    EdgeInsets inset = EdgeInsets.zero,
+  ]) => CameraFit.coordinates(
+    coordinates: [for (final point in points) point.latLng],
+    padding: const EdgeInsets.all(40) + inset,
+    minZoom: 11,
+    maxZoom: 16,
+  );
+
   @override
   Widget build(BuildContext context) {
     final MapPoint? middle = center ?? (points.isEmpty ? null : points.first);
@@ -78,7 +101,7 @@ class TorogoMap extends StatelessWidget {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.card),
+      borderRadius: BorderRadius.circular(radius),
       child: SizedBox(
         height: height,
         child: FlutterMap(
@@ -86,6 +109,7 @@ class TorogoMap extends StatelessWidget {
           options: MapOptions(
             initialCenter: middle.latLng,
             initialZoom: zoom,
+            initialCameraFit: fitPoints ? fit(points, inset) : null,
             // Se puede mover y hacer zoom, pero NO girar: un mapa de reparto
             // torcido no le sirve a nadie, y se gira sin querer con dos dedos.
             interactionOptions: const InteractionOptions(
@@ -113,6 +137,7 @@ class TorogoMap extends StatelessWidget {
             Align(
               alignment: Alignment.bottomRight,
               child: Container(
+                margin: EdgeInsets.only(bottom: inset.bottom),
                 color: Theme.of(context).colorScheme.surface,
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Text(

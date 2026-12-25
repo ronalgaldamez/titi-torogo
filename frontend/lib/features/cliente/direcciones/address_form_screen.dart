@@ -391,20 +391,20 @@ class _AddressFormScreenState extends State<AddressFormScreen>
 
   @override
   Widget build(BuildContext context) {
-    final theme = checkoutTheme(context);
+    final theme = AppTheme.client(Theme.of(context));
     final text = theme.textTheme;
 
     return Theme(
       data: theme,
       child: Scaffold(
-        backgroundColor: AppTheme.discoveryBackground,
+        backgroundColor: Colors.white,
         appBar: checkoutAppBar(
           actions: <Widget>[
             if (_isEditing)
               IconButton(
                 onPressed: _saving ? null : _delete,
                 icon: const Icon(Icons.delete_outline_rounded),
-                color: AppTheme.discoveryAccent,
+                color: AppTheme.coralDeep,
                 tooltip: 'Borrar dirección',
               ),
           ],
@@ -457,8 +457,8 @@ class _AddressFormScreenState extends State<AddressFormScreen>
                     : (value) => setState(() => _isDefault = value ?? false),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.trailing,
-                activeColor: flowMint,
-                checkColor: AppTheme.discoveryBackground,
+                activeColor: AppTheme.success,
+                checkColor: Colors.white,
                 title: const Text('Usar como predeterminada'),
                 subtitle: const Text(
                   'Se seleccionará al confirmar tus pedidos.',
@@ -469,14 +469,12 @@ class _AddressFormScreenState extends State<AddressFormScreen>
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: flowSheet,
+                    color: AppTheme.fill,
                     borderRadius: BorderRadius.circular(AppRadius.image),
                   ),
                   child: Text(
                     _error!,
-                    style: text.bodyMedium?.copyWith(
-                      color: AppTheme.discoveryPaper,
-                    ),
+                    style: text.bodyMedium?.copyWith(color: AppTheme.ink),
                   ),
                 ),
               ],
@@ -526,7 +524,7 @@ class _Field extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: AppTheme.discoveryPaper,
+            color: AppTheme.ink,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -541,11 +539,11 @@ class _Field extends StatelessWidget {
             decoration: InputDecoration(
               hintText: hint,
               filled: true,
-              fillColor: flowField,
-              hintStyle: const TextStyle(color: AppTheme.discoveryMuted),
+              fillColor: AppTheme.fill,
+              hintStyle: const TextStyle(color: AppTheme.inkMuted),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(9),
-                borderSide: const BorderSide(color: flowRule),
+                borderSide: const BorderSide(color: AppTheme.line),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
@@ -657,11 +655,11 @@ class _LocationCard extends StatelessWidget {
     final _LocationState state = _state;
 
     final accent = switch (state) {
-      _LocationState.good => flowMint,
-      _LocationState.outside => AppTheme.discoveryAccent,
-      _ => AppTheme.yellow,
+      _LocationState.good => AppTheme.success,
+      _LocationState.outside => AppTheme.coralDeep,
+      _ => AppTheme.warning,
     };
-    const foreground = AppTheme.discoveryPaper;
+    const foreground = AppTheme.ink;
 
     final IconData icon = switch (state) {
       _LocationState.good => Icons.my_location_rounded,

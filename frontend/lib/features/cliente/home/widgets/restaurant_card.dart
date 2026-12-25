@@ -1,15 +1,190 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme.dart';
 import '../../../../models/restaurant.dart';
 
+/// Fila de restaurante de la lista del Inicio: foto cuadrada a la izquierda,
+/// nombre, datos de entrega y su estado. Un cerrado se ve apagado.
 class RestaurantCard extends StatelessWidget {
   const RestaurantCard({required this.restaurant, this.onTap, super.key});
+
   final Restaurant restaurant;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final closed = !restaurant.isOpen;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              SizedBox.square(
+                dimension: 72,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  // Solo la foto se apaga: el texto conserva su contraste.
+                  child: Opacity(
+                    opacity: closed ? .5 : 1,
+                    child: RestaurantCover(restaurant: restaurant),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      restaurant.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _details(restaurant),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.inkMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Wrap(
+                      spacing: 10,
+                      children: [
+                        if (restaurant.deliveryFee != null)
+                          Text(
+                            'Envío \$${restaurant.deliveryFee}',
+                            style: const TextStyle(
+                              color: AppTheme.ink,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        if (closed || restaurant.isBusy)
+                          Text(
+                            closed ? 'Cerrado' : 'Mucha demanda',
+                            style: TextStyle(
+                              color: closed ? AppTheme.ink : AppTheme.warning,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta grande del carrusel "Listos más rápido".
+class RestaurantFeatureCard extends StatelessWidget {
+  const RestaurantFeatureCard({
+    required this.restaurant,
+    this.onTap,
+    super.key,
+  });
+
+  final Restaurant restaurant;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 250,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 130,
+                width: double.infinity,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      RestaurantCover(restaurant: restaurant),
+                      Positioned(
+                        left: 10,
+                        bottom: 10,
+                        child: _Tag(restaurant.preparationTimeLabel),
+                      ),
+                      if (restaurant.isBusy)
+                        const Positioned(
+                          left: 10,
+                          top: 10,
+                          child: _Tag(
+                            'Mucha demanda',
+                            background: Color(0xFFFFF4D6),
+                            color: Color(0xFF7A5300),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                restaurant.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppTheme.ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                [
+                  if (restaurant.foodCategories.isNotEmpty)
+                    restaurant.foodCategories.first.name,
+                  if (restaurant.deliveryFee != null)
+                    'Envío \$${restaurant.deliveryFee}',
+                ].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppTheme.inkMuted, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Portada (o logo) del restaurante, con la inicial sobre un tono suave si
+/// no tiene imagen o si la imagen falla.
+class RestaurantCover extends StatelessWidget {
+  const RestaurantCover({required this.restaurant, super.key});
+
+  final Restaurant restaurant;
+
+  @override
+  Widget build(BuildContext context) {
     final cover = AppTheme.coverFor(restaurant.id);
     final fallback = ColoredBox(
       color: cover.first,
@@ -20,151 +195,56 @@ class RestaurantCard extends StatelessWidget {
               : restaurant.name.characters.first.toUpperCase(),
           style: TextStyle(
             color: cover.last,
-            fontSize: 44,
+            fontSize: 28,
             fontWeight: FontWeight.w800,
           ),
         ),
       ),
     );
     final url = restaurant.coverUrl ?? restaurant.logoUrl;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AspectRatio(
-                aspectRatio: 1.25,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (url == null || url.isEmpty)
-                        fallback
-                      else
-                        ColoredBox(
-                          color: Colors.white,
-                          child: Image.network(
-                            url,
-                            fit: restaurant.coverUrl != null ? BoxFit.cover : BoxFit.contain,
-                            errorBuilder: (_, _, _) => fallback,
-                          ),
-                        ),
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        right: 8,
-                        child: Align(
-                          alignment: Alignment.topLeft,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.discoveryBackground.withValues(
-                                alpha: .92,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              !restaurant.isOpen
-                                  ? 'Cerrado'
-                                  : restaurant.isBusy
-                                  ? 'Muy ocupado'
-                                  : 'Abierto',
-                              style: const TextStyle(
-                                color: AppTheme.discoveryPaper,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        right: 8,
-                        bottom: 8,
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: AppTheme.discoveryAccent,
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: const Icon(
-                            Icons.north_east,
-                            color: AppTheme.discoveryBackground,
-                            size: 18,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                restaurant.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: colors.onSurface,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.3,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                restaurant.foodCategories.isNotEmpty
-                    ? restaurant.foodCategories.map((c) => c.name).join(' · ')
-                    : restaurant.description ?? restaurant.address,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 11,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Preparación ${restaurant.preparationTimeLabel}',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11),
-              ),
-              if (restaurant.distanceKm != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  '${restaurant.distanceKm!.toStringAsFixed(1)} km',
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-              if (restaurant.deliveryFee != null) ...[
-                const SizedBox(height: 5),
-                Text(
-                  'Envío \$${restaurant.deliveryFee}',
-                  style: TextStyle(
-                    color: colors.onSurface,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 10),
-              Divider(height: 1, color: colors.outlineVariant),
-            ],
-          ),
-        ),
+    if (url == null || url.isEmpty) return fallback;
+    return ColoredBox(
+      color: Colors.white,
+      child: Image.network(
+        url,
+        fit: restaurant.coverUrl != null ? BoxFit.cover : BoxFit.contain,
+        errorBuilder: (_, _, _) => fallback,
       ),
     );
   }
+}
+
+String _details(Restaurant restaurant) => [
+  if (restaurant.foodCategories.isNotEmpty)
+    restaurant.foodCategories.map((c) => c.name).join(', ')
+  else
+    restaurant.description ?? restaurant.address,
+  restaurant.preparationTimeLabel,
+  if (restaurant.distanceKm != null)
+    '${restaurant.distanceKm!.toStringAsFixed(1)} km',
+].join(' · ');
+
+class _Tag extends StatelessWidget {
+  const _Tag(
+    this.text, {
+    this.background = Colors.white,
+    this.color = AppTheme.ink,
+  });
+
+  final String text;
+  final Color background;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700),
+    ),
+  );
 }

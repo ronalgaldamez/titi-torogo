@@ -33,6 +33,7 @@ void main() {
       );
       int mutations = 0;
       String pickupStatus = 'ready';
+      String? phone;
       Map<String, dynamic> order(int id, String status) => {
         'id': id,
         'status': status,
@@ -61,6 +62,7 @@ void main() {
         'platform_fee': '0.50',
         'total': '6.00',
         'payment_method': 'cash',
+        'customer_phone': phone,
       };
       final client = MockClient((request) async {
         if (request.url.host == 'tile.openstreetmap.org') {
@@ -143,23 +145,32 @@ void main() {
         await tester.pump();
         expect(delivery.hitTestable(), findsOneWidget);
         await tester.tap(pickup);
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(find.text('PIN de recogida · #21'), findsOneWidget);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Pedile el PIN al restaurante'), findsOneWidget);
         tester.view.viewInsets = const FakeViewPadding(bottom: 320);
         addTearDown(tester.view.resetViewInsets);
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull);
         expect(find.text('Confirmar recogida').hitTestable(), findsOneWidget);
-        await tester.tap(find.text('Confirmar recogida'));
+        await tester.enterText(find.byType(TextField), '1a23');
         await tester.pump();
-        expect(find.text('Ingresá los 6 dígitos del código.'), findsOneWidget);
+        await tester.tap(find.text('Confirmar recogida'));
+        await tester.pump(const Duration(milliseconds: 300));
+        // Con el PIN incompleto la hoja sigue abierta y no se manda nada.
+        expect(find.text('Pedile el PIN al restaurante'), findsOneWidget);
+        expect(find.text('Primero cobrá en efectivo'), findsNothing);
         expect(mutations, 0);
-        await tester.tap(find.text('Cancelar'));
+        await tester.ensureVisible(find.text('Todavía no'));
+        await tester.pump();
+        await tester.tap(find.text('Todavía no'));
         tester.view.resetViewInsets();
         await tester.pump(const Duration(milliseconds: 300));
         await tester.tap(pickup);
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.enterText(find.byType(TextFormField), '111111');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.enterText(find.byType(TextField), '111111');
+        await tester.pump();
         await tester.tap(find.text('Confirmar recogida'));
         for (int i = 0; i < 20; i++) {
           await tester.pump(const Duration(milliseconds: 20));
@@ -167,15 +178,21 @@ void main() {
         expect(find.text('PIN incorrecto'), findsOneWidget);
         expect(mutations, 1);
         await tester.tap(pickup);
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.enterText(find.byType(TextFormField), '012345');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.enterText(find.byType(TextField), '012345');
+        await tester.pump();
         await tester.tap(find.text('Confirmar recogida'));
         for (int i = 0; i < 20; i++) {
           await tester.pump(const Duration(milliseconds: 20));
         }
         expect(pickupStatus, 'picked_up');
         expect(mutations, 2);
-        await tester.pump(const Duration(seconds: 5));
+        tester
+            .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+            .clearSnackBars();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
         await tester.pump(const Duration(milliseconds: 300));
         expect(
           tester.getBottomRight(delivery).dy,
@@ -199,9 +216,12 @@ void main() {
         expect(mutations, 2);
         await tester.ensureVisible(pickup);
         await tester.tap(pickup);
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(find.text('PIN de entrega · #21'), findsOneWidget);
-        await tester.enterText(find.byType(TextFormField), '098765');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Pedile el PIN al cliente'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), '098765');
+        await tester.pump();
+        expect(find.text('Primero cobrá en efectivo'), findsOneWidget);
         await tester.tap(
           find.widgetWithText(FilledButton, 'Confirmar entrega'),
         );
@@ -210,6 +230,44 @@ void main() {
         }
         expect(pickupStatus, 'delivered');
         expect(mutations, 3);
+
+        // Queda solo el #22: sin teléfono no hay botón; con teléfono, sí.
+        tester
+            .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+            .clearSnackBars();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Llamar al cliente'), findsNothing);
+        expect(find.text('Este cliente no dejó teléfono.'), findsOneWidget);
+        const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+        final opened = <String>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          launcher,
+          (call) async {
+            opened.add((call.arguments as Map)['url'] as String);
+            return true;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            launcher,
+            null,
+          ),
+        );
+        phone = '70123456';
+        await tester.ensureVisible(find.byTooltip('Actualizar'));
+        await tester.pump();
+        await tester.tap(find.byTooltip('Actualizar'));
+        for (int i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+        await tester.ensureVisible(find.text('Llamar al cliente'));
+        await tester.pump();
+        await tester.tap(find.text('Llamar al cliente'));
+        await tester.pump();
+        expect(opened, ['tel:70123456']);
+        expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
     },

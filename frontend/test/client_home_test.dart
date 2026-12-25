@@ -125,9 +125,22 @@ void main() {
           );
         }
         final initialLoads = loads;
+        // Arrastrar hasta arriba dispararía la recarga; se salta directo.
+        void toTop() => tester
+            .state<ScrollableState>(
+              find
+                  .descendant(
+                    of: find.byType(ListView).first,
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            )
+            .position
+            .jumpTo(0);
+        expect(find.byType(RestaurantFeatureCard), findsNWidgets(2));
         await tester.scrollUntilVisible(
           find.byWidgetPredicate(
-            (widget) => widget is RestaurantCard && widget.restaurant.id == 1,
+            (widget) => widget is RestaurantCard && widget.restaurant.id == 2,
           ),
           150,
           scrollable: find
@@ -140,11 +153,10 @@ void main() {
         expect(find.byType(RestaurantCard), findsNWidgets(2));
         final firstCard = tester.getRect(find.byType(RestaurantCard).first);
         final secondCard = tester.getRect(find.byType(RestaurantCard).last);
-        expect(firstCard.top, secondCard.top);
-        expect(firstCard.right, lessThan(secondCard.left));
-        expect(firstCard.width, lessThan(180));
+        expect(firstCard.bottom, lessThanOrEqualTo(secondCard.top));
+        expect(firstCard.width, greaterThan(300));
         expect(tester.takeException(), isNull);
-        await tester.drag(find.byType(ListView), const Offset(0, 1000));
+        toTop();
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('home-category-2')));
         await tester.pumpAndSettle();
@@ -160,7 +172,7 @@ void main() {
         );
         expect(find.text('Los Tres Cerditos'), findsNothing);
         expect(loads, initialLoads);
-        await tester.drag(find.byType(ListView), const Offset(0, 1000));
+        toTop();
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('home-category-all')));
         await tester.pumpAndSettle();
@@ -179,7 +191,7 @@ void main() {
         expect(find.text('Urban Pizza'), findsOneWidget);
         expect(find.text('Los Tres Cerditos'), findsNothing);
         expect(loads, initialLoads);
-        await tester.drag(find.byType(ListView), const Offset(0, 1000));
+        toTop();
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'No existe');
         await tester.pumpAndSettle();
@@ -196,8 +208,8 @@ void main() {
         expect(find.text('No encontramos ese restaurante'), findsOneWidget);
         await tester.tap(find.text('Perfil'));
         await tester.pumpAndSettle();
-        expect(find.text('Cliente\nDemo.'), findsOneWidget);
-        expect(find.text('Elegí tu avatar'), findsOneWidget);
+        expect(find.text('Cliente Demo'), findsOneWidget);
+        expect(find.byTooltip('Cambiar avatar'), findsOneWidget);
         await tester.ensureVisible(find.text('Cerrar sesión'));
         await tester.tap(find.text('Cerrar sesión'));
         await tester.pumpAndSettle();
@@ -218,7 +230,7 @@ void main() {
         expect(find.byTooltip('Actualizar'), findsOneWidget);
         await tester.tap(find.text('Pedidos'));
         await tester.pumpAndSettle();
-        expect(find.text('Mis pedidos.'), findsOneWidget);
+        expect(find.text('Mis pedidos'), findsOneWidget);
         await tester.tap(find.text('Inicio'));
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Notificaciones · Próximamente'));
@@ -244,7 +256,7 @@ void main() {
   );
 
   testWidgets(
-    'Tarjeta compacta admite textos grandes y conserva tarifa y apertura',
+    'Fila de restaurante admite textos grandes y conserva tarifa y estado',
     (tester) async {
       tester.view.physicalSize = const Size(320, 812);
       tester.view.devicePixelRatio = 1;
@@ -274,7 +286,7 @@ void main() {
                   Align(
                     alignment: Alignment.topLeft,
                     child: SizedBox(
-                      width: 140,
+                      width: 320,
                       child: RestaurantCard(
                         restaurant: restaurant,
                         onTap: () {
@@ -291,10 +303,117 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(r'Envío $2.00'), findsOneWidget);
-      expect(find.text('Muy ocupado'), findsOneWidget);
+      expect(find.text('Mucha demanda'), findsOneWidget);
       await tester.tap(find.text(restaurant.name));
       expect(opened, 1);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Inicio separa cerrados, el carrusel solo muestra abiertos y aguanta texto grande',
+    (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      const channel = MethodChannel('flutter.baseflow.com/geolocator');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (_) async => false,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+      Map<String, dynamic> place(int id, String name, bool open, int minutes) =>
+          <String, dynamic>{
+            'id': id,
+            'name': name,
+            'address': 'Centro',
+            'latitude': 14.1,
+            'longitude': -89.1,
+            'is_open': open,
+            'is_busy': false,
+            'estimated_delivery_minutes': minutes,
+            'delivery_fee': '2.00',
+          };
+      final client = MockClient(
+        (request) async => http.Response(
+          jsonEncode(<String, dynamic>{
+            'zone': <String, dynamic>{
+              'id': 1,
+              'name': 'Zona de prueba',
+              'delivery_fee': '2.00',
+              'courier_fee': '1.50',
+              'platform_fee': '0.50',
+            },
+            'food_categories': <dynamic>[],
+            'restaurants': <dynamic>[
+              place(1, 'Lento', true, 50),
+              place(2, 'Cerrado Rápido', false, 5),
+              place(3, 'Veloz', true, 15),
+            ],
+          }),
+          200,
+        ),
+      );
+      addTearDown(client.close);
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            // Texto al 200 %: el carrusel no debe cortarse.
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: const HomeScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final list = find
+            .descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(
+          find.byWidgetPredicate(
+            (w) => w is RestaurantFeatureCard && w.restaurant.id == 3,
+          ),
+          200,
+          scrollable: list,
+        );
+        await tester.pumpAndSettle();
+        final featured = tester
+            .widgetList<RestaurantFeatureCard>(
+              find.byType(RestaurantFeatureCard),
+            )
+            .map((card) => card.restaurant.name)
+            .toList();
+        expect(featured, <String>['Veloz', 'Lento']);
+        await tester.scrollUntilVisible(
+          find.text('Cerrados ahora'),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView).first,
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('1 local'), findsOneWidget);
+        expect(find.text('Cerrado Rápido'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }, () => client);
     },
   );
 }

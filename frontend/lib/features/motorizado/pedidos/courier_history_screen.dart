@@ -90,32 +90,28 @@ class _CourierHistoryScreenState extends State<CourierHistoryScreen> {
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: OrderPresentation.theme(context),
+    data: AppTheme.client(Theme.of(context)),
     child: Builder(builder: _buildHistory),
   );
 
   Widget _buildHistory(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: OrderPresentation.background,
       appBar: widget.embedded
           ? null
           : AppBar(
-              backgroundColor: OrderPresentation.background,
-              foregroundColor: OrderPresentation.ink,
+              backgroundColor: Colors.white,
               surfaceTintColor: Colors.transparent,
             ),
       body: SafeArea(
         top: !widget.embedded,
         child: Column(
           children: [
-            if (!widget.embedded) const CourierBrandHeader(),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _load,
                 child: ListView.builder(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(24, 30, 24, 25),
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
                   itemCount: _orders.length + 2,
                   itemBuilder: (BuildContext context, int index) {
                     if (index == 0) {
@@ -176,84 +172,79 @@ class _CourierHistoryScreenState extends State<CourierHistoryScreen> {
                       );
                     }
                     final Order order = _orders[index - 1];
-                    final DateTime? date =
-                        order.deliveredAt ?? order.cancelledAt;
-                    final DateTime? previous = index > 1
-                        ? (_orders[index - 2].deliveredAt ??
-                              _orders[index - 2].cancelledAt)
-                        : null;
-                    final bool group =
-                        date != null &&
-                        (previous == null ||
-                            historyDate(previous) != historyDate(date));
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        if (group)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: AppSpacing.sm,
-                            ),
-                            child: Text(
-                              historyDate(date),
-                              style: text.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: _HistoryCard(
-                            padded: false,
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.md,
-                                vertical: AppSpacing.xs,
-                              ),
-                              title: Text(
-                                order.restaurant.name,
-                                style: text.titleSmall?.copyWith(
-                                  color: OrderPresentation.ink,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              subtitle: Text(
-                                '#${order.id} · ${order.statusLabel} · '
-                                '${date == null ? 'Sin hora registrada' : TimeOfDay.fromDateTime(date).format(context)}',
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Text(
-                                    order.status == 'delivered'
-                                        ? '\$${order.courierEarnings}'
-                                        : 'Sin comisión',
-                                    style: text.bodyMedium?.copyWith(
-                                      color: OrderPresentation.mint,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.xs),
-                                  const Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 20,
-                                    color: OrderPresentation.ink,
-                                  ),
-                                ],
-                              ),
-                              onTap: () => Navigator.of(context).push<void>(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => _HistoryDetail(order: order),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
+                    return _HistoryRow(order: order);
                   },
                 ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryRow extends StatelessWidget {
+  const _HistoryRow({required this.order});
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = order.deliveredAt ?? order.cancelledAt;
+    final delivered = order.status == 'delivered';
+    const muted = TextStyle(fontSize: 14, color: AppTheme.inkMuted);
+    return InkWell(
+      onTap: () => Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => _HistoryDetail(order: order)),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppTheme.line)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    order.restaurant.name,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '#${order.id} · ${date == null ? 'Sin hora registrada' : OrderPresentation.date(date)}',
+                    style: muted,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  delivered ? '\$${order.courierEarnings}' : 'Sin comisión',
+                  style: TextStyle(
+                    fontSize: delivered ? 18 : 15,
+                    fontWeight: delivered ? FontWeight.w800 : FontWeight.w600,
+                    color: delivered ? AppTheme.ink : AppTheme.inkMuted,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  !delivered
+                      ? order.statusLabel
+                      : order.tipAmount == '0.00'
+                      ? 'Sin propina'
+                      : '\$${order.tipAmount} propina',
+                  style: muted,
+                ),
+              ],
             ),
           ],
         ),
@@ -268,7 +259,7 @@ class _HistoryDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: OrderPresentation.theme(context),
+    data: AppTheme.client(Theme.of(context)),
     child: Builder(builder: _buildDetail),
   );
 
@@ -285,7 +276,7 @@ class _HistoryDetail extends StatelessWidget {
     final events = times.entries.where((entry) => entry.value != null).toList();
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: OrderPresentation.background,
+        backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         title: Text(
           'Pedido #${order.id}',
@@ -306,8 +297,8 @@ class _HistoryDetail extends StatelessWidget {
               order.statusLabel,
               style: text.bodyMedium?.copyWith(
                 color: order.status == 'cancelled'
-                    ? OrderPresentation.coral
-                    : OrderPresentation.mint,
+                    ? AppTheme.coralDeep
+                    : AppTheme.success,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -332,7 +323,7 @@ class _HistoryDetail extends StatelessWidget {
                                 ? text.headlineLarge
                                 : text.titleMedium)
                             ?.copyWith(
-                              color: OrderPresentation.mint,
+                              color: AppTheme.success,
                               fontWeight: FontWeight.w800,
                             ),
                   ),
@@ -415,8 +406,8 @@ class _HistoryDetail extends StatelessWidget {
                                   Icons.circle,
                                   size: AppSpacing.sm,
                                   color: events[index].key == 'Cancelado'
-                                      ? OrderPresentation.coral
-                                      : OrderPresentation.mint,
+                                      ? AppTheme.coralDeep
+                                      : AppTheme.success,
                                 ),
                                 if (index < events.length - 1)
                                   Expanded(
@@ -445,8 +436,9 @@ class _HistoryDetail extends StatelessWidget {
                                   ),
                                   const SizedBox(height: AppSpacing.xs),
                                   Text(
-                                    '${historyDate(events[index].value!)} · '
-                                    '${TimeOfDay.fromDateTime(events[index].value!).format(context)}',
+                                    OrderPresentation.date(
+                                      events[index].value!,
+                                    ),
                                     style: text.bodySmall,
                                   ),
                                 ],
@@ -467,18 +459,16 @@ class _HistoryDetail extends StatelessWidget {
 }
 
 class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({required this.child, this.padded = true});
-
+  const _HistoryCard({required this.child});
   final Widget child;
-  final bool padded;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surface,
-    borderRadius: BorderRadius.circular(AppRadius.image),
-    clipBehavior: Clip.antiAlias,
-    child: padded
-        ? Padding(padding: const EdgeInsets.all(AppSpacing.md), child: child)
-        : child,
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(AppSpacing.md),
+    decoration: BoxDecoration(
+      border: Border.all(color: AppTheme.line, width: 1.5),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: child,
   );
 }

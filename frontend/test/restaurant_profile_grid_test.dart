@@ -7,7 +7,7 @@ import 'package:torogo/models/restaurant.dart';
 
 void main() {
   testWidgets(
-    'Encabezado conserva datos en filas y abre información con texto grande',
+    'Encabezado conserva los datos y abre información con texto grande',
     (tester) async {
       tester.view.physicalSize = const Size(320, 1200);
       tester.view.devicePixelRatio = 1;
@@ -41,27 +41,15 @@ void main() {
           ),
         ),
       );
-      final preparation = find.byKey(
-        const ValueKey('restaurant-fact-Preparación'),
-      );
-      final delivery = find.byKey(const ValueKey('restaurant-fact-Envío'));
-      final payment = find.byKey(const ValueKey('restaurant-fact-Pago'));
-      expect(
-        tester.getTopLeft(preparation).dy,
-        lessThan(tester.getTopLeft(delivery).dy),
-      );
-      expect(
-        tester.getTopLeft(delivery).dy,
-        lessThan(tester.getTopLeft(payment).dy),
-      );
-      expect(find.text('30 min'), findsOneWidget);
-      expect(find.text(r'$2.00'), findsOneWidget);
+      expect(find.text('Abierto'), findsOneWidget);
+      expect(find.text('Preparación 30 min'), findsOneWidget);
+      expect(find.text(r'Envío $2.00'), findsOneWidget);
       await tester.tap(find.text('A 0.1 km de vos · Ver información'));
       expect(opened, isTrue);
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('Menú en dos columnas admite nombres largos y texto grande', (
+  testWidgets('Menú en filas admite nombres largos y texto grande', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 1000);
@@ -89,7 +77,7 @@ void main() {
             child: SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: RestaurantProductGrid(
+                child: RestaurantProductList(
                   products: products,
                   onOpen: (value) => opened = value,
                 ),
@@ -101,11 +89,11 @@ void main() {
     );
     final first = find.byKey(const ValueKey('menu-product-1'));
     final second = find.byKey(const ValueKey('menu-product-2'));
-    expect(tester.getTopLeft(first).dy, tester.getTopLeft(second).dy);
     expect(
-      tester.getTopLeft(second).dx,
-      greaterThan(tester.getTopLeft(first).dx),
+      tester.getBottomLeft(first).dy,
+      lessThanOrEqualTo(tester.getTopLeft(second).dy),
     );
+    await tester.ensureVisible(second);
     await tester.tap(second);
     expect(opened?.id, 2);
     await tester.ensureVisible(find.byKey(const ValueKey('menu-product-3')));

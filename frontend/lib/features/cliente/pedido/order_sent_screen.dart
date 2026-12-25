@@ -68,12 +68,12 @@ class _OrderSentScreenState extends State<OrderSentScreen>
 
   @override
   Widget build(BuildContext context) {
-    final theme = checkoutTheme(context);
+    final theme = AppTheme.client(Theme.of(context));
     final text = theme.textTheme;
     return Theme(
       data: theme,
       child: Scaffold(
-        backgroundColor: AppTheme.discoveryBackground,
+        backgroundColor: Colors.white,
         appBar: checkoutAppBar(back: false),
         body: SafeArea(
           top: false,
@@ -93,13 +93,13 @@ class _OrderSentScreenState extends State<OrderSentScreen>
                         width: 50,
                         height: 50,
                         decoration: BoxDecoration(
-                          color: flowMint.withValues(alpha: 0.1),
+                          color: AppTheme.success.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: const Icon(
                           Icons.check_rounded,
                           size: 29,
-                          color: flowMint,
+                          color: AppTheme.success,
                         ),
                       ),
                     ),
@@ -116,7 +116,7 @@ class _OrderSentScreenState extends State<OrderSentScreen>
                         Text(
                           'Pedido #${widget.orderId}',
                           style: const TextStyle(
-                            color: flowMint,
+                            color: AppTheme.success,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.4,
                             fontSize: 12,
@@ -134,7 +134,7 @@ class _OrderSentScreenState extends State<OrderSentScreen>
                               ? 'Este pedido ya se había enviado. No se creó otro pedido.'
                               : 'Estamos esperando la confirmación del restaurante.',
                           style: text.bodyMedium?.copyWith(
-                            color: AppTheme.discoveryMuted,
+                            color: AppTheme.inkMuted,
                           ),
                         ),
                       ],
@@ -182,15 +182,11 @@ class _OrderSentScreenState extends State<OrderSentScreen>
                             children: [
                               Text(
                                 'Total a pagar al recibir',
-                                style: TextStyle(
-                                  color: AppTheme.discoveryMuted,
-                                ),
+                                style: TextStyle(color: AppTheme.inkMuted),
                               ),
                               Text(
                                 'En efectivo',
-                                style: TextStyle(
-                                  color: AppTheme.discoveryMuted,
-                                ),
+                                style: TextStyle(color: AppTheme.inkMuted),
                               ),
                             ],
                           ),
@@ -201,7 +197,7 @@ class _OrderSentScreenState extends State<OrderSentScreen>
                               '\$${widget.total}',
                               maxLines: 1,
                               style: const TextStyle(
-                                color: AppTheme.discoveryAccent,
+                                color: AppTheme.ink,
                                 fontSize: 32,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -1.2,
@@ -214,7 +210,7 @@ class _OrderSentScreenState extends State<OrderSentScreen>
                         Text(
                           'Incluye \$${widget.tipAmount} de propina para el motorista',
                           style: text.bodySmall?.copyWith(
-                            color: AppTheme.discoveryMuted,
+                            color: AppTheme.inkMuted,
                           ),
                         ),
                       const SizedBox(height: 17),
