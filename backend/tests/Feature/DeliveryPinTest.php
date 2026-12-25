@@ -74,6 +74,60 @@ class DeliveryPinTest extends TestCase
             ->assertJsonMissingPath('orders.0.delivery_pin');
     }
 
+    public function test_courier_phone_is_visible_only_to_the_customer_of_an_active_order(): void
+    {
+        $this->courier->phone = '7012-3456';
+        $this->courier->save();
+        $url = '/api/orders/'.$this->order->id;
+
+        Sanctum::actingAs($this->client);
+        $this->getJson($url)->assertOk()->assertJsonPath('order.courier.phone', '7012-3456');
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson($url)->assertNotFound();
+        Sanctum::actingAs($this->owner);
+        $this->getJson('/api/restaurant/orders')->assertOk()->assertJsonCount(1, 'orders')
+            ->assertJsonMissingPath('orders.0.courier.phone');
+
+        $this->order->status = OrderStatus::Delivered;
+        $this->order->save();
+        Sanctum::actingAs($this->client);
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('order.courier.name', $this->courier->name)
+            ->assertJsonPath('order.courier.phone', null);
+        $this->getJson('/api/orders?scope=history')->assertOk()
+            ->assertJsonPath('orders.0.courier.phone', null);
+    }
+
+    public function test_customer_phone_is_visible_only_to_the_assigned_courier_of_an_active_order(): void
+    {
+        $this->client->phone = '70123456';
+        $this->client->save();
+
+        Sanctum::actingAs($this->courier);
+        $this->getJson('/api/courier/orders')->assertOk()->assertJsonPath('orders.0.customer_phone', '70123456');
+        Sanctum::actingAs(User::factory()->courier()->create());
+        $this->getJson('/api/courier/orders')->assertOk()->assertJsonCount(0, 'orders');
+        Sanctum::actingAs($this->owner);
+        $this->getJson('/api/restaurant/orders')->assertOk()->assertJsonCount(1, 'orders')
+            ->assertJsonMissingPath('orders.0.customer_phone');
+
+        // Sin asignar: aparece como disponible, pero sin el teléfono.
+        $this->order->courier_id = null;
+        $this->order->save();
+        Sanctum::actingAs($this->courier);
+        $this->getJson('/api/courier/orders/available?latitude=14.1&longitude=-89.1')->assertOk()
+            ->assertJsonCount(1, 'orders')->assertJsonMissingPath('orders.0.customer_phone');
+
+        $this->order->courier_id = $this->courier->id;
+        $this->order->status = OrderStatus::Delivered;
+        $this->order->delivered_at = now();
+        $this->order->save();
+        $this->getJson('/api/courier/orders?status=delivered')->assertOk()
+            ->assertJsonCount(1, 'orders')->assertJsonPath('orders.0.customer_phone', null);
+        $this->getJson('/api/courier/history')->assertOk()
+            ->assertJsonCount(1, 'orders')->assertJsonMissingPath('orders.0.customer_phone');
+    }
+
     public function test_assigned_courier_needs_pin_after_pickup_and_retries_preserve_delivery(): void
     {
         $this->freezeTime();

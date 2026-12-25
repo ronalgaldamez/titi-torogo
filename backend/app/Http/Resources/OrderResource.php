@@ -64,9 +64,8 @@ class OrderResource extends JsonResource
             // El motorizado, cuando ya lo tomo. Va con whenLoaded: si el
             // controlador no lo pidio, la clave ni aparece.
             //
-            // El telefono todavia NO va: la tabla users no tiene esa columna.
-            // Cuando la agreguemos (el perfil del motorizado la pide en la
-            // biblia), el cliente va a poder llamarlo desde el seguimiento.
+            // El telefono NO va aca: solo lo recibe el cliente del pedido, en
+            // CustomerOrderResource.
             'courier' => $this->whenLoaded(
                 'courier',
                 fn (): ?array => $this->courier === null ? null : [
