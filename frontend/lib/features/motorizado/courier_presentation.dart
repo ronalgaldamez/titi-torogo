@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/phone.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/code_boxes.dart';
 import '../../core/widgets/torogo_map.dart';
 import '../../models/order.dart';
 import '../shared/brand_widgets.dart';
@@ -646,65 +646,11 @@ class _CourierPinSheetState extends State<CourierPinSheet> {
             style: _caption.copyWith(fontSize: 16),
           ),
           const SizedBox(height: 18),
-          // Los cuadros solo dibujan: se escribe en un campo transparente encima.
-          Stack(
-            children: [
-              ExcludeSemantics(
-                child: Row(
-                  children: [
-                    for (var i = 0; i < 6; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: Container(
-                          height: 60,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppTheme.fill,
-                            borderRadius: BorderRadius.circular(14),
-                            border: i == _pin.length
-                                ? Border.all(color: AppTheme.ink, width: 2)
-                                : null,
-                          ),
-                          child: FittedBox(
-                            child: Text(
-                              i < _pin.length ? _pin[i] : '',
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              Positioned.fill(
-                child: Semantics(
-                  label: 'PIN de 6 dígitos',
-                  child: TextField(
-                    autofocus: true,
-                    expands: true,
-                    maxLines: null,
-                    maxLength: 6,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    showCursor: false,
-                    enableInteractiveSelection: false,
-                    style: const TextStyle(color: Colors.transparent),
-                    decoration: const InputDecoration(
-                      filled: false,
-                      border: InputBorder.none,
-                      counterText: '',
-                    ),
-                    onChanged: (value) => setState(() => _pin = value),
-                    onSubmitted: (_) => _submit(),
-                  ),
-                ),
-              ),
-            ],
+          CodeBoxes(
+            code: _pin,
+            label: 'PIN de 6 dígitos',
+            onChanged: (value) => setState(() => _pin = value),
+            onSubmitted: _submit,
           ),
           const SizedBox(height: 18),
           FilledButton(

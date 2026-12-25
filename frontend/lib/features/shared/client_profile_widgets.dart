@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/links.dart';
 import '../../core/theme.dart';
 import '../../models/user.dart';
+import 'help_screen.dart';
 
 /// Lo que el cliente ha pedido, sacado de sus pedidos entregados.
 typedef ClientStats = ({int orders, int restaurants});
@@ -18,6 +20,7 @@ class ClientProfileContent extends StatelessWidget {
     required this.onAddresses,
     required this.onPersonalInfo,
     required this.onLogout,
+    this.onDelete,
     super.key,
   });
   final User user;
@@ -33,6 +36,9 @@ class ClientProfileContent extends StatelessWidget {
   final VoidCallback? onAddresses;
   final VoidCallback onPersonalInfo;
   final VoidCallback? onLogout;
+
+  /// Null = no puede eliminar su cuenta (el motorista).
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -161,19 +167,33 @@ class ClientProfileContent extends StatelessWidget {
               ),
             ],
           ),
-          const _Group(
-            title: 'PRÓXIMAMENTE',
+          _Group(
+            title: 'AYUDA',
             rows: [
-              _ProfileRow(
-                icon: Icons.notifications_none_rounded,
-                title: 'Notificaciones',
-                subtitle: 'Elegir qué avisos recibís',
-              ),
               _ProfileRow(
                 icon: Icons.help_outline_rounded,
                 title: 'Centro de ayuda',
-                subtitle: 'Problemas con un pedido',
+                subtitle: 'Contacto y problemas con un pedido',
+                onTap: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => HelpScreen(customer: user.role == 'client'),
+                  ),
+                ),
               ),
+              for (final (icon, title, document) in const [
+                (Icons.shield_outlined, 'Privacidad', 'privacidad'),
+                (Icons.description_outlined, 'Términos', 'terminos'),
+              ])
+                _ProfileRow(
+                  icon: icon,
+                  title: title,
+                  onTap: () => openLink(
+                    context,
+                    webInfoPage(document),
+                    failure: 'No pudimos abrir la página. Probá de nuevo.',
+                  ),
+                ),
             ],
           ),
           if (onLogout != null)
@@ -188,6 +208,19 @@ class ClientProfileContent extends StatelessWidget {
                   backgroundColor: const Color(0xFFFDF1EE),
                   foregroundColor: const Color(0xFFB53A22),
                   side: const BorderSide(color: Color(0xFFE9B4A9), width: 1.5),
+                ),
+              ),
+            ),
+          if (onDelete != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: TextButton.icon(
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: const Text('Eliminar mi cuenta'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  foregroundColor: AppTheme.inkMuted,
                 ),
               ),
             ),
@@ -280,17 +313,16 @@ class _Group extends StatelessWidget {
   );
 }
 
-/// Sin [onTap] la fila se ve apagada: es algo que todavía no existe.
 class _ProfileRow extends StatelessWidget {
   const _ProfileRow({
     required this.icon,
     required this.title,
-    required this.subtitle,
-    this.onTap,
+    required this.onTap,
+    this.subtitle,
   });
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final VoidCallback? onTap;
 
   @override
@@ -304,27 +336,23 @@ class _ProfileRow extends StatelessWidget {
         color: AppTheme.fill,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(
-        icon,
-        size: 20,
-        color: onTap == null ? AppTheme.inkMuted : AppTheme.ink,
-      ),
+      child: Icon(icon, size: 20, color: AppTheme.ink),
     ),
     title: Text(
       title,
-      style: TextStyle(
+      style: const TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w600,
-        color: onTap == null ? AppTheme.inkMuted : AppTheme.ink,
+        color: AppTheme.ink,
       ),
     ),
-    subtitle: Text(
-      subtitle,
-      style: const TextStyle(fontSize: 13, color: AppTheme.inkMuted),
-    ),
-    trailing: onTap == null
+    subtitle: subtitle == null
         ? null
-        : const Icon(Icons.chevron_right_rounded, color: AppTheme.inkMuted),
+        : Text(
+            subtitle!,
+            style: const TextStyle(fontSize: 13, color: AppTheme.inkMuted),
+          ),
+    trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.inkMuted),
   );
 }
 

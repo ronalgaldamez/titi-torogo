@@ -43,6 +43,14 @@ Route::post('/register', [AuthController::class, 'register'])
     ->middleware('throttle:register')
     ->name('api.register');
 
+// Recuperar la contraseña con un código por correo.
+Route::post('/password/code', [AuthController::class, 'sendPasswordCode'])
+    ->middleware('throttle:password-code')
+    ->name('api.password.code');
+Route::post('/password/reset', [AuthController::class, 'resetPassword'])
+    ->middleware('throttle:20,1')
+    ->name('api.password.reset');
+
 // --------------------------- Home del cliente --------------------------
 
 Route::get('/category-icons/{category}', [RestaurantCategoryController::class, 'icon'])
@@ -75,6 +83,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
     Route::patch('/me', [AuthController::class, 'updateProfile'])
         ->middleware('throttle:30,1')->name('api.profile.update');
+    // POST y no DELETE: lleva la contraseña en el cuerpo.
+    Route::post('/me/delete', [AuthController::class, 'destroy'])
+        ->middleware('throttle:delete-account')->name('api.profile.delete');
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
 
     // ---------------------------- Direcciones ----------------------------

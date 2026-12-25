@@ -35,6 +35,18 @@ Implementado en `codex/auditoria-etapa-4-sesiones-seguras`, pendiente de la prue
 - [ ] Prueba manual: actualizar la app con una sesión ya iniciada → sigue dentro sin pedir la contraseña.
 - [x] Producción: `SESSION_SECURE_COOKIE=true` en el `.env` del VPS para el panel.
 
+## Recuperar contraseña, ayuda y eliminar cuenta — 25/12/2026
+
+Implementado en `titi/feature/cuenta-y-ayuda`. Google Play pide que la cuenta se pueda eliminar desde la app y desde la web (`/informacion/eliminar-cuenta`).
+
+- [ ] Prueba manual de Ronald en el teléfono.
+- [ ] Producción: configurar un correo real. Hoy el VPS apunta a Mailpit y el código no le llegaría a nadie. **Ronald se inclina por Amazon SES** (25/12/2026); falta su confirmación final. Laravel ya trae lo necesario, no hace falta programar nada.
+  1. Ronald: crear o usar su cuenta de AWS y pedir la salida del modo de prueba de SES. En ese modo solo se envía a correos verificados, 200 al día.
+  2. Verificar `torogoapp.com` en SES con los registros DKIM en el DNS. No tocar los MX actuales: son los del reenvío de correo.
+  3. Crear credenciales SMTP que solo puedan enviar correo y ponerlas en `MAIL_*` del `.env` del VPS, nunca en GitHub. Remitente: una dirección de `@torogoapp.com`.
+  4. Probar recuperar contraseña con un correo de Gmail y revisar que no caiga en spam.
+- [x] Producción: Nginx ya lee la IP real del visitante (`/etc/nginx/conf.d/cloudflare-realip.conf`, 25/12/2026). Si Cloudflare cambia sus rangos, actualizar ese archivo y el cortafuegos.
+
 ## Orden de trabajo acordado — 13/11/2026
 
 1. [x] Validar disponibilidad en local: Ronald confirmó un pedido nuevo completo con cliente y motorista en dos sesiones, rutas correctas al restaurante y al cliente, y entrega final. La conservación del carrito al rechazar por falta de motorista tiene cobertura automática. La validación integral contra producción sigue pendiente.

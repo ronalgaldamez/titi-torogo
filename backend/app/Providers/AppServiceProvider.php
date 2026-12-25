@@ -66,5 +66,29 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('register', function (Request $request) {
             return Limit::perHour(10)->by($request->ip());
         });
+
+        // CÓDIGO DE CONTRASEÑA: frena que llenen de correos a alguien y que
+        // pidan códigos nuevos solo para seguir adivinando.
+        RateLimiter::for('password-code', function (Request $request) {
+            $email = $request->input('email');
+            $email = is_string($email) ? $email : '';
+            $wait = fn () => response()->json([
+                'message' => 'Pediste varios códigos. Esperá un momento y probá de nuevo.',
+            ], 429);
+
+            return [
+                Limit::perMinute(1)->by('minuto:'.$email)->response($wait),
+                Limit::perHour(5)->by('hora:'.$email)->response($wait),
+                Limit::perHour(30)->by('ip:'.$request->ip())->response($wait),
+            ];
+        });
+
+        // ELIMINAR CUENTA: con nombre propio. «throttle:5,1» comparte el
+        // contador con las demás rutas de la sesión, como el GPS del pedido.
+        RateLimiter::for('delete-account', function (Request $request) {
+            return Limit::perMinute(5)->by($request->user()->id)->response(fn () => response()->json([
+                'message' => 'Probaste varias veces. Esperá un minuto y volvé a intentar.',
+            ], 429));
+        });
     }
 }

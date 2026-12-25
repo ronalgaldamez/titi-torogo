@@ -14,11 +14,13 @@ import '../motorizado/courier_profile_content.dart';
 import '../../models/user.dart';
 import 'client_personal_info_sheet.dart';
 import 'client_profile_widgets.dart';
+import 'delete_account_screen.dart';
 
 class AccountProfile extends StatefulWidget {
   const AccountProfile({
     required this.onLogout,
     this.onOrders,
+    this.onDeleted,
     this.courier = false,
     super.key,
   });
@@ -29,6 +31,9 @@ class AccountProfile extends StatefulWidget {
 
   /// Lleva a la pestaña de pedidos del cliente.
   final VoidCallback? onOrders;
+
+  /// La cuenta ya no existe: hay que salir a «Entrar».
+  final VoidCallback? onDeleted;
 
   @override
   State<AccountProfile> createState() => _AccountProfileState();
@@ -197,6 +202,19 @@ class _AccountProfileState extends State<AccountProfile> {
     );
   }
 
+  Future<void> _deleteAccount() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final deleted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const DeleteAccountScreen()),
+    );
+    if (deleted == true) {
+      widget.onDeleted?.call();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Tu cuenta se eliminó.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => DefaultTextStyle.merge(
     style: const TextStyle(color: AppTheme.ink),
@@ -276,6 +294,7 @@ class _AccountProfileState extends State<AccountProfile> {
                         ),
                   onPersonalInfo: () => _showPersonalInfo(user),
                   onLogout: widget.onLogout,
+                  onDelete: widget.onDeleted == null ? null : _deleteAccount,
                 );
               },
             ),

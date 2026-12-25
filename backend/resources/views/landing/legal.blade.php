@@ -5,9 +5,9 @@
     <main class="tl-legal-page">
         <span class="tl-eyebrow">INFORMACIÓN DE TOROGO</span>
         <h1>{{ $policy['title'] }}</h1>
-        <p class="tl-legal-status"><strong>Borrador para revisión · {{ config('legal.reviewed_at') }}</strong><br>Esta versión incorpora la información confirmada del proyecto. Los puntos pendientes están indicados; todavía no es una versión definitiva para el lanzamiento.</p>
+        @if ($document !== 'eliminar-cuenta')<p class="tl-legal-status"><strong>Borrador para revisión · {{ config('legal.reviewed_at') }}</strong><br>Esta versión incorpora la información confirmada del proyecto. Los puntos pendientes están indicados; todavía no es una versión definitiva para el lanzamiento.</p>@endif
         <nav class="tl-legal-nav" aria-label="Documentos de información">
-            @foreach (['privacidad' => 'Privacidad', 'terminos' => 'Términos', 'cookies' => 'Cookies'] as $key => $title)
+            @foreach (['privacidad' => 'Privacidad', 'terminos' => 'Términos', 'cookies' => 'Cookies', 'eliminar-cuenta' => 'Eliminar cuenta'] as $key => $title)
                 <a href="{{ route('landing.legal', $key) }}" @if ($document === $key) aria-current="page" @endif>{{ $title }}</a>
             @endforeach
         </nav>
@@ -15,7 +15,7 @@
         @foreach ($policy['sections'] as $heading => $paragraphs)
             <section><h2>{{ $heading }}</h2>@foreach ($paragraphs as $paragraph)<p>{{ $paragraph }}</p>@endforeach</section>
         @endforeach
-        <section><h2>Fuentes consultadas</h2><p><a href="https://www.jurisprudencia.gob.sv/DocumentosBoveda/D/2/2020-2029/2024/11/10660E.PDF">Ley para la Protección de Datos Personales, texto consolidado</a> y <a href="https://www.defensoria.gob.sv/obligaciones/">orientación de la Defensoría del Consumidor sobre obligaciones y comercio electrónico</a>. El contenido debe revisarse junto con la operación definitiva antes de su publicación final.</p></section>
+        @if ($document !== 'eliminar-cuenta')<section><h2>Fuentes consultadas</h2><p><a href="https://www.jurisprudencia.gob.sv/DocumentosBoveda/D/2/2020-2029/2024/11/10660E.PDF">Ley para la Protección de Datos Personales, texto consolidado</a> y <a href="https://www.defensoria.gob.sv/obligaciones/">orientación de la Defensoría del Consumidor sobre obligaciones y comercio electrónico</a>. El contenido debe revisarse junto con la operación definitiva antes de su publicación final.</p></section>@endif
         <a class="tl-primary" href="{{ route('landing') }}">Volver a ToroGo <x-landing-icon name="arrow-left" /></a>
     </main>
 </div>

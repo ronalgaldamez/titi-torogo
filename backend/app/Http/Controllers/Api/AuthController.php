@@ -4,16 +4,24 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\DeleteAccountRequest;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\PasswordCodeRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
+use App\Mail\PasswordCode;
 use App\Models\User;
+use App\Support\AccountEraser;
 use App\Support\CourierAvailability;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -24,6 +32,11 @@ use Illuminate\Validation\ValidationException;
  */
 class AuthController extends Controller
 {
+    private const CODE_MINUTES = 15;
+
+    /** Intentos por código: con 6 números, adivinar tiene que ser imposible. */
+    private const CODE_ATTEMPTS = 5;
+
     /**
      * POST /api/login
      *
@@ -46,7 +59,7 @@ class AuthController extends Controller
         }
 
         // Va despues de validar la clave: asi no revela que correos existen.
-        if (! $user->is_active || ($user->hasRole(UserRole::Restaurant) && $user->restaurant?->is_active === false)) {
+        if (! $this->canEnter($user)) {
             throw ValidationException::withMessages([
                 'email' => 'Tu cuenta está desactivada. Hablá con el administrador de ToroGo.',
             ]);
@@ -87,6 +100,79 @@ class AuthController extends Controller
     }
 
     /**
+     * POST /api/password/code
+     *
+     * Manda un código de 6 números al correo. Contesta lo mismo exista o no la
+     * cuenta, y trabaja DESPUÉS de responder para que el tiempo no la delate.
+     */
+    public function sendPasswordCode(PasswordCodeRequest $request): JsonResponse
+    {
+        $email = $request->validated('email');
+
+        defer(function () use ($email): void {
+            $user = User::query()->where('email', $email)->first();
+
+            // El administrador no recupera su clave por correo: es la llave de todo.
+            if ($user === null || $user->hasRole(UserRole::Admin) || ! $this->canEnter($user)) {
+                return;
+            }
+
+            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $email],
+                ['token' => $this->codeHash($code), 'created_at' => now()],
+            );
+            RateLimiter::clear($this->codeAttemptsKey($email));
+            Mail::to($email)->send(new PasswordCode($code, self::CODE_MINUTES));
+        });
+
+        return response()->json([
+            'message' => 'Si ese correo tiene una cuenta, te mandamos un código.',
+        ]);
+    }
+
+    /**
+     * POST /api/password/reset
+     *
+     * Cambia la contraseña con el código, cierra las otras sesiones y entra.
+     */
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $email = $request->validated('email');
+
+        // Se cuenta ANTES de comparar: así dos intentos a la vez no se cuelan.
+        $attempt = RateLimiter::hit($this->codeAttemptsKey($email), self::CODE_MINUTES * 60);
+
+        $user = $attempt > self::CODE_ATTEMPTS ? null : DB::transaction(function () use ($request, $email): ?User {
+            // Borrar el código es lo que lo gasta: solo una petición lo logra.
+            $used = DB::table('password_reset_tokens')
+                ->where('email', $email)
+                ->where('token', $this->codeHash($request->validated('code')))
+                ->where('created_at', '>', now()->subMinutes(self::CODE_MINUTES))
+                ->delete();
+            $user = $used === 1 ? User::query()->where('email', $email)->first() : null;
+
+            if ($user === null || ! $this->canEnter($user)) {
+                return null;
+            }
+
+            $user->password = $request->validated('password');
+            $user->save();
+            $user->tokens()->delete();
+
+            return $user;
+        });
+
+        if ($user === null) {
+            throw ValidationException::withMessages([
+                'code' => 'El código no es correcto o ya venció. Podés pedir otro.',
+            ]);
+        }
+
+        return $this->tokenResponse($user, $request->validated('device_name'));
+    }
+
+    /**
      * GET /api/me
      *
      * Devuelve el usuario dueno del token enviado. La app lo usa al abrir
@@ -106,6 +192,24 @@ class AuthController extends Controller
         $user->save();
 
         return new UserResource($user);
+    }
+
+    /** POST /api/me/delete — El cliente elimina su cuenta, confirmando con su clave. */
+    public function destroy(DeleteAccountRequest $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! Hash::check($request->validated('password'), $user->password)) {
+            throw ValidationException::withMessages(['password' => 'Esa no es tu contraseña.']);
+        }
+
+        if (! AccountEraser::erase($user)) {
+            return response()->json([
+                'message' => 'Tenés un pedido en curso. Cuando termine, podés eliminar tu cuenta.',
+            ], 409);
+        }
+
+        return response()->json(['message' => 'Tu cuenta se eliminó.']);
     }
 
     /**
@@ -129,6 +233,23 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Sesion cerrada.',
         ]);
+    }
+
+    private function canEnter(User $user): bool
+    {
+        return $user->is_active
+            && ! ($user->hasRole(UserRole::Restaurant) && $user->restaurant?->is_active === false);
+    }
+
+    /** Con la llave de la app: 6 números sin llave se adivinan desde una copia de la base. */
+    private function codeHash(string $code): string
+    {
+        return hash_hmac('sha256', $code, (string) config('app.key'));
+    }
+
+    private function codeAttemptsKey(string $email): string
+    {
+        return 'password-code-attempts:'.$email;
     }
 
     /**

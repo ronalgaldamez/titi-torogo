@@ -233,14 +233,7 @@ void main() {
         expect(find.text('Mis pedidos'), findsOneWidget);
         await tester.tap(find.text('Inicio'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Notificaciones · Próximamente'));
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Próximamente. Esta función todavía no está disponible.'),
-          findsOneWidget,
-        );
-        await tester.tap(find.text('Entendido'));
-        await tester.pumpAndSettle();
+        expect(find.textContaining('Próximamente'), findsNothing);
         failLoad = true;
         await tester.tap(find.byTooltip('Actualizar'));
         await tester.pumpAndSettle();

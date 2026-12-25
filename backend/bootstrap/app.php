@@ -21,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\ForceJsonResponse::class,
         ]);
 
+        $middleware->append(\App\Http\Middleware\LowercaseEmail::class);
+
         // Alias cortos para las rutas. Se declaran aqui, una sola vez, y en
         // routes/api.php se escriben por nombre ('restaurant') en vez de
         // repetir el nombre completo de la clase en cada grupo.
