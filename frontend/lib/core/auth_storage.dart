@@ -1,19 +1,23 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Guarda la sesion en el telefono, para no pedir la contrasena cada vez que
 /// el usuario abre la app.
 ///
-/// NOTA DE SEGURIDAD IMPORTANTE
-/// ----------------------------
-/// `shared_preferences` guarda en TEXTO PLANO. Para el MVP alcanza, pero
-/// ANTES de publicar en las tiendas hay que pasar a `flutter_secure_storage`,
-/// que en Android usa el Keystore del sistema y en iOS el Keychain.
-///
-/// Esta clase existe justamente para eso: el dia del cambio se toca UN
-/// archivo y ninguna pantalla se entera.
+/// Usa `flutter_secure_storage`: Keystore en Android y Keychain en iOS.
+/// Las versiones anteriores la guardaban en `shared_preferences` (texto
+/// plano); al leer, esa copia vieja se mueve aqui y se borra, asi nadie
+/// tiene que volver a iniciar sesion al actualizar.
 class AuthStorage {
   static const String _tokenKey = 'torogo_token';
   static const String _roleKey = 'torogo_role';
+
+  /// Vive en `shared_preferences`, que se borra al desinstalar. El Keychain
+  /// de iOS no se borra: si falta esta marca, la app se reinstalo y la
+  /// sesion vieja no debe abrirse sola.
+  static const String _installedKey = 'torogo_installed';
+
+  static const FlutterSecureStorage _secure = FlutterSecureStorage();
 
   /// Guarda el token y el perfil JUNTOS.
   ///
@@ -30,19 +34,19 @@ class AuthStorage {
     required String token,
     required String role,
   }) async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tokenKey, token);
-    await prefs.setString(_roleKey, role);
+    await _prepare();
+    await _secure.write(key: _tokenKey, value: token);
+    await _secure.write(key: _roleKey, value: role);
   }
 
   Future<String?> readToken() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_tokenKey);
+    await _prepare();
+    return _secure.read(key: _tokenKey);
   }
 
   Future<String?> readRole() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_roleKey);
+    await _prepare();
+    return _secure.read(key: _roleKey);
   }
 
   /// Cierra la sesion en este dispositivo: borra las DOS claves.
@@ -50,7 +54,27 @@ class AuthStorage {
   /// Si quedara el perfil sin el token, la proxima apertura entraria a una
   /// pantalla sin sesion y todo fallaria con 401.
   Future<void> clear() async {
+    await _secure.delete(key: _tokenKey);
+    await _secure.delete(key: _roleKey);
+  }
+
+  /// Borra la sesion de una instalacion anterior (iOS) y mueve la guardada
+  /// en texto plano por versiones anteriores de la app.
+  Future<void> _prepare() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_installedKey) != true) {
+      await _secure.deleteAll();
+      await prefs.setBool(_installedKey, true);
+    }
+    final String? token = prefs.getString(_tokenKey);
+    if (token == null) {
+      return;
+    }
+    await _secure.write(key: _tokenKey, value: token);
+    final String? role = prefs.getString(_roleKey);
+    if (role != null) {
+      await _secure.write(key: _roleKey, value: role);
+    }
     await prefs.remove(_tokenKey);
     await prefs.remove(_roleKey);
   }

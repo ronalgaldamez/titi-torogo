@@ -18,6 +18,12 @@ void main() {
   runApp(const ProviderScope(child: ToroGoApp()));
 }
 
+/// Permiten volver al login y avisar desde fuera del arbol de widgets
+/// (cuando el backend responde 401 en cualquier pantalla).
+final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<ScaffoldMessengerState> _messengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
 class ToroGoApp extends StatelessWidget {
   const ToroGoApp({super.key});
 
@@ -26,6 +32,8 @@ class ToroGoApp extends StatelessWidget {
     return MaterialApp(
       title: 'ToroGo',
       debugShowCheckedModeBanner: false,
+      navigatorKey: _navigatorKey,
+      scaffoldMessengerKey: _messengerKey,
       theme: AppTheme.light(),
       home: const _Startup(),
     );
@@ -80,7 +88,34 @@ class _StartupState extends State<_Startup> {
   @override
   void initState() {
     super.initState();
+    ApiClient.onUnauthorized = _sessionExpired;
     _check();
+  }
+
+  @override
+  void dispose() {
+    ApiClient.onUnauthorized = null;
+    super.dispose();
+  }
+
+  /// El token vencio o el administrador lo revoco: se borra la sesion local
+  /// (sin llamar a /logout, que tambien daria 401) y se vuelve al login.
+  Future<void> _sessionExpired() async {
+    if (!_authenticated) {
+      return;
+    }
+    _authenticated = false;
+    await AuthStorage().clear();
+    if (!mounted) {
+      return;
+    }
+    _navigatorKey.currentState?.popUntil(
+      (Route<dynamic> route) => route.isFirst,
+    );
+    setState(() => _start = _Start.login);
+    _messengerKey.currentState?.showSnackBar(
+      const SnackBar(content: Text('Tu sesión venció. Volvé a entrar.')),
+    );
   }
 
   Future<void> _check() async {
@@ -102,6 +137,9 @@ class _StartupState extends State<_Startup> {
 
   /// Cierra la sesion: revoca el token en el backend y borra el local.
   Future<void> _logout() async {
+    // Antes de llamar a /logout: si el token ya vencio, su 401 no debe
+    // mostrar «Tu sesión venció» a quien eligio salir.
+    _authenticated = false;
     await AuthRepository(ApiClient(), AuthStorage()).logout();
 
     if (!mounted) {
@@ -118,28 +156,20 @@ class _StartupState extends State<_Startup> {
   Widget build(BuildContext context) {
     switch (_start) {
       case _Start.loading:
-        return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        );
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
 
       case _Start.home:
-        return HomeScreen(
-          onLogout: _authenticated ? _logout : null,
-        );
+        return HomeScreen(onLogout: _authenticated ? _logout : null);
 
       case _Start.restaurantMenu:
         // La app del restaurante ahora tiene pestanas (Pedidos / Mi menu):
         // antes caia directo en el menu y no habia de donde salir.
-        return RestauranteShell(
-          onLogout: _authenticated ? _logout : null,
-        );
+        return RestauranteShell(onLogout: _authenticated ? _logout : null);
 
       case _Start.courier:
         // La app del motorizado: disponibilidad, pedidos cerca, y los botones
         // de recoger y entregar.
-        return CourierScreen(
-          onLogout: _authenticated ? _logout : null,
-        );
+        return CourierScreen(onLogout: _authenticated ? _logout : null);
 
       case _Start.login:
         return LoginScreen(

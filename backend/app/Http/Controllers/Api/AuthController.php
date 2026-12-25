@@ -45,6 +45,13 @@ class AuthController extends Controller
             ]);
         }
 
+        // Va despues de validar la clave: asi no revela que correos existen.
+        if (! $user->is_active || ($user->hasRole(UserRole::Restaurant) && $user->restaurant?->is_active === false)) {
+            throw ValidationException::withMessages([
+                'email' => 'Tu cuenta está desactivada. Hablá con el administrador de ToroGo.',
+            ]);
+        }
+
         return $this->tokenResponse($user, $request->validated('device_name'));
     }
 

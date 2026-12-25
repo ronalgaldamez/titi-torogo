@@ -30,4 +30,6 @@ Artisan::command('orders:expire-pending', function () {
 
 Schedule::command('orders:expire-pending')->everyTenSeconds()->withoutOverlapping();
 
+// Borra de la base los tokens de Sanctum vencidos hace mas de un dia.
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
 Schedule::command('backups:run')->everyMinute()->runInBackground();

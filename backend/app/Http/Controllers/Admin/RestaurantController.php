@@ -173,6 +173,10 @@ class RestaurantController extends Controller
         $restaurant->is_active = ! $restaurant->is_active;
         $restaurant->save();
 
+        if (! $restaurant->is_active) {
+            $restaurant->user?->tokens()->delete();
+        }
+
         $status = $restaurant->is_active
             ? "«{$restaurant->name}» quedó activo: vuelve a aparecer en la app."
             : "«{$restaurant->name}» quedó desactivado: no aparece en la app y su cuenta tampoco puede entrar.";
