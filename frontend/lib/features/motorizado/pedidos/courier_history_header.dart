@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme.dart';
+import '../../shared/brand_widgets.dart';
 import '../courier_presentation.dart';
 
 class CourierHistoryHeader extends StatelessWidget {
@@ -44,37 +45,20 @@ class CourierHistoryHeader extends StatelessWidget {
               'week': 'Últimos 7 días',
               'month': 'Este mes',
             }.entries)
-              Semantics(
+              FilterPill(
+                label: value,
                 selected: period == key,
-                child: TextButton(
-                  onPressed: () {
-                    if (period != key) onPeriod(key);
-                  },
-                  style: TextButton.styleFrom(
-                    backgroundColor: period == key
-                        ? AppTheme.ink
-                        : AppTheme.fill,
-                    foregroundColor: period == key
-                        ? Colors.white
-                        : AppTheme.ink,
-                    minimumSize: const Size(48, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    shape: const StadiumBorder(),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  child: Text(value),
-                ),
+                onTap: () {
+                  if (period != key) onPeriod(key);
+                },
               ),
           ],
         ),
         const SizedBox(height: 16),
         if (summary != null) ...[
-          CourierPanel(
+          BrandPanel(
             children: [
-              if (range != null) Text(range!, style: courierPanelCaption),
+              if (range != null) Text(range!, style: brandPanelCaption),
               CourierAmount(summary!['earnings'].toString()),
               const SizedBox(height: 4),
               Text(
@@ -89,7 +73,7 @@ class CourierHistoryHeader extends StatelessWidget {
               const SizedBox(height: 4),
               const Text(
                 'Entregas y propinas, no el efectivo cobrado.',
-                style: courierPanelCaption,
+                style: brandPanelCaption,
               ),
             ],
           ),

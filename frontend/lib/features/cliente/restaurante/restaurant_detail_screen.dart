@@ -103,16 +103,13 @@ class _RestaurantDetailScreenState
           top: Radius.circular(AppRadius.card),
         ),
       ),
-      builder: (BuildContext sheetContext) => Theme(
-        data: AppTheme.client(Theme.of(context)),
-        child: _ProductSheet(
-          product: product,
-          quantityInCart: cart.quantityOf(product.id),
-          onAdd: (quantity) {
-            Navigator.of(sheetContext).pop();
-            _add(product, quantity);
-          },
-        ),
+      builder: (BuildContext sheetContext) => _ProductSheet(
+        product: product,
+        quantityInCart: cart.quantityOf(product.id),
+        onAdd: (quantity) {
+          Navigator.of(sheetContext).pop();
+          _add(product, quantity);
+        },
       ),
     );
   }
@@ -159,26 +156,23 @@ class _RestaurantDetailScreenState
 
     return showDialog<bool>(
       context: context,
-      builder: (BuildContext context) => Theme(
-        data: AppTheme.client(Theme.of(context)),
-        child: AlertDialog(
-          title: const Text('¿Empezar de nuevo?'),
-          content: Text(
-            'Tu pedido es de ${current ?? 'otro restaurante'}. Para pedir en '
-            '$restaurantName hay que vaciarlo, porque un pedido va a un solo '
-            'restaurante.',
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Vaciar y agregar'),
-            ),
-          ],
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('¿Empezar de nuevo?'),
+        content: Text(
+          'Tu pedido es de ${current ?? 'otro restaurante'}. Para pedir en '
+          '$restaurantName hay que vaciarlo, porque un pedido va a un solo '
+          'restaurante.',
         ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Vaciar y agregar'),
+          ),
+        ],
       ),
     );
   }
@@ -186,176 +180,165 @@ class _RestaurantDetailScreenState
   void _showInfo(Restaurant restaurant) {
     showDialog<void>(
       context: context,
-      builder: (context) => Theme(
-        data: AppTheme.client(Theme.of(context)),
-        child: AlertDialog(
-          title: Text(restaurant.name),
-          content: SingleChildScrollView(
-            child: Text(
-              [
-                restaurant.address,
-                if (restaurant.phone?.isNotEmpty ?? false)
-                  'Teléfono: ${restaurant.phone}',
-                'Pago: efectivo al recibir',
-              ].join('\n\n'),
-            ),
+      builder: (context) => AlertDialog(
+        title: Text(restaurant.name),
+        content: SingleChildScrollView(
+          child: Text(
+            [
+              restaurant.address,
+              if (restaurant.phone?.isNotEmpty ?? false)
+                'Teléfono: ${restaurant.phone}',
+              'Pago: efectivo al recibir',
+            ].join('\n\n'),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cerrar'),
-            ),
-          ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cerrar'),
+          ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: AppTheme.client(Theme.of(context)),
-      child: Scaffold(
-        bottomNavigationBar: ref.watch(cartProvider).isEmpty
-            ? null
-            : CartBar(restaurantId: widget.restaurant.id),
-        body: FutureBuilder<RestaurantDetail>(
-          future: _future,
-          builder: (context, snapshot) {
-            final restaurant = snapshot.data?.restaurant ?? widget.restaurant;
-            final categories = snapshot.data?.categories ?? <MenuCategory>[];
-            final products = categories.expand((category) => category.products);
-            // Sin portada propia se usa la foto de un plato del local.
-            final coverUrl =
-                restaurant.coverUrl ??
-                products
-                    .map((product) => product.imageUrl)
-                    .where((url) => url?.isNotEmpty ?? false)
-                    .firstOrNull;
-            final selected =
-                categories.any((category) => category.id == _categoryId)
-                ? _categoryId
-                : null;
-            final query = _search.text.trim().toLowerCase();
-            final visible = [
-              for (final category in categories)
-                if (selected == null || category.id == selected)
-                  category.copyWith(
-                    products: category.products
-                        .where((p) => p.name.toLowerCase().contains(query))
-                        .toList(),
-                  ),
-            ].where((category) => category.products.isNotEmpty).toList();
-            final offers = selected == null && query.isEmpty
-                ? products.where((product) => product.hasDiscount).toList()
-                : const <Product>[];
+    return Scaffold(
+      bottomNavigationBar: ref.watch(cartProvider).isEmpty
+          ? null
+          : CartBar(restaurantId: widget.restaurant.id),
+      body: FutureBuilder<RestaurantDetail>(
+        future: _future,
+        builder: (context, snapshot) {
+          final restaurant = snapshot.data?.restaurant ?? widget.restaurant;
+          final categories = snapshot.data?.categories ?? <MenuCategory>[];
+          final products = categories.expand((category) => category.products);
+          // Sin portada propia se usa la foto de un plato del local.
+          final coverUrl =
+              restaurant.coverUrl ??
+              products
+                  .map((product) => product.imageUrl)
+                  .where((url) => url?.isNotEmpty ?? false)
+                  .firstOrNull;
+          final selected =
+              categories.any((category) => category.id == _categoryId)
+              ? _categoryId
+              : null;
+          final query = _search.text.trim().toLowerCase();
+          final visible = [
+            for (final category in categories)
+              if (selected == null || category.id == selected)
+                category.copyWith(
+                  products: category.products
+                      .where((p) => p.name.toLowerCase().contains(query))
+                      .toList(),
+                ),
+          ].where((category) => category.products.isNotEmpty).toList();
+          final offers = selected == null && query.isEmpty
+              ? products.where((product) => product.hasDiscount).toList()
+              : const <Product>[];
 
-            return CustomScrollView(
-              slivers: [
-                SliverAppBar(
-                  pinned: true,
-                  expandedHeight: RestaurantProfileCover.height,
-                  backgroundColor: Colors.white,
-                  surfaceTintColor: Colors.transparent,
-                  automaticallyImplyLeading: false,
-                  leadingWidth: 64,
-                  leading: Navigator.canPop(context)
-                      ? _CircleButton(
-                          tooltip: 'Volver',
-                          icon: Icons.arrow_back_rounded,
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        )
-                      : null,
-                  actions: [
-                    if (categories.isNotEmpty)
-                      _CircleButton(
-                        tooltip: _searching
-                            ? 'Cerrar búsqueda'
-                            : 'Buscar en el menú',
-                        icon: _searching
-                            ? Icons.close_rounded
-                            : Icons.search_rounded,
-                        onPressed: () => setState(() {
-                          _searching = !_searching;
-                          _search.clear();
-                        }),
-                      ),
-                    const SizedBox(width: 8),
-                  ],
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: RestaurantProfileCover(
-                      restaurant: restaurant,
-                      imageUrl: coverUrl,
+          return CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                pinned: true,
+                expandedHeight: RestaurantProfileCover.height,
+                automaticallyImplyLeading: false,
+                leadingWidth: 64,
+                leading: Navigator.canPop(context)
+                    ? _CircleButton(
+                        tooltip: 'Volver',
+                        icon: Icons.arrow_back_rounded,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      )
+                    : null,
+                actions: [
+                  if (categories.isNotEmpty)
+                    _CircleButton(
+                      tooltip: _searching
+                          ? 'Cerrar búsqueda'
+                          : 'Buscar en el menú',
+                      icon: _searching
+                          ? Icons.close_rounded
+                          : Icons.search_rounded,
+                      onPressed: () => setState(() {
+                        _searching = !_searching;
+                        _search.clear();
+                      }),
                     ),
+                  const SizedBox(width: 8),
+                ],
+                flexibleSpace: FlexibleSpaceBar(
+                  background: RestaurantProfileCover(
+                    restaurant: restaurant,
+                    imageUrl: coverUrl,
                   ),
                 ),
-                SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      RestaurantProfileHeader(
-                        restaurant: restaurant,
-                        onInfo: () => _showInfo(restaurant),
-                      ),
-                      if (_searching)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                          child: TextField(
-                            controller: _search,
-                            autofocus: true,
-                            onChanged: (_) => setState(() {}),
-                            textInputAction: TextInputAction.search,
-                            decoration: const InputDecoration(
-                              hintText: 'Buscar un plato',
-                              prefixIcon: Icon(Icons.search_rounded),
-                            ),
-                          ),
-                        ),
-                      if (categories.isNotEmpty)
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
-                          ),
-                          child: Row(
-                            spacing: 8,
-                            children: [
-                              _categoryChip('Todo el menú', null, selected),
-                              for (final category in categories)
-                                _categoryChip(
-                                  category.name,
-                                  category.id,
-                                  selected,
-                                ),
-                            ],
-                          ),
-                        ),
-                      const Divider(),
-                      const SizedBox(height: 22),
-                      if (offers.isNotEmpty) ...[
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 20),
-                          child: _MenuHeading('En oferta'),
-                        ),
-                        const SizedBox(height: 12),
-                        RestaurantOffers(
-                          products: offers,
-                          onOpen: _openProduct,
-                        ),
-                        const SizedBox(height: 28),
-                      ],
+              ),
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    RestaurantProfileHeader(
+                      restaurant: restaurant,
+                      onInfo: () => _showInfo(restaurant),
+                    ),
+                    if (_searching)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                        child: _menu(snapshot, visible),
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                        child: TextField(
+                          controller: _search,
+                          autofocus: true,
+                          onChanged: (_) => setState(() {}),
+                          textInputAction: TextInputAction.search,
+                          decoration: const InputDecoration(
+                            hintText: 'Buscar un plato',
+                            prefixIcon: Icon(Icons.search_rounded),
+                          ),
+                        ),
                       ),
+                    if (categories.isNotEmpty)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          spacing: 8,
+                          children: [
+                            _categoryChip('Todo el menú', null, selected),
+                            for (final category in categories)
+                              _categoryChip(
+                                category.name,
+                                category.id,
+                                selected,
+                              ),
+                          ],
+                        ),
+                      ),
+                    const Divider(),
+                    const SizedBox(height: 22),
+                    if (offers.isNotEmpty) ...[
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20),
+                        child: _MenuHeading('En oferta'),
+                      ),
+                      const SizedBox(height: 12),
+                      RestaurantOffers(products: offers, onOpen: _openProduct),
+                      const SizedBox(height: 28),
                     ],
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                      child: _menu(snapshot, visible),
+                    ),
+                  ],
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

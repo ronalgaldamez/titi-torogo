@@ -12,6 +12,7 @@ import '../../core/realtime.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../shared/client_profile_widgets.dart';
+import '../shared/brand_widgets.dart';
 import 'courier_presentation.dart';
 import '../../models/order.dart';
 import 'courier_profile.dart';
@@ -529,13 +530,7 @@ class _CourierScreenState extends State<CourierScreen>
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    builder: (context) => Theme(
-      data: AppTheme.client(Theme.of(context)),
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(color: AppTheme.ink),
-        child: child,
-      ),
-    ),
+    builder: (context) => child,
   );
 
   Future<bool> _confirm({
@@ -546,22 +541,19 @@ class _CourierScreenState extends State<CourierScreen>
     final bool confirmed =
         await showDialog<bool>(
           context: context,
-          builder: (BuildContext dialogContext) => Theme(
-            data: AppTheme.client(Theme.of(dialogContext)),
-            child: AlertDialog(
-              title: Text(title),
-              content: Text(message),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: Text(actionLabel),
-                ),
-              ],
-            ),
+          builder: (BuildContext dialogContext) => AlertDialog(
+            title: Text(title),
+            content: Text(message),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(actionLabel),
+              ),
+            ],
           ),
         ) ??
         false;
@@ -621,78 +613,75 @@ class _CourierScreenState extends State<CourierScreen>
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.client(Theme.of(context)),
-    child: AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: PopScope(
-        canPop: _tab == 0,
-        onPopInvokedWithResult: (didPop, result) {
-          if (!didPop) {
-            _selectTab(0);
-          }
-        },
-        child: Scaffold(
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                Expanded(
-                  child: IndexedStack(
-                    index: _tab,
-                    children: [
-                      _body(),
-                      _tab == 1
-                          ? const CourierHistoryScreen(embedded: true)
-                          : const SizedBox.shrink(),
-                      _tab == 2
-                          ? CourierProfile(
-                              onLogout: widget.onLogout != null && !_busy
-                                  ? _confirmLogout
-                                  : null,
-                            )
-                          : const SizedBox.shrink(),
-                    ],
-                  ),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.dark,
+    child: PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          _selectTab(0);
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Expanded(
+                child: IndexedStack(
+                  index: _tab,
+                  children: [
+                    _body(),
+                    _tab == 1
+                        ? const CourierHistoryScreen(embedded: true)
+                        : const SizedBox.shrink(),
+                    _tab == 2
+                        ? CourierProfile(
+                            onLogout: widget.onLogout != null && !_busy
+                                ? _confirmLogout
+                                : null,
+                          )
+                        : const SizedBox.shrink(),
+                  ],
                 ),
-                if (_tab == 0 && !_loading && _error == null) _orderActions(),
-              ],
+              ),
+              if (_tab == 0 && !_loading && _error == null) _orderActions(),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            iconTheme: WidgetStateProperty.resolveWith(
+              (states) => IconThemeData(
+                color: states.contains(WidgetState.selected)
+                    ? AppTheme.ink
+                    : AppTheme.inkMuted,
+              ),
+            ),
+            labelTextStyle: const WidgetStatePropertyAll(
+              TextStyle(color: AppTheme.ink, fontSize: 12),
             ),
           ),
-          bottomNavigationBar: NavigationBarTheme(
-            data: NavigationBarThemeData(
-              iconTheme: WidgetStateProperty.resolveWith(
-                (states) => IconThemeData(
-                  color: states.contains(WidgetState.selected)
-                      ? AppTheme.ink
-                      : AppTheme.inkMuted,
-                ),
+          child: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: _selectTab,
+            backgroundColor: Colors.white,
+            indicatorColor: AppTheme.fill,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.two_wheeler_rounded),
+                label: 'Inicio',
               ),
-              labelTextStyle: const WidgetStatePropertyAll(
-                TextStyle(color: AppTheme.ink, fontSize: 12),
+              NavigationDestination(
+                icon: Icon(Icons.history_rounded),
+                label: 'Historial',
               ),
-            ),
-            child: NavigationBar(
-              selectedIndex: _tab,
-              onDestinationSelected: _selectTab,
-              backgroundColor: Colors.white,
-              indicatorColor: AppTheme.fill,
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.two_wheeler_rounded),
-                  label: 'Inicio',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.history_rounded),
-                  label: 'Historial',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.person_outline_rounded),
-                  selectedIcon: Icon(Icons.person_rounded),
-                  label: 'Perfil',
-                ),
-              ],
-            ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Perfil',
+              ),
+            ],
           ),
         ),
       ),
@@ -755,7 +744,7 @@ class _CourierScreenState extends State<CourierScreen>
             fontWeight: FontWeight.w700,
             color: AppTheme.ink,
           )
-        : courierPanelCaption,
+        : brandPanelCaption,
   );
 
   Widget _body() {
@@ -771,7 +760,7 @@ class _CourierScreenState extends State<CourierScreen>
     if (_error != null) {
       return Center(
         child: SingleChildScrollView(
-          child: CourierEmpty(
+          child: EmptyNotice(
             icon: Icons.cloud_off_rounded,
             title: 'No pudimos cargar tus pedidos',
             message: _error!,
@@ -839,13 +828,13 @@ class _CourierScreenState extends State<CourierScreen>
                   _nearbyHeading(),
                   const SizedBox(height: 14),
                   if (!_available)
-                    const CourierEmpty(
+                    const EmptyNotice(
                       icon: Icons.two_wheeler_rounded,
                       title: 'Estás fuera de ruta',
                       message: 'Ponete disponible para ver los pedidos cerca.',
                     )
                   else if (_nearby.isEmpty)
-                    CourierEmpty(
+                    EmptyNotice(
                       icon: Icons.two_wheeler_rounded,
                       title: 'No hay pedidos por ahora',
                       message: _connected

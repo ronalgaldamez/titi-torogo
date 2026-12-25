@@ -128,12 +128,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.client(Theme.of(context)),
-    child: AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(body: SafeArea(bottom: false, child: _body())),
-    ),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.dark,
+    child: Scaffold(body: SafeArea(bottom: false, child: _body())),
   );
 
   Widget _body() {

@@ -40,8 +40,6 @@ class _AccountProfileState extends State<AccountProfile> {
   bool _savingAvatar = false;
   ClientStats? _stats;
 
-  ThemeData get _theme => AppTheme.client(Theme.of(context));
-
   @override
   void initState() {
     super.initState();
@@ -90,13 +88,10 @@ class _AccountProfileState extends State<AccountProfile> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (sheetContext) => Theme(
-        data: _theme,
-        child: ClientAvatarSheet(
-          selected: _avatar,
-          avatarBuilder: (index, size) =>
-              _profileAvatar(initials, index, size: size),
-        ),
+      builder: (sheetContext) => ClientAvatarSheet(
+        selected: _avatar,
+        avatarBuilder: (index, size) =>
+            _profileAvatar(initials, index, size: size),
       ),
     );
 
@@ -179,10 +174,7 @@ class _AccountProfileState extends State<AccountProfile> {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
-        builder: (_) => Theme(
-          data: _theme,
-          child: ClientPersonalInfoSheet(user: user),
-        ),
+        builder: (_) => ClientPersonalInfoSheet(user: user),
       );
       if (mounted && updated != null) {
         setState(() {
@@ -201,97 +193,91 @@ class _AccountProfileState extends State<AccountProfile> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (sheetContext) => Theme(
-        data: _theme,
-        child: CourierPersonalInfoSheet(user: user),
-      ),
+      builder: (sheetContext) => CourierPersonalInfoSheet(user: user),
     );
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: _theme,
-    child: DefaultTextStyle.merge(
-      style: const TextStyle(color: AppTheme.ink),
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark,
-        child: ColoredBox(
-          color: Colors.white,
-          child: SafeArea(
-            bottom: false,
-            child: Container(
-              color: AppTheme.fill,
-              constraints: const BoxConstraints.expand(),
-              child: FutureBuilder<User>(
-                future: _user,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snapshot.hasError) {
-                    final error = snapshot.error;
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        children: [
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              error is ApiException
-                                  ? error.message
-                                  : 'No pudimos cargar tu perfil.',
-                              textAlign: TextAlign.center,
-                            ),
+  Widget build(BuildContext context) => DefaultTextStyle.merge(
+    style: const TextStyle(color: AppTheme.ink),
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: ColoredBox(
+        color: Colors.white,
+        child: SafeArea(
+          bottom: false,
+          child: Container(
+            color: AppTheme.fill,
+            constraints: const BoxConstraints.expand(),
+            child: FutureBuilder<User>(
+              future: _user,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  final error = snapshot.error;
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            error is ApiException
+                                ? error.message
+                                : 'No pudimos cargar tu perfil.',
+                            textAlign: TextAlign.center,
                           ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            final pending = _load();
+                            setState(() {
+                              _user = pending;
+                            });
+                          },
+                          child: const Text('Reintentar'),
+                        ),
+                        if (widget.onLogout != null)
                           TextButton(
-                            onPressed: () {
-                              final pending = _load();
-                              setState(() {
-                                _user = pending;
-                              });
-                            },
-                            child: const Text('Reintentar'),
+                            onPressed: widget.onLogout,
+                            child: const Text('Cerrar sesión'),
                           ),
-                          if (widget.onLogout != null)
-                            TextButton(
-                              onPressed: widget.onLogout,
-                              child: const Text('Cerrar sesión'),
-                            ),
-                        ],
-                      ),
-                    );
-                  }
-                  final user = snapshot.data!;
-                  final names = user.name
-                      .trim()
-                      .split(RegExp(r'\s+'))
-                      .where((name) => name.isNotEmpty);
-                  final initials = names.isEmpty
-                      ? '?'
-                      : names
-                            .take(2)
-                            .map((name) => name.characters.first)
-                            .join()
-                            .toUpperCase();
-                  return ClientProfileContent(
-                    user: user,
-                    avatar: _profileAvatar(initials, _avatar, size: 96),
-                    stats: _stats,
-                    savingAvatar: _savingAvatar,
-                    onAvatar: () => _chooseAvatar(user, initials),
-                    onOrders: widget.onOrders,
-                    onAddresses: widget.courier
-                        ? null
-                        : () => Navigator.of(context).push<void>(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const AddressesScreen(),
-                            ),
-                          ),
-                    onPersonalInfo: () => _showPersonalInfo(user),
-                    onLogout: widget.onLogout,
+                      ],
+                    ),
                   );
-                },
-              ),
+                }
+                final user = snapshot.data!;
+                final names = user.name
+                    .trim()
+                    .split(RegExp(r'\s+'))
+                    .where((name) => name.isNotEmpty);
+                final initials = names.isEmpty
+                    ? '?'
+                    : names
+                          .take(2)
+                          .map((name) => name.characters.first)
+                          .join()
+                          .toUpperCase();
+                return ClientProfileContent(
+                  user: user,
+                  avatar: _profileAvatar(initials, _avatar, size: 96),
+                  stats: _stats,
+                  savingAvatar: _savingAvatar,
+                  onAvatar: () => _chooseAvatar(user, initials),
+                  onOrders: widget.onOrders,
+                  onAddresses: widget.courier
+                      ? null
+                      : () => Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const AddressesScreen(),
+                          ),
+                        ),
+                  onPersonalInfo: () => _showPersonalInfo(user),
+                  onLogout: widget.onLogout,
+                );
+              },
             ),
           ),
         ),

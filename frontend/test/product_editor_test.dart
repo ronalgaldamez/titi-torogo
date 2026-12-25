@@ -135,8 +135,6 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Foto principal'), findsOneWidget);
-        expect(find.text('1 foto por plato'), findsOneWidget);
         final pick = find.byKey(const ValueKey('product-pick-photo'));
         await tester.ensureVisible(pick);
         await tester.tap(pick);

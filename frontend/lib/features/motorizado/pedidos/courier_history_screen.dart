@@ -5,7 +5,7 @@ import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
 import '../../cliente/pedido/order_presentation.dart';
-import '../courier_presentation.dart';
+import '../../shared/brand_widgets.dart';
 import 'courier_history_header.dart';
 import '../../../models/order.dart';
 import 'courier_order_repository.dart';
@@ -89,19 +89,9 @@ class _CourierHistoryScreenState extends State<CourierHistoryScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.client(Theme.of(context)),
-    child: Builder(builder: _buildHistory),
-  );
-
-  Widget _buildHistory(BuildContext context) {
+  Widget build(BuildContext context) {
     return Scaffold(
-      appBar: widget.embedded
-          ? null
-          : AppBar(
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.transparent,
-            ),
+      appBar: widget.embedded ? null : AppBar(),
       body: SafeArea(
         top: !widget.embedded,
         child: Column(
@@ -153,7 +143,7 @@ class _CourierHistoryScreenState extends State<CourierHistoryScreen> {
                                 child: const Text('Reintentar'),
                               ),
                             ] else if (_orders.isEmpty)
-                              CourierEmpty(
+                              EmptyNotice(
                                 icon: Icons.route_outlined,
                                 title: 'Acá queda tu recorrido.',
                                 message: _status == 'cancelled'
@@ -258,12 +248,7 @@ class _HistoryDetail extends StatelessWidget {
   final Order order;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.client(Theme.of(context)),
-    child: Builder(builder: _buildDetail),
-  );
-
-  Widget _buildDetail(BuildContext context) {
+  Widget build(BuildContext context) {
     final Map<String, DateTime?> times = <String, DateTime?>{
       'Pedido creado': order.createdAt,
       'Aceptado por el restaurante': order.acceptedAt,
@@ -276,8 +261,6 @@ class _HistoryDetail extends StatelessWidget {
     final events = times.entries.where((entry) => entry.value != null).toList();
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
         title: Text(
           'Pedido #${order.id}',
           style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),

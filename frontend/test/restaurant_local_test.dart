@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,77 +7,9 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torogo/core/theme.dart';
 import 'package:torogo/features/restaurante/dashboard/dashboard_screen.dart';
-import 'package:torogo/features/restaurante/dashboard/restaurant_local_content.dart';
-import 'package:torogo/models/restaurant.dart';
+import 'package:torogo/features/restaurante/dashboard/restaurant_images_editor.dart';
 
 void main() {
-  testWidgets('El acceso aprobado abre Mi menú y se deshabilita al guardar', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 850);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    var opened = 0;
-    Future<void> showLocal(bool saving) => tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: const TextScaler.linear(1.3)),
-          child: child!,
-        ),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: RestaurantLocalContent(
-              restaurant: const Restaurant(
-                id: 1,
-                name: 'Baruk',
-                address: 'Tejutla',
-                latitude: 14.1,
-                longitude: -89.1,
-                isOpen: true,
-                isBusy: false,
-                estimatedDeliveryMinutes: 25,
-              ),
-              saving: saving,
-              onOpen: (_) {},
-              onBusy: (_) {},
-              onPreparation: () {},
-              onCategories: () {},
-              onImagesSaved: (_) {},
-              onImagesSaving: (_) {},
-              onMenu: () => opened++,
-            ),
-          ),
-        ),
-      ),
-    );
-    await showLocal(false);
-    await tester.pumpAndSettle();
-    final entry = find.byKey(const ValueKey('manage-local-menu'));
-    for (
-      var attempt = 0;
-      attempt < 30 && entry.hitTestable().evaluate().isEmpty;
-      attempt++
-    ) {
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
-      await tester.pumpAndSettle();
-    }
-    expect(entry.hitTestable(), findsOneWidget);
-    expect(find.text('Tu menú,\ncon tu sello.'), findsOneWidget);
-    await tester.tap(entry);
-    await tester.pumpAndSettle();
-    expect(opened, 1);
-    expect(tester.takeException(), isNull);
-    await showLocal(true);
-    await tester.pump();
-    expect(tester.widget<FilledButton>(entry).onPressed, isNull);
-    expect(opened, 1);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
   testWidgets(
     'Mi local conserva estados, tiempo real del servidor y errores al guardar',
     (tester) async {
@@ -131,7 +64,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Listos para el próximo antojo.'), findsOneWidget);
+        expect(find.text('Abierto'), findsOneWidget);
         final cover = tester.getRect(
           find.byKey(const ValueKey('local-cover-frame')),
         );
@@ -140,23 +73,9 @@ void main() {
         );
         expect(cover.left, 0);
         expect(cover.width, 320);
-        expect(logo.left, 24);
-        expect(logo.top, closeTo(cover.bottom - 24, 0.1));
-        expect(find.text('MI NEGOCIO'), findsOneWidget);
-
-        expect(find.text('TU NEGOCIO, A TU MANERA.'), findsOneWidget);
-        expect(
-          find.byWidgetPredicate(
-            (widget) =>
-                widget is Text &&
-                widget.semanticsLabel == 'Los Tres Cerditos con nombre largo',
-          ),
-          findsOneWidget,
-        );
-        expect(
-          tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-          AppTheme.discoveryBackground,
-        );
+        expect(logo.left, 16);
+        expect(logo.top, closeTo(cover.bottom - 34, 0.1));
+        expect(find.text('Los Tres Cerditos con nombre largo'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         Future<void> reveal(Finder target) async {
@@ -175,12 +94,7 @@ void main() {
         }
 
         await reveal(find.byKey(const ValueKey('local-delivery-time')));
-        expect(
-          find.byWidgetPredicate(
-            (widget) => widget is Text && widget.semanticsLabel == '31 min',
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('31 min'), findsOneWidget);
         Future<void> toggle(String key) async {
           final tile = find.byKey(ValueKey(key));
           await reveal(tile);
@@ -190,15 +104,8 @@ void main() {
 
         await toggle('local-busy');
         expect(busy, isTrue);
-        await reveal(find.text('A todo fuego, con más tiempo.'));
-        expect(find.text('A todo fuego, con más tiempo.'), findsOneWidget);
         await reveal(find.byKey(const ValueKey('local-delivery-time')));
-        expect(
-          find.byWidgetPredicate(
-            (widget) => widget is Text && widget.semanticsLabel == '45 min',
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('45 min'), findsOneWidget);
         await toggle('local-open');
         expect(open, isFalse);
         await reveal(find.byKey(const ValueKey('local-busy')));
@@ -213,9 +120,11 @@ void main() {
               .onChanged,
           isNull,
         );
-        expect(find.byKey(const ValueKey('local-delivery-time')), findsNothing);
-        await reveal(find.text('Pedidos nuevos pausados'));
-        expect(find.text('Pedidos nuevos pausados'), findsOneWidget);
+        expect(find.text('Cerrado'), findsOneWidget);
+        expect(
+          find.text('No aparecés en la app ni te llegan pedidos'),
+          findsOneWidget,
+        );
         tester
             .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
             .clearSnackBars();
@@ -323,13 +232,138 @@ void main() {
       await tester.tap(find.text('Guardar tiempo'));
       await tester.pumpAndSettle();
       expect(saves, 1);
-      expect(
-        find.byWidgetPredicate(
-          (widget) => widget is Text && widget.semanticsLabel == '15–25 min',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('15–25 min'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    }, () => client);
+  });
+
+  testWidgets('Sin conexión en Mi local se puede cerrar sesión', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+    var logouts = 0;
+    final client = MockClient(
+      (_) async => http.Response('{"message":"Sin conexión"}', 503),
+    );
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: DashboardScreen(onLogout: () => logouts++),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No pudimos cargar tu local'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('restaurant-local-logout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sí, cerrar sesión'));
+      await tester.pumpAndSettle();
+      expect(logouts, 1);
+    }, () => client);
+  });
+
+  testWidgets('El estado del local se pone al día solo y sin perder nada', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    var open = true;
+    var down = true;
+    Completer<void>? slow;
+    final seen = <bool>[];
+    http.Response status(bool isOpen) => http.Response(
+      jsonEncode({
+        'restaurant': {
+          'id': 1,
+          'name': 'Local',
+          'address': 'Centro',
+          'latitude': 14.1,
+          'longitude': -89.1,
+          'is_open': isOpen,
+          'is_busy': false,
+          'estimated_delivery_minutes': 30,
+        },
+      }),
+      200,
+    );
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/categories')) {
+        return http.Response('{"categories":[],"selected_ids":[]}', 200);
+      }
+      if (down) return http.Response('{"message":"Sin conexión"}', 503);
+      if (request.method == 'PATCH') {
+        open = (jsonDecode(request.body) as Map)['is_open'] as bool;
+        return status(open);
+      }
+      final answer = status(open);
+      await slow?.future;
+      return answer;
+    });
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: DashboardScreen(onRestaurant: (r) => seen.add(r.isOpen)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No pudimos cargar tu local'), findsOneWidget);
+
+      // Volvió la señal: carga sola.
+      down = false;
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(seen, [true]);
+
+      // Lo cerraron desde otro teléfono.
+      open = false;
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Cerrado'), findsOneWidget);
+      expect(seen.last, isFalse);
+
+      // Una consulta lenta que salió antes no deshace lo que se guardó.
+      slow = Completer<void>();
+      await tester.pump(const Duration(minutes: 1));
+      await tester.tap(find.byKey(const ValueKey('local-open')));
+      await tester.pumpAndSettle();
+      expect(open, isTrue);
+      slow!.complete();
+      slow = null;
+      await tester.pumpAndSettle();
+      expect(find.text('Abierto'), findsOneWidget);
+      expect(seen.last, isTrue);
+
+      // Volver sin guardar conserva el editor, y con él la foto elegida.
+      final editor = tester.state(find.byType(RestaurantImagesEditor));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('local-categories')),
+      );
+      await tester.tap(find.byKey(const ValueKey('local-categories')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Volver'));
+      await tester.pumpAndSettle();
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+
+      // Si falla el reloj no molesta; si lo pidió la persona, se avisa.
+      down = true;
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Sin conexión'), findsNothing);
+      unawaited(
+        tester
+            .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
+            .show(),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sin conexión'), findsOneWidget);
+      expect(tester.state(find.byType(RestaurantImagesEditor)), same(editor));
+      await tester.pumpWidget(const SizedBox.shrink());
     }, () => client);
   });
 }

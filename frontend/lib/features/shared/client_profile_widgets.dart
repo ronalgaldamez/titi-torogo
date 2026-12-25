@@ -328,19 +328,16 @@ class _ProfileRow extends StatelessWidget {
   );
 }
 
-/// Hoja compartida. Con el tema claro (cliente) va sin adornos; con el oscuro
-/// (restaurante) conserva su estilo hasta que se rediseñe.
+/// Hoja compartida.
 class ProfileSheet extends StatelessWidget {
   const ProfileSheet({
     required this.title,
     required this.onClose,
     required this.children,
     this.punctuation = '.',
-    this.eyebrow = 'TU PERFIL TOROGO',
     super.key,
   });
   final String title;
-  final String eyebrow;
   final String punctuation;
   final VoidCallback? onClose;
   final List<Widget> children;
@@ -348,7 +345,6 @@ class ProfileSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final light = colors.brightness == Brightness.light;
     return DefaultTextStyle.merge(
       style: TextStyle(color: colors.onSurface),
       child: SafeArea(
@@ -379,34 +375,14 @@ class ProfileSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (!light) ...[
-                          _Eyebrow(eyebrow),
-                          const SizedBox(height: 8),
-                        ],
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(text: title),
-                              if (!light || punctuation != '.')
-                                TextSpan(
-                                  text: punctuation,
-                                  style: TextStyle(
-                                    color: light ? null : colors.primary,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          style: const TextStyle(
-                            fontSize: 27,
-                            height: 1.15,
-                            letterSpacing: -.9,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      punctuation == '.' ? title : '$title$punctuation',
+                      style: const TextStyle(
+                        fontSize: 27,
+                        height: 1.15,
+                        letterSpacing: -.9,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -415,7 +391,7 @@ class ProfileSheet extends StatelessWidget {
                     tooltip: 'Cerrar',
                     icon: Icon(
                       Icons.close_rounded,
-                      size: light ? 22 : 18,
+                      size: 22,
                       color: colors.onSurfaceVariant,
                     ),
                   ),
@@ -435,52 +411,16 @@ class ProfilePrimaryButton extends StatelessWidget {
   const ProfilePrimaryButton({
     required this.label,
     required this.onPressed,
-    this.icon = Icons.check_rounded,
     super.key,
   });
   final String label;
   final VoidCallback? onPressed;
-  final IconData icon;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    if (colors.brightness == Brightness.light) {
-      return FilledButton(
-        onPressed: onPressed,
-        child: Text(label, textAlign: TextAlign.center),
-      );
-    }
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
-        minimumSize: const Size.fromHeight(52),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, size: 16, color: colors.onSurface),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: onPressed,
+    child: Text(label, textAlign: TextAlign.center),
+  );
 }
 
 class ClientAvatarSheet extends StatefulWidget {
@@ -593,7 +533,6 @@ class _ClientAvatarSheetState extends State<ClientAvatarSheet> {
         const SizedBox(height: 29),
         ProfilePrimaryButton(
           label: 'Usar este avatar',
-          icon: Icons.north_east_rounded,
           onPressed: () => Navigator.pop(context, _selected),
         ),
         const SizedBox(height: 12),
@@ -631,7 +570,6 @@ class ClientLogoutSheet extends StatelessWidget {
         const SizedBox(height: 29),
         ProfilePrimaryButton(
           label: 'Sí, cerrar sesión',
-          icon: Icons.logout_rounded,
           onPressed: () => Navigator.pop(context, true),
         ),
         const SizedBox(height: 12),
@@ -645,21 +583,4 @@ class ClientLogoutSheet extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Eyebrow extends StatelessWidget {
-  const _Eyebrow(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: TextStyle(
-      fontSize: 9,
-      letterSpacing: 1.6,
-      height: 1.7,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      fontWeight: FontWeight.w700,
-    ),
-  );
 }

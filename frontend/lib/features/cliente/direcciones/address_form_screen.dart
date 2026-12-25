@@ -391,109 +391,104 @@ class _AddressFormScreenState extends State<AddressFormScreen>
 
   @override
   Widget build(BuildContext context) {
-    final theme = AppTheme.client(Theme.of(context));
+    final theme = Theme.of(context);
     final text = theme.textTheme;
 
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: checkoutAppBar(
-          actions: <Widget>[
-            if (_isEditing)
-              IconButton(
-                onPressed: _saving ? null : _delete,
-                icon: const Icon(Icons.delete_outline_rounded),
-                color: AppTheme.coralDeep,
-                tooltip: 'Borrar dirección',
-              ),
-          ],
-        ),
-        body: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 6, 22, AppSpacing.lg),
-            children: <Widget>[
-              CheckoutHeading(
-                _isEditing ? 'Editar dirección' : 'Nueva dirección',
-                caption: 'Entrega',
-              ),
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: checkoutAppBar(
+        actions: <Widget>[
+          if (_isEditing)
+            IconButton(
+              onPressed: _saving ? null : _delete,
+              icon: const Icon(Icons.delete_outline_rounded),
+              color: AppTheme.coralDeep,
+              tooltip: 'Borrar dirección',
+            ),
+        ],
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(22, 6, 22, AppSpacing.lg),
+          children: <Widget>[
+            CheckoutHeading(
+              _isEditing ? 'Editar dirección' : 'Nueva dirección',
+              caption: 'Entrega',
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _Field(
+              controller: _label,
+              label: 'Nombre de la dirección',
+              hint: 'Ej. Casa o trabajo',
+              validator: _validateLabel,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _Field(
+              controller: _address,
+              label: 'Dirección',
+              hint: 'Colonia, calle y número de casa',
+              validator: _validateAddress,
+              maxLines: 2,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _Field(
+              controller: _reference,
+              label: 'Referencia (opcional)',
+              hint: 'Ej. Portón azul, frente a la tienda',
+              validator: _validateReference,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _LocationCard(
+              place: _place,
+              inZone: _inZone,
+              locating: _locating,
+              onRefresh: _locate,
+              onOpenSettings: () => LocationService().openSettings(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const Divider(height: 1),
+            CheckboxListTile(
+              value: _isDefault,
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _isDefault = value ?? false),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.trailing,
+              activeColor: AppTheme.success,
+              checkColor: Colors.white,
+              title: const Text('Usar como predeterminada'),
+              subtitle: const Text('Se seleccionará al confirmar tus pedidos.'),
+            ),
+            if (_error != null) ...<Widget>[
               const SizedBox(height: AppSpacing.md),
-              _Field(
-                controller: _label,
-                label: 'Nombre de la dirección',
-                hint: 'Ej. Casa o trabajo',
-                validator: _validateLabel,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _Field(
-                controller: _address,
-                label: 'Dirección',
-                hint: 'Colonia, calle y número de casa',
-                validator: _validateAddress,
-                maxLines: 2,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _Field(
-                controller: _reference,
-                label: 'Referencia (opcional)',
-                hint: 'Ej. Portón azul, frente a la tienda',
-                validator: _validateReference,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _LocationCard(
-                place: _place,
-                inZone: _inZone,
-                locating: _locating,
-                onRefresh: _locate,
-                onOpenSettings: () => LocationService().openSettings(),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              const Divider(height: 1),
-              CheckboxListTile(
-                value: _isDefault,
-                onChanged: _saving
-                    ? null
-                    : (value) => setState(() => _isDefault = value ?? false),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.trailing,
-                activeColor: AppTheme.success,
-                checkColor: Colors.white,
-                title: const Text('Usar como predeterminada'),
-                subtitle: const Text(
-                  'Se seleccionará al confirmar tus pedidos.',
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppTheme.fill,
+                  borderRadius: BorderRadius.circular(AppRadius.image),
                 ),
-              ),
-              if (_error != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppTheme.fill,
-                    borderRadius: BorderRadius.circular(AppRadius.image),
-                  ),
-                  child: Text(
-                    _error!,
-                    style: text.bodyMedium?.copyWith(color: AppTheme.ink),
-                  ),
+                child: Text(
+                  _error!,
+                  style: text.bodyMedium?.copyWith(color: AppTheme.ink),
                 ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              CheckoutAction(
-                _isEditing ? 'Guardar cambios' : 'Guardar dirección',
-                loading: _saving,
-                // Sin ubicacion real O con una aproximada, el boton queda
-                // apagado: el cliente ya ve en la tarjeta de arriba por que.
-                onPressed:
-                    (_saving ||
-                        !_place.isReal ||
-                        _place.isApproximate ||
-                        _inZone == false)
-                    ? null
-                    : _save,
               ),
             ],
-          ),
+            const SizedBox(height: AppSpacing.lg),
+            CheckoutAction(
+              _isEditing ? 'Guardar cambios' : 'Guardar dirección',
+              loading: _saving,
+              // Sin ubicacion real O con una aproximada, el boton queda
+              // apagado: el cliente ya ve en la tarjeta de arriba por que.
+              onPressed:
+                  (_saving ||
+                      !_place.isReal ||
+                      _place.isApproximate ||
+                      _inZone == false)
+                  ? null
+                  : _save,
+            ),
+          ],
         ),
       ),
     );

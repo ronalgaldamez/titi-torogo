@@ -10,6 +10,7 @@ import '../../../core/theme.dart';
 import '../../../core/money.dart';
 import '../../../models/menu_category.dart';
 import '../../../models/product.dart';
+import '../../shared/brand_widgets.dart';
 import 'menu_repository.dart';
 
 /// El formulario de un plato: sirve para AGREGAR y para EDITAR.
@@ -392,112 +393,39 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final discount = normal > 0 && sale < normal
         ? ((normal - sale) * 100 + normal ~/ 2) ~/ normal
         : 0;
-    const muted = TextStyle(fontSize: 10, color: AppTheme.discoveryMuted);
+    const muted = TextStyle(
+      fontSize: 14,
+      height: 1.4,
+      color: AppTheme.inkMuted,
+    );
+    void toggleOffer(bool value) => setState(() {
+      _offerEnabled = value;
+      _error = null;
+    });
     return PopScope(
       canPop: !disabled,
       child: Scaffold(
-        backgroundColor: AppTheme.discoveryBackground,
+        appBar: AppBar(),
         body: SafeArea(
+          top: false,
           child: Form(
             key: _formKey,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Row(
-                    children: [
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(text: 'toro'),
-                                TextSpan(
-                                  text: 'go',
-                                  style: TextStyle(color: AppTheme.yellow),
-                                ),
-                                TextSpan(
-                                  text: '.',
-                                  style: TextStyle(
-                                    color: AppTheme.discoveryAccent,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -1.8,
-                              color: AppTheme.discoveryPaper,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 16),
-                      Text(
-                        'MI NEGOCIO',
-                        style: TextStyle(
-                          fontSize: 9,
-                          letterSpacing: 1.7,
-                          color: AppTheme.discoveryMuted,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    _isEditing ? 'Editar plato' : 'Agregar plato',
+                    style: const TextStyle(
+                      fontSize: 28,
+                      letterSpacing: -.7,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                  const SizedBox(height: 20),
-                  const Divider(color: Colors.white24, height: 1),
-                  const SizedBox(height: 22),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'TU CARTA, A TU MANERA.',
-                              style: TextStyle(
-                                fontSize: 9,
-                                letterSpacing: 1.7,
-                                color: AppTheme.discoveryMuted,
-                              ),
-                            ),
-                            SizedBox(height: 9),
-                            Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(text: 'El próximo\nantojo'),
-                                  TextSpan(
-                                    text: '.',
-                                    style: TextStyle(
-                                      color: AppTheme.discoveryAccent,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              style: TextStyle(
-                                fontSize: 34,
-                                height: 1.08,
-                                letterSpacing: -1.3,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.discoveryPaper,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        _isEditing ? 'Editar plato' : 'Agregar plato',
-                        style: muted,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 23),
+                  const SizedBox(height: 14),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(20),
                     child: SizedBox(
                       height: 208,
                       child: Stack(
@@ -505,57 +433,23 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         children: [
                           _photoPreview(),
                           Positioned(
-                            top: 12,
-                            left: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.discoveryBackground.withValues(
-                                  alpha: .92,
-                                ),
-                                borderRadius: BorderRadius.circular(7),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.image_outlined,
-                                    size: 13,
-                                    color: AppTheme.discoveryPaper,
-                                  ),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Foto principal',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: AppTheme.discoveryPaper,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Positioned(
                             right: 12,
                             bottom: 12,
                             child: FilledButton.icon(
                               key: const ValueKey('product-pick-photo'),
                               onPressed: disabled ? null : _pickPhoto,
                               style: FilledButton.styleFrom(
-                                backgroundColor: AppTheme.discoveryPaper,
-                                foregroundColor: AppTheme.discoveryBackground,
+                                backgroundColor: Colors.white,
+                                foregroundColor: AppTheme.ink,
+                                minimumSize: const Size(0, 48),
                                 textStyle: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
                                 ),
-                                minimumSize: const Size(0, 44),
                               ),
                               icon: const Icon(
                                 Icons.camera_alt_outlined,
-                                size: 18,
+                                size: 20,
                               ),
                               label: Text(
                                 _photo == null &&
@@ -569,47 +463,22 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  const Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: 10,
-                    runSpacing: 5,
-                    children: [
-                      Text('Una buena foto abre el apetito.', style: muted),
-                      Text(
-                        '1 foto por plato',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: AppTheme.discoveryPaper,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'JPG, PNG o WebP · hasta 5 MB',
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: AppTheme.discoveryMuted,
-                    ),
-                  ),
+                  const SizedBox(height: 8),
+                  const Text('JPG, PNG o WebP, hasta 5 MB.', style: muted),
                   if (_picking || (_saving && _photo != null)) ...[
                     const SizedBox(height: 10),
                     const LinearProgressIndicator(
-                      color: AppTheme.discoveryAccent,
-                      backgroundColor: Color(0xFF204653),
-                      minHeight: 4,
                       semanticsLabel: 'Procesando foto',
                     ),
                   ],
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   _field(
                     _name,
                     'Nombre del plato',
                     _validateName,
                     disabled: disabled,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   _field(
                     _description,
                     'Descripción (opcional)',
@@ -617,23 +486,17 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     maxLines: 2,
                     disabled: disabled,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   _field(
                     _price,
-                    'Precio normal · USD',
+                    'Precio',
                     _validatePrice,
                     money: true,
                     disabled: disabled,
                   ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    '¿Dónde va este antojo?',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppTheme.discoveryPaper,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 20),
+                  const Text('Categoría', style: _label),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -643,122 +506,60 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                           (id: category.id, name: category.name),
                         (id: null, name: 'Sin categoría'),
                       ])
-                        ChoiceChip(
-                          label: Text(entry.name),
+                        FilterPill(
+                          label: entry.name,
                           selected: _categoryId == entry.id,
-                          onSelected: disabled
+                          onTap: disabled
                               ? null
-                              : (_) => setState(() => _categoryId = entry.id),
-                          backgroundColor: AppTheme.discoveryBackground,
-                          selectedColor: AppTheme.discoveryAccent,
-                          checkmarkColor: AppTheme.discoveryBackground,
-                          showCheckmark: false,
-                          side: BorderSide(
-                            color: _categoryId == entry.id
-                                ? AppTheme.discoveryAccent
-                                : Colors.white30,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          labelStyle: TextStyle(
-                            fontSize: 11,
-                            color: _categoryId == entry.id
-                                ? AppTheme.discoveryBackground
-                                : AppTheme.discoveryMuted,
-                          ),
+                              : () => setState(() => _categoryId = entry.id),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 28),
-                  const Divider(color: Colors.white24, height: 1),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.discount_outlined,
-                          size: 23,
-                          color: AppTheme.yellow,
-                        ),
-                        const SizedBox(width: 11),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 12),
+                  const Divider(),
+                  Semantics(
+                    key: const ValueKey('product-offer-toggle'),
+                    container: true,
+                    child: MergeSemantics(
+                      child: InkWell(
+                        onTap: disabled
+                            ? null
+                            : () => toggleOffer(!_offerEnabled),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Row(
                             children: [
-                              Text(
-                                'Dale un empujoncito.',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.discoveryPaper,
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Poner en oferta',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text('Por tiempo limitado', style: muted),
+                                  ],
                                 ),
                               ),
-                              SizedBox(height: 3),
-                              Text('Oferta por tiempo limitado', style: muted),
+                              const SizedBox(width: 12),
+                              BrandSwitch(
+                                value: _offerEnabled,
+                                onChanged: disabled ? null : toggleOffer,
+                              ),
                             ],
                           ),
                         ),
-                        Semantics(
-                          key: const ValueKey('product-offer-toggle'),
-                          label: 'Oferta por tiempo limitado',
-                          toggled: _offerEnabled,
-                          onTap: disabled
-                              ? null
-                              : () => setState(() {
-                                  _offerEnabled = !_offerEnabled;
-                                  _error = null;
-                                }),
-                          child: GestureDetector(
-                            excludeFromSemantics: true,
-                            behavior: HitTestBehavior.opaque,
-                            onTap: disabled
-                                ? null
-                                : () => setState(() {
-                                    _offerEnabled = !_offerEnabled;
-                                    _error = null;
-                                  }),
-                            child: SizedBox(
-                              width: 48,
-                              height: 48,
-                              child: ExcludeSemantics(
-                                child: IgnorePointer(
-                                  child: Transform.scale(
-                                    scale: .82,
-                                    child: Switch(
-                                      value: _offerEnabled,
-                                      onChanged: disabled
-                                          ? null
-                                          : (value) => setState(
-                                              () => _offerEnabled = value,
-                                            ),
-                                      activeTrackColor:
-                                          AppTheme.discoveryAccent,
-                                      activeThumbColor:
-                                          AppTheme.discoveryBackground,
-                                      inactiveTrackColor: const Color(
-                                        0xFF47616C,
-                                      ),
-                                      inactiveThumbColor:
-                                          AppTheme.discoveryPaper,
-                                      trackOutlineColor:
-                                          const WidgetStatePropertyAll(
-                                            Colors.transparent,
-                                          ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                   if (_offerEnabled) ...[
+                    const SizedBox(height: 4),
                     _field(
                       _salePrice,
-                      'Precio de oferta · USD',
+                      'Precio de oferta',
                       (value) {
                         final error = _validatePrice(value);
                         if (error != null) {
@@ -772,215 +573,113 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       money: true,
                       disabled: disabled,
                     ),
-                    const SizedBox(height: 20),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final dates = [
-                          _dateButton(
-                            'Empieza',
-                            _offerStart,
-                            () => _pickDate(true),
-                            disabled,
-                          ),
-                          _dateButton(
-                            'Termina',
-                            _offerEnd,
-                            () => _pickDate(false),
-                            disabled,
-                          ),
-                        ];
-                        return constraints.maxWidth < 320 ||
-                                MediaQuery.textScalerOf(context).scale(1) > 1.2
-                            ? Column(
-                                children: [
-                                  dates[0],
-                                  const SizedBox(height: 14),
-                                  dates[1],
-                                ],
-                              )
-                            : Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: dates[0]),
-                                  const SizedBox(width: 14),
-                                  Expanded(child: dates[1]),
-                                ],
-                              );
-                      },
+                    const SizedBox(height: 16),
+                    _dateButton(
+                      'Empieza',
+                      _offerStart,
+                      () => _pickDate(true),
+                      disabled,
                     ),
-                    const SizedBox(height: 8),
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.schedule,
-                          size: 12,
-                          color: AppTheme.discoveryMuted,
-                        ),
-                        SizedBox(width: 5),
-                        Text(
-                          'Hora de El Salvador',
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: AppTheme.discoveryMuted,
-                          ),
-                        ),
-                      ],
+                    const SizedBox(height: 10),
+                    _dateButton(
+                      'Termina',
+                      _offerEnd,
+                      () => _pickDate(false),
+                      disabled,
                     ),
-                    const SizedBox(height: 19),
+                    const SizedBox(height: 16),
                     Container(
-                      padding: const EdgeInsets.all(15),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF183B49),
-                        borderRadius: BorderRadius.circular(11),
+                        color: AppTheme.categoryTints[1],
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Así se verá el precio',
-                                  style: muted,
+                          const Text('Así se verá el precio'),
+                          Wrap(
+                            spacing: 10,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                '\$${Money.fromCents(sale)}',
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
                                 ),
-                                const SizedBox(height: 4),
-                                Wrap(
-                                  spacing: 10,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text(
-                                      '\$${Money.fromCents(normal)}',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        decoration: TextDecoration.lineThrough,
-                                        color: AppTheme.discoveryMuted,
-                                      ),
-                                    ),
-                                    Text(
-                                      '\$${Money.fromCents(sale)}',
-                                      style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.discoveryAccent,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.yellow,
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                            child: Text(
-                              discount > 0 ? '−$discount%' : '—',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.discoveryBackground,
                               ),
-                            ),
+                              Text(
+                                '\$${Money.fromCents(normal)}',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  decoration: TextDecoration.lineThrough,
+                                  color: AppTheme.inkMuted,
+                                ),
+                              ),
+                              if (discount > 0)
+                                Text(
+                                  '−$discount%',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.coralDeep,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Al terminar vuelve solo al precio normal. Las horas son de El Salvador.',
+                            style: muted,
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Al terminar, vuelve automáticamente al precio normal.',
-                      style: muted,
-                    ),
-                    const SizedBox(height: 19),
                   ],
-                  const Divider(color: Colors.white24, height: 1),
+                  const Divider(),
                   if (_error != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 15),
+                      padding: const EdgeInsets.only(top: 16),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
                           _error!,
                           style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.discoveryAccent,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.coralDeep,
                           ),
                         ),
                       ),
                     ),
-                  const SizedBox(height: 25),
+                  const SizedBox(height: 20),
                   FilledButton(
                     onPressed: disabled ? null : _save,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.discoveryAccent,
-                      foregroundColor: AppTheme.discoveryBackground,
-                      minimumSize: const Size.fromHeight(56),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 17,
-                        vertical: 13,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      minimumSize: const Size.fromHeight(58),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _saving ? 'Guardando…' : 'Guardar cambios',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        if (_saving)
-                          const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppTheme.discoveryBackground,
-                            ),
-                          )
-                        else
-                          const Icon(Icons.check_rounded, size: 18),
-                      ],
+                    child: Text(
+                      _saving
+                          ? 'Guardando…'
+                          : _isEditing
+                          ? 'Guardar cambios'
+                          : 'Agregar al menú',
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    children: [
-                      TextButton(
-                        onPressed: disabled
-                            ? null
-                            : () => Navigator.of(context).pop(),
-                        child: const Text(
-                          'Volver sin guardar',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.discoveryMuted,
-                          ),
-                        ),
+                  if (_isEditing) ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: disabled ? null : _delete,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppTheme.coralDeep,
+                        minimumSize: const Size(48, 48),
                       ),
-                      if (_isEditing)
-                        TextButton(
-                          onPressed: disabled ? null : _delete,
-                          child: const Text(
-                            'Borrar plato',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.discoveryAccent,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                      label: const Text('Borrar plato'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -991,14 +690,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   }
 
   Widget _photoPreview() {
-    const fallback = ColoredBox(
-      color: Color(0xFF183B49),
-      child: Center(
-        child: Icon(
-          Icons.add_photo_alternate_outlined,
-          color: AppTheme.discoveryMuted,
-          size: 40,
-        ),
+    final fallback = ColoredBox(
+      color: AppTheme.categoryTints[0],
+      child: const Icon(
+        Icons.add_photo_alternate_outlined,
+        color: AppTheme.inkMuted,
+        size: 40,
       ),
     );
     if (_photo != null) {
@@ -1020,33 +717,34 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           );
   }
 
+  static const _label = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+
   Widget _dateButton(
     String label,
     DateTime? date,
     VoidCallback onTap,
     bool disabled,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(fontSize: 11, color: AppTheme.discoveryPaper),
-      ),
-      TextButton(
-        onPressed: disabled ? null : onTap,
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          minimumSize: const Size.fromHeight(44),
-          alignment: Alignment.centerLeft,
-          shape: const RoundedRectangleBorder(),
+  ) => TextButton(
+    onPressed: disabled ? null : onTap,
+    style: TextButton.styleFrom(
+      backgroundColor: AppTheme.fill,
+      minimumSize: const Size.fromHeight(54),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    child: Row(
+      children: [
+        Text(label, style: _label),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            _dateLabel(date),
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          ),
         ),
-        child: Text(
-          _dateLabel(date),
-          style: const TextStyle(fontSize: 12, color: AppTheme.discoveryPaper),
-        ),
-      ),
-      const Divider(height: 1, color: Colors.white30),
-    ],
+      ],
+    ),
   );
 
   Widget _field(
@@ -1059,10 +757,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        label,
-        style: const TextStyle(fontSize: 11, color: AppTheme.discoveryPaper),
-      ),
+      ExcludeSemantics(child: Text(label, style: _label)),
+      const SizedBox(height: 8),
       Semantics(
         label: label,
         child: TextFormField(
@@ -1070,11 +766,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           enabled: !disabled,
           validator: validator,
           maxLines: maxLines,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: money ? FontWeight.w600 : FontWeight.w400,
-            color: AppTheme.discoveryPaper,
-          ),
+          textCapitalization: money
+              ? TextCapitalization.none
+              : TextCapitalization.sentences,
           keyboardType: money
               ? const TextInputType.numberWithOptions(decimal: true)
               : maxLines > 1
@@ -1085,24 +779,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               : null,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           decoration: InputDecoration(
-            filled: false,
-            isDense: true,
-            contentPadding: const EdgeInsets.fromLTRB(0, 10, 0, 12),
-            prefixText: money ? '\$  ' : null,
-            prefixStyle: const TextStyle(
-              color: AppTheme.discoveryAccent,
-              fontSize: 18,
-            ),
-            border: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Colors.white30),
-            ),
-            enabledBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Colors.white30),
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: AppTheme.discoveryAccent),
-            ),
-            errorStyle: const TextStyle(color: AppTheme.discoveryAccent),
+            prefixText: money ? '\$ ' : null,
             errorMaxLines: 3,
           ),
         ),

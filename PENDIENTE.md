@@ -33,7 +33,7 @@ Implementado en `codex/auditoria-etapa-4-sesiones-seguras`, pendiente de la prue
 
 - [ ] Prueba manual: desactivar un motorista con la app abierta → vuelve al login; no puede volver a entrar; reactivarlo → entra.
 - [ ] Prueba manual: actualizar la app con una sesión ya iniciada → sigue dentro sin pedir la contraseña.
-- [ ] Producción: `SESSION_SECURE_COOKIE=true` en el `.env` del VPS para el panel.
+- [x] Producción: `SESSION_SECURE_COOKIE=true` en el `.env` del VPS para el panel.
 
 ## Orden de trabajo acordado — 13/11/2026
 

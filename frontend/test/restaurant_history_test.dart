@@ -132,7 +132,6 @@ void main() {
           150,
           scrollable: scrollable,
         );
-        expect(find.text('Productos'), findsNWidgets(2));
         expect(find.text('Pupusa de queso con nombre largo'), findsOneWidget);
         expect(find.text('Casa'), findsOneWidget);
         expect(find.text('Referencia: Portón azul'), findsOneWidget);
@@ -142,23 +141,28 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Propina al motorista'), findsOneWidget);
-        expect(find.text(r'$1.00'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byTooltip('Página siguiente'),
+          150,
+          scrollable: scrollable,
+        );
         await tester.tap(find.byTooltip('Página siguiente'));
         await tester.pumpAndSettle();
         expect(queries.last['page'], '2');
-        expect(find.text('Pedido #4'), findsOneWidget);
-        await tester.tap(
-          find.byKey(const ValueKey('restaurant-history-filter-3')),
+        expect(find.text('#4'), findsOneWidget);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('restaurant-history-status')),
         );
+        await tester.tap(
+          find.byKey(const ValueKey('restaurant-history-status')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancelados').last);
         await tester.pumpAndSettle();
         expect(queries.last['status'], 'cancelled');
         expect(queries.last['page'], '1');
         expect(find.text('Cancelado'), findsOneWidget);
         expect(find.text('Entregado'), findsNothing);
-        await tester.tap(
-          find.byKey(const ValueKey('restaurant-history-period')),
-        );
-        await tester.pumpAndSettle();
         await tester.tap(find.text('Hoy').last);
         await tester.pumpAndSettle();
         expect(queries.last['period'], 'today');

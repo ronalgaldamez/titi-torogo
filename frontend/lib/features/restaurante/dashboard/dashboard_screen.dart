@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
-import '../restaurant_sheets.dart';
 import '../../../models/restaurant.dart';
+import '../../shared/brand_widgets.dart';
+import '../../shared/client_profile_widgets.dart';
+import '../pedidos/restaurant_history_screen.dart';
 import 'restaurant_status_repository.dart';
 import 'restaurant_local_content.dart';
-import 'restaurant_categories_screen.dart';
+import 'restaurant_categories_dialog.dart';
 
 /// El dashboard del restaurante: el estado de su local.
 ///
@@ -29,16 +33,18 @@ import 'restaurant_categories_screen.dart';
 ///   No cierra nada. Alarga el tiempo de entrega un 50% (15 minutos pasan a 23)
 ///   para no prometer lo que la cocina no puede cumplir.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({this.onMenu, this.onLogout, super.key});
+  const DashboardScreen({this.onRestaurant, this.onLogout, super.key});
 
-  final VoidCallback? onMenu;
+  /// Cada vez que llega un estado del servidor.
+  final ValueChanged<Restaurant>? onRestaurant;
   final VoidCallback? onLogout;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   final Session _session = Session(AuthStorage());
 
   /// El estado que devolvio el servidor. Null mientras carga.
@@ -48,17 +54,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _loading = true;
   bool _saving = false;
 
+  /// Otro teléfono del local puede abrirlo o cerrarlo, y Pedidos lo muestra.
+  Timer? _refreshTimer;
+
+  /// Sube con cada carga o guardado: una respuesta vieja no pisa a la nueva.
+  int _request = 0;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+    _refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        _load(silent: true);
+      }
+    });
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _load(silent: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  /// [silent] = la pidió el reloj: ni círculo de carga ni mensaje de error.
+  Future<void> _load({bool silent = false}) async {
+    if (silent && (_saving || _loading)) {
+      return;
+    }
+    final request = ++_request;
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
 
     try {
       final ApiClient api = await _session.client();
@@ -66,16 +105,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         api,
       ).load();
 
-      if (!mounted) {
+      if (!mounted || request != _request) {
         return;
       }
 
-      setState(() {
-        _restaurant = restaurant;
-        _loading = false;
-      });
+      _show(restaurant);
+      setState(() => _loading = false);
     } on ApiException catch (error) {
-      if (!mounted) {
+      if (!mounted || request != _request || silent) {
         return;
       }
 
@@ -83,7 +120,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _error = error.message;
         _loading = false;
       });
+      // Se sigue viendo lo que ya había: hay que decir que no se actualizó.
+      if (_restaurant != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
+      }
     }
+  }
+
+  void _show(Restaurant restaurant) {
+    setState(() => _restaurant = restaurant);
+    widget.onRestaurant?.call(restaurant);
   }
 
   /// Manda el estado nuevo, cambiando solo el interruptor que se toco.
@@ -105,7 +153,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return;
     }
 
-    setState(() => _saving = true);
+    _request++;
+    setState(() {
+      _saving = true;
+      _loading = false;
+    });
 
     try {
       final ApiClient api = await _session.client();
@@ -120,7 +172,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return;
       }
 
-      setState(() => _restaurant = saved);
+      _show(saved);
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -149,13 +201,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _editPreparation(BuildContext dialogContext) async {
+  Future<void> _editPreparation() async {
     final restaurant = _restaurant;
     if (restaurant == null || _saving) {
       return;
     }
     final range = await showDialog<(int, int)>(
-      context: dialogContext,
+      context: context,
       builder: (_) => _PreparationDialog(
         minimum: restaurant.preparationMinimum,
         maximum: restaurant.preparationMaximum,
@@ -168,7 +220,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _confirmLogout() async {
-    final confirmed = await showRestaurantLogout(context);
+    final confirmed =
+        await showModalBottomSheet<bool>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.white,
+          builder: (context) => ProfileSheet(
+            title: '¿Cerrar sesión',
+            punctuation: '?',
+            onClose: () => Navigator.pop(context, false),
+            children: [
+              const Text(
+                'Salir de tu cuenta no cierra tu local ni cambia sus pedidos, pero este teléfono deja de avisarte.',
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.5,
+                  color: AppTheme.inkMuted,
+                ),
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Sí, cerrar sesión'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Me quedo aquí'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
     if (confirmed && mounted) {
       widget.onLogout?.call();
     }
@@ -189,105 +272,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: const ColorScheme.dark(
-          primary: AppTheme.discoveryAccent,
-          onPrimary: AppTheme.discoveryBackground,
-          secondary: AppTheme.yellow,
-          surface: AppTheme.discoveryBackground,
-          onSurface: AppTheme.discoveryPaper,
-          onSurfaceVariant: AppTheme.discoveryMuted,
-        ),
-        textTheme: theme.textTheme.apply(
-          bodyColor: AppTheme.discoveryPaper,
-          displayColor: AppTheme.discoveryPaper,
-        ),
-        dividerColor: Colors.white24,
-        switchTheme: SwitchThemeData(
-          trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-          trackColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? AppTheme.discoveryAccent
-                : const Color(0xFF47616C),
-          ),
-          thumbColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? AppTheme.discoveryBackground
-                : AppTheme.discoveryPaper,
-          ),
-        ),
-      ),
-      child: Builder(builder: (context) => _buildLocal(context)),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Scaffold(body: SafeArea(bottom: false, child: _body()));
 
-  Widget _buildLocal(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return Scaffold(
-      backgroundColor: AppTheme.discoveryBackground,
-      appBar: AppBar(
-        backgroundColor: AppTheme.discoveryBackground,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        toolbarHeight: 64,
-        titleSpacing: 24,
-        title: Text.rich(
-          const TextSpan(
-            children: [
-              TextSpan(text: 'toro'),
-              TextSpan(
-                text: 'go',
-                style: TextStyle(color: AppTheme.yellow),
-              ),
-              TextSpan(
-                text: '.',
-                style: TextStyle(color: AppTheme.discoveryAccent),
-              ),
-            ],
-          ),
-          style: text.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w900,
-            color: AppTheme.discoveryPaper,
-            letterSpacing: -1.5,
-          ),
-        ),
-        actions: <Widget>[
-          const Padding(
-            padding: EdgeInsets.only(right: 24),
-            child: Center(
-              child: Text(
-                'MI NEGOCIO',
-                style: TextStyle(
-                  color: AppTheme.discoveryMuted,
-                  fontSize: 10,
-                  letterSpacing: 1.7,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: _body(context),
-    );
-  }
-
-  Widget _body(BuildContext context) {
-    if (_loading) {
+  Widget _body() {
+    // Con el local ya en pantalla no se quita: se perdería la foto sin guardar.
+    if (_loading && _restaurant == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
     final Restaurant? restaurant = _restaurant;
-
-    if (restaurant == null) {
-      return _ErrorBox(
-        message: _error ?? 'No pudimos cargar el estado de tu local.',
-        onRetry: _load,
-      );
-    }
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -295,153 +289,72 @@ class _DashboardScreenState extends State<DashboardScreen> {
           await _load();
         }
       },
-      color: AppTheme.discoveryAccent,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.only(bottom: 24),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 25),
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Colors.white12)),
+          if (restaurant == null)
+            EmptyNotice(
+              icon: Icons.cloud_off_rounded,
+              title: 'No pudimos cargar tu local',
+              message: _error ?? '',
+              action: FilledButton(
+                onPressed: _load,
+                child: const Text('Reintentar'),
               ),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'MI LOCAL',
-                        style: TextStyle(
-                          color: AppTheme.discoveryMuted,
-                          fontSize: 11,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: _saving ? null : _load,
-                      icon: const Icon(Icons.refresh_rounded, size: 20),
-                      color: AppTheme.discoveryPaper,
-                      tooltip: 'Actualizar',
-                    ),
-                  ],
+            )
+          else
+            RestaurantLocalContent(
+              restaurant: restaurant,
+              saving: _saving,
+              onOpen: (value) => _save(isOpen: value),
+              onBusy: (value) => _save(isBusy: value),
+              onPreparation: _editPreparation,
+              onHistory: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const RestaurantHistoryScreen(),
                 ),
               ),
+              onImagesSaving: (value) {
+                if (mounted) {
+                  _request++;
+                  setState(() {
+                    _saving = value;
+                    _loading = false;
+                  });
+                }
+              },
+              onImagesSaved: (value) {
+                if (mounted) {
+                  _show(value);
+                }
+              },
+              onCategories: () async {
+                final saved = await showDialog<bool>(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (_) => const RestaurantCategoriesDialog(),
+                );
+                if (saved == true && mounted) {
+                  await _load();
+                }
+              },
             ),
-          ),
-          RestaurantLocalContent(
-            restaurant: restaurant,
-            saving: _saving,
-            onOpen: (value) => _save(isOpen: value),
-            onBusy: (value) => _save(isBusy: value),
-            onPreparation: () => _editPreparation(context),
-            onMenu: widget.onMenu,
-            onImagesSaving: (value) {
-              if (mounted) {
-                setState(() => _saving = value);
-              }
-            },
-            onImagesSaved: (value) {
-              if (mounted) {
-                setState(() => _restaurant = value);
-              }
-            },
-            onCategories: () async {
-              await showDialog<bool>(
-                context: context,
-                barrierDismissible: false,
-                builder: (_) =>
-                    const RestaurantCategoriesScreen(asDialog: true),
-              );
-              if (mounted) {
-                await _load();
-              }
-            },
-          ),
           if (widget.onLogout != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'TU CUENTA',
-                    style: TextStyle(
-                      fontSize: 9,
-                      letterSpacing: 1.8,
-                      color: AppTheme.discoveryMuted,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  DecoratedBox(
-                    decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: Colors.white12)),
-                    ),
-                    child: TextButton(
-                      key: const ValueKey('restaurant-local-logout'),
-                      onPressed: _saving ? null : _confirmLogout,
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppTheme.discoveryAccent,
-                        padding: const EdgeInsets.symmetric(vertical: 19),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.logout_rounded, size: 18),
-                          SizedBox(width: 13),
-                          Expanded(
-                            child: Text(
-                              'Cerrar sesión',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          Icon(Icons.north_east_rounded, size: 18),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: FilledButton.icon(
+                key: const ValueKey('restaurant-local-logout'),
+                onPressed: _saving ? null : _confirmLogout,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.fill,
+                  foregroundColor: AppTheme.ink,
+                ),
+                icon: const Icon(Icons.logout_rounded, size: 20),
+                label: const Text('Cerrar sesión'),
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// El aviso de error, con boton para reintentar.
-class _ErrorBox extends StatelessWidget {
-  const _ErrorBox({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const Icon(Icons.cloud_off_rounded, size: 48, color: AppTheme.teal),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: text.bodyMedium?.copyWith(color: AppTheme.discoveryPaper),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
-          ],
-        ),
       ),
     );
   }
@@ -480,101 +393,78 @@ class _PreparationDialogState extends State<_PreparationDialog> {
         : null;
   }
 
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: const Color(0xFF183744),
-    insetPadding: const EdgeInsets.all(16),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(24),
-      side: const BorderSide(color: Color(0xFF40606D)),
-    ),
-    titlePadding: const EdgeInsets.fromLTRB(25, 25, 25, 12),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 25),
-    actionsPadding: const EdgeInsets.fromLTRB(25, 20, 25, 12),
-    title: const Column(
+  Widget _field(
+    String key,
+    String label,
+    TextEditingController controller,
+    FormFieldValidator<String> validator,
+  ) => Expanded(
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'EL TIEMPO DE TU COCINA',
-          style: TextStyle(
-            fontSize: 10,
-            color: AppTheme.discoveryMuted,
-            letterSpacing: 1.5,
-            fontWeight: FontWeight.w700,
+        ExcludeSemantics(
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
         ),
-        SizedBox(height: 7),
-        Text(
-          'Sin correr.\nSin hacer esperar de más.',
-          style: TextStyle(
-            fontSize: 23,
-            height: 1.25,
-            letterSpacing: -.7,
-            fontWeight: FontWeight.w800,
+        const SizedBox(height: 8),
+        Semantics(
+          label: label,
+          child: TextFormField(
+            key: ValueKey(key),
+            controller: controller,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              suffixText: 'min',
+              errorMaxLines: 8,
+            ),
+            validator: validator,
           ),
         ),
       ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: Colors.white,
+    insetPadding: const EdgeInsets.all(16),
+    title: const Text(
+      'Tiempo de preparación',
+      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
     ),
     content: SingleChildScrollView(
       child: Form(
         key: _form,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Entre 10 y 45 minutos. Muy ocupado agrega un 50%, sin superar 45 minutos.',
-              style: TextStyle(fontSize: 12, color: AppTheme.discoveryMuted),
+              'Entre 10 y 45 minutos, sin contar el viaje del motorista.',
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.4,
+                color: AppTheme.inkMuted,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const ValueKey('prep-minimum'),
-                    controller: _minimum,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'Mínimo',
-                      errorMaxLines: 8,
-                      filled: true,
-                      fillColor: AppTheme.discoveryBackground,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    validator: _validate,
-                  ),
-                ),
+                _field('prep-minimum', 'Mínimo', _minimum, _validate),
                 const SizedBox(width: 14),
-                Expanded(
-                  child: TextFormField(
-                    key: const ValueKey('prep-maximum'),
-                    controller: _maximum,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'Máximo',
-                      errorMaxLines: 8,
-                      filled: true,
-                      fillColor: AppTheme.discoveryBackground,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    validator: (value) {
-                      final error = _validate(value);
-                      if (error != null) {
-                        return error;
-                      }
-                      final minimum = int.tryParse(_minimum.text.trim());
-                      if (minimum != null &&
-                          int.parse(value!.trim()) < minimum) {
-                        return 'El máximo debe ser igual o mayor al mínimo.';
-                      }
-                      return null;
-                    },
-                  ),
-                ),
+                _field('prep-maximum', 'Máximo', _maximum, (value) {
+                  final error = _validate(value);
+                  if (error != null) {
+                    return error;
+                  }
+                  final minimum = int.tryParse(_minimum.text.trim());
+                  return minimum != null && int.parse(value!.trim()) < minimum
+                      ? 'El máximo debe ser igual o mayor al mínimo.'
+                      : null;
+                }),
               ],
             ),
           ],
@@ -582,43 +472,20 @@ class _PreparationDialogState extends State<_PreparationDialog> {
       ),
     ),
     actions: [
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () {
-                if (_form.currentState!.validate()) {
-                  Navigator.of(context).pop((
-                    int.parse(_minimum.text.trim()),
-                    int.parse(_maximum.text.trim()),
-                  ));
-                }
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.discoveryAccent,
-                foregroundColor: AppTheme.discoveryBackground,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Row(
-                children: [
-                  Expanded(child: Text('Guardar tiempo')),
-                  Icon(Icons.arrow_forward, size: 20),
-                ],
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text(
-              'Volver',
-              style: TextStyle(color: AppTheme.discoveryMuted),
-            ),
-          ),
-        ],
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Volver'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (_form.currentState!.validate()) {
+            Navigator.of(context).pop((
+              int.parse(_minimum.text.trim()),
+              int.parse(_maximum.text.trim()),
+            ));
+          }
+        },
+        child: const Text('Guardar tiempo'),
       ),
     ],
   );

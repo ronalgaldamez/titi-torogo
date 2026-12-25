@@ -68,177 +68,173 @@ class _OrderSentScreenState extends State<OrderSentScreen>
 
   @override
   Widget build(BuildContext context) {
-    final theme = AppTheme.client(Theme.of(context));
+    final theme = Theme.of(context);
     final text = theme.textTheme;
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: checkoutAppBar(back: false),
-        body: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 17, 22, 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FadeTransition(
-                  opacity: _check,
-                  child: ScaleTransition(
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: checkoutAppBar(back: false),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 17, 22, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FadeTransition(
+                opacity: _check,
+                child: ScaleTransition(
+                  alignment: Alignment.centerLeft,
+                  scale: Tween<double>(begin: 0.65, end: 1).animate(_check),
+                  child: Align(
                     alignment: Alignment.centerLeft,
-                    scale: Tween<double>(begin: 0.65, end: 1).animate(_check),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: AppTheme.success.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          Icons.check_rounded,
-                          size: 29,
-                          color: AppTheme.success,
-                        ),
+                    child: Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: AppTheme.success.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        size: 29,
+                        color: AppTheme.success,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 17),
-                FadeTransition(
-                  opacity: _heading,
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Pedido #${widget.orderId}',
-                          style: const TextStyle(
-                            color: AppTheme.success,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.4,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        CheckoutHeading(
-                          widget.alreadySent
-                              ? 'Pedido recuperado'
-                              : '¡Pedido enviado!',
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          widget.alreadySent
-                              ? 'Este pedido ya se había enviado. No se creó otro pedido.'
-                              : 'Estamos esperando la confirmación del restaurante.',
-                          style: text.bodyMedium?.copyWith(
-                            color: AppTheme.inkMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 17),
-                AnimatedBuilder(
-                  animation: _details,
-                  builder: (context, child) => IgnorePointer(
-                    ignoring: _details.value == 0,
-                    child: ExcludeSemantics(
-                      excluding: _details.value == 0,
-                      child: FadeTransition(
-                        opacity: _details,
-                        child: SlideTransition(
-                          position: Tween<Offset>(
-                            begin: const Offset(0, 0.025),
-                            end: Offset.zero,
-                          ).animate(_details),
-                          child: child,
-                        ),
-                      ),
-                    ),
-                  ),
+              ),
+              const SizedBox(height: 17),
+              FadeTransition(
+                opacity: _heading,
+                child: Semantics(
+                  liveRegion: true,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Divider(height: 1),
-                      const SizedBox(height: 12),
                       Text(
-                        widget.restaurantName,
-                        style: text.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                        'Pedido #${widget.orderId}',
+                        style: const TextStyle(
+                          color: AppTheme.success,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.4,
+                          fontSize: 12,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      OverflowBar(
-                        alignment: MainAxisAlignment.spaceBetween,
-                        spacing: AppSpacing.sm,
-                        overflowSpacing: AppSpacing.xs,
-                        children: [
-                          const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Total a pagar al recibir',
-                                style: TextStyle(color: AppTheme.inkMuted),
-                              ),
-                              Text(
-                                'En efectivo',
-                                style: TextStyle(color: AppTheme.inkMuted),
-                              ),
-                            ],
-                          ),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              '\$${widget.total}',
-                              maxLines: 1,
-                              style: const TextStyle(
-                                color: AppTheme.ink,
-                                fontSize: 32,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.2,
-                              ),
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 5),
+                      CheckoutHeading(
+                        widget.alreadySent
+                            ? 'Pedido recuperado'
+                            : '¡Pedido enviado!',
                       ),
-                      if (widget.tipAmount != '0.00')
-                        Text(
-                          'Incluye \$${widget.tipAmount} de propina para el motorista',
-                          style: text.bodySmall?.copyWith(
-                            color: AppTheme.inkMuted,
-                          ),
-                        ),
-                      const SizedBox(height: 17),
-                      CheckoutAction(
-                        'Ver seguimiento',
-                        onPressed: () =>
-                            Navigator.of(context).pushReplacement<void, void>(
-                              MaterialPageRoute<void>(
-                                builder: (_) => OrderTrackingScreen(
-                                  orderId: widget.orderId,
-                                ),
-                              ),
-                            ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: () => Navigator.of(
-                            context,
-                          ).popUntil((route) => route.isFirst),
-                          child: const Text('Volver al inicio'),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        widget.alreadySent
+                            ? 'Este pedido ya se había enviado. No se creó otro pedido.'
+                            : 'Estamos esperando la confirmación del restaurante.',
+                        style: text.bodyMedium?.copyWith(
+                          color: AppTheme.inkMuted,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 17),
+              AnimatedBuilder(
+                animation: _details,
+                builder: (context, child) => IgnorePointer(
+                  ignoring: _details.value == 0,
+                  child: ExcludeSemantics(
+                    excluding: _details.value == 0,
+                    child: FadeTransition(
+                      opacity: _details,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0, 0.025),
+                          end: Offset.zero,
+                        ).animate(_details),
+                        child: child,
+                      ),
+                    ),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Divider(height: 1),
+                    const SizedBox(height: 12),
+                    Text(
+                      widget.restaurantName,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    OverflowBar(
+                      alignment: MainAxisAlignment.spaceBetween,
+                      spacing: AppSpacing.sm,
+                      overflowSpacing: AppSpacing.xs,
+                      children: [
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Total a pagar al recibir',
+                              style: TextStyle(color: AppTheme.inkMuted),
+                            ),
+                            Text(
+                              'En efectivo',
+                              style: TextStyle(color: AppTheme.inkMuted),
+                            ),
+                          ],
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            '\$${widget.total}',
+                            maxLines: 1,
+                            style: const TextStyle(
+                              color: AppTheme.ink,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -1.2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (widget.tipAmount != '0.00')
+                      Text(
+                        'Incluye \$${widget.tipAmount} de propina para el motorista',
+                        style: text.bodySmall?.copyWith(
+                          color: AppTheme.inkMuted,
+                        ),
+                      ),
+                    const SizedBox(height: 17),
+                    CheckoutAction(
+                      'Ver seguimiento',
+                      onPressed: () =>
+                          Navigator.of(context).pushReplacement<void, void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  OrderTrackingScreen(orderId: widget.orderId),
+                            ),
+                          ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => Navigator.of(
+                          context,
+                        ).popUntil((route) => route.isFirst),
+                        child: const Text('Volver al inicio'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

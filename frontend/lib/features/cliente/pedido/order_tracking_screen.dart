@@ -253,25 +253,22 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     try {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => Theme(
-          data: AppTheme.client(Theme.of(context)),
-          child: AlertDialog(
-            title: Text('¿Cancelar el pedido #${widget.orderId}?'),
-            content: const Text(
-              'Podés cancelar mientras el restaurante no lo haya aceptado. '
-              'Si se cancela, no tenés que pagar.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Seguir esperando'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Sí, cancelar'),
-              ),
-            ],
+        builder: (context) => AlertDialog(
+          title: Text('¿Cancelar el pedido #${widget.orderId}?'),
+          content: const Text(
+            'Podés cancelar mientras el restaurante no lo haya aceptado. '
+            'Si se cancela, no tenés que pagar.',
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Seguir esperando'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Sí, cancelar'),
+            ),
+          ],
         ),
       );
       if (confirmed != true || !mounted) {
@@ -308,39 +305,33 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.client(Theme.of(context)),
-    child: AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: FutureBuilder<Order>(
-        future: _future,
-        builder: (context, snapshot) {
-          final order = _liveOrder ?? snapshot.data;
-          if (order != null && order.isActive) {
-            return Scaffold(body: _active(order));
-          }
-          return Scaffold(
-            appBar: AppBar(
-              backgroundColor: Colors.white,
-              foregroundColor: AppTheme.ink,
-              surfaceTintColor: Colors.transparent,
-              actions: [
-                if (order != null)
-                  IconButton(
-                    onPressed: _reload,
-                    tooltip: 'Actualizar',
-                    icon: const Icon(Icons.refresh_rounded),
-                  ),
-              ],
-            ),
-            body: order != null
-                ? _closed(order)
-                : snapshot.connectionState == ConnectionState.waiting
-                ? const Center(child: CircularProgressIndicator())
-                : _failure(snapshot.error),
-          );
-        },
-      ),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.dark,
+    child: FutureBuilder<Order>(
+      future: _future,
+      builder: (context, snapshot) {
+        final order = _liveOrder ?? snapshot.data;
+        if (order != null && order.isActive) {
+          return Scaffold(body: _active(order));
+        }
+        return Scaffold(
+          appBar: AppBar(
+            actions: [
+              if (order != null)
+                IconButton(
+                  onPressed: _reload,
+                  tooltip: 'Actualizar',
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+            ],
+          ),
+          body: order != null
+              ? _closed(order)
+              : snapshot.connectionState == ConnectionState.waiting
+              ? const Center(child: CircularProgressIndicator())
+              : _failure(snapshot.error),
+        );
+      },
     ),
   );
 

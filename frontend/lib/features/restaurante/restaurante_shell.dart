@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme.dart';
+import '../../models/restaurant.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'menu/restaurant_menu_screen.dart';
 import 'pedidos/orders_screen.dart';
@@ -23,67 +23,47 @@ class _RestauranteShellState extends State<RestauranteShell> {
   /// viene a mirar todo el dia es si entro algo, no su propia carta.
   int _tab = 0;
 
+  /// Lo carga «Mi local» y se muestra también en Pedidos.
+  Restaurant? _restaurant;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
       // IndexedStack y no un switch: asi cada pestana conserva su scroll y su
       // estado cuando el restaurante va y vuelve.
       body: IndexedStack(
         index: _tab,
         children: <Widget>[
-          OrdersScreen(onLogout: widget.onLogout),
-          RestaurantMenuScreen(onLogout: widget.onLogout),
+          OrdersScreen(
+            restaurant: _restaurant,
+            onStatus: () => setState(() => _tab = 2),
+          ),
+          const RestaurantMenuScreen(),
           DashboardScreen(
-            onMenu: () => setState(() => _tab = 1),
+            onRestaurant: (value) => setState(() => _restaurant = value),
             onLogout: widget.onLogout,
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          iconTheme: WidgetStatePropertyAll(
-            IconThemeData(color: AppTheme.discoveryPaper),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (int index) => setState(() => _tab = index),
+        destinations: const <NavigationDestination>[
+          NavigationDestination(
+            icon: Icon(Icons.shopping_bag_outlined),
+            selectedIcon: Icon(Icons.shopping_bag_rounded),
+            label: 'Pedidos',
           ),
-          labelTextStyle: WidgetStatePropertyAll(
-            TextStyle(color: AppTheme.discoveryPaper, fontSize: 12),
+          NavigationDestination(
+            icon: Icon(Icons.restaurant_menu_rounded),
+            label: 'Mi menú',
           ),
-        ),
-        child: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (int index) => setState(() => _tab = index),
-          backgroundColor: AppTheme.discoveryBackground,
-          indicatorColor: AppTheme.discoveryAccent,
-          destinations: <NavigationDestination>[
-            NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(
-                Icons.receipt_long_rounded,
-                color: AppTheme.discoveryBackground,
-              ),
-              label: 'Pedidos',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.restaurant_menu_outlined),
-              selectedIcon: Icon(
-                Icons.restaurant_menu_rounded,
-                color: AppTheme.discoveryBackground,
-              ),
-              label: 'Mi menú',
-            ),
-            // El estado del local va ULTIMO y no primero: lo que el restaurante
-            // mira todo el dia son los pedidos. Esto se toca dos veces al dia
-            // (al abrir y al cerrar), no cada cinco minutos.
-            NavigationDestination(
-              icon: Icon(Icons.storefront_outlined),
-              selectedIcon: Icon(
-                Icons.storefront_rounded,
-                color: AppTheme.discoveryBackground,
-              ),
-              label: 'Mi local',
-            ),
-          ],
-        ),
+          NavigationDestination(
+            icon: Icon(Icons.storefront_outlined),
+            selectedIcon: Icon(Icons.storefront_rounded),
+            label: 'Mi local',
+          ),
+        ],
       ),
     );
   }

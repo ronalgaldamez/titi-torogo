@@ -1,33 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// Identidad visual de ToroGo.
-///
-/// La paleta sale DIRECTAMENTE del logo de la marca, no de la imaginacion:
-///
-///   Teal ....... el fondo del logo        -> color principal
-///   Amarillo ... el pajarito              -> acento y avisos
-///   Rojo ....... la gorra y la bolsa "GO" -> alertas y promociones
-///   Menta ...... las alas                 -> detalles suaves
-///   Azul marino   los contornos           -> TEXTOS (en vez de negro puro)
-///
-/// Son 5 colores y ninguno mas. Eso es lo que pide el AGENDS: "paleta
-/// limitada y consistente". Todo lo demas (tonos claros, bordes, fondos)
-/// lo deriva Material 3 a partir de estos.
+/// Identidad visual de ToroGo: blanco, texto casi negro y UN color de acción
+/// (el coral). El marino y el amarillo del logo quedan para lo más importante.
 class AppTheme {
-  static const discoveryBackground = Color(0xFF102E3C);
-  static const discoveryPaper = Color(0xFFFFF8ED);
-  static const discoveryMuted = Color(0xFFB0C0C6);
-  static const discoveryAccent = Color(0xFFFF825E);
-  // ------------------------ Paleta de marca ------------------------
-
-  /// Teal del fondo del logo. Es EL color de ToroGo.
-  static const Color teal = Color(0xFF1290A5);
-
-  /// Teal mas oscuro, para cuando hace falta mas contraste.
+  /// Teal oscuro del logo, para detalles sobre [tealSoft].
   static const Color tealDeep = Color(0xFF0A6C7D);
-
-  /// Amarillo del pajarito.
-  static const Color yellow = Color(0xFFF5D21F);
 
   /// Coral de la gorra y de la bolsa "GO".
   ///
@@ -40,20 +17,8 @@ class AppTheme {
   /// Coral oscuro para botones con texto blanco legible.
   static const Color coralDeep = Color(0xFFC63B23);
 
-  /// Verde menta de las alas.
-  static const Color mint = Color(0xFF4EC3AE);
-
-  /// Azul marino de los contornos: el color de TODOS los textos.
-  /// Usar marino en vez de negro es lo que hace que la app se sienta
-  /// de la misma familia que el logo.
+  /// Azul marino de los contornos del logo.
   static const Color navy = Color(0xFF14395C);
-
-  /// Fondo de las pantallas.
-  ///
-  /// Es un blanco CALIDO, con un dejo rosado, y no un gris frio. Ese detalle
-  /// es el que hacia que la referencia 1 se viera acogedora: el blanco puro
-  /// se siente a hospital, el calido se siente a comida.
-  static const Color background = Color(0xFFFCF6F4);
 
   /// Fondo claro de marca, para paneles suaves (avisos, estados vacios).
   static const Color tealSoft = Color(0xFFE0F2F5);
@@ -99,10 +64,9 @@ class AppTheme {
     Color(0xFFF6E9EE),
   ];
 
-  /// Tema claro de las pantallas del cliente. Se aplica encima del tema de
-  /// la app para no cambiar todavia las pantallas del restaurante y del
-  /// motorista, que se rediseñan despues.
-  static ThemeData client(ThemeData base) {
+  /// Tema claro de toda la app.
+  static ThemeData light() {
+    final base = ThemeData(useMaterial3: true);
     const scheme = ColorScheme.light(
       primary: coral,
       onPrimary: Colors.white,
@@ -129,6 +93,24 @@ class AppTheme {
       textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
       iconTheme: const IconThemeData(color: ink),
       dividerTheme: const DividerThemeData(color: line, space: 1),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        foregroundColor: ink,
+        surfaceTintColor: Colors.transparent,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: fill,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected) ? ink : inkMuted,
+          ),
+        ),
+        labelTextStyle: const WidgetStatePropertyAll(
+          TextStyle(color: ink, fontSize: 12),
+        ),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: coral,
@@ -162,34 +144,6 @@ class AppTheme {
           borderSide: BorderSide.none,
         ),
       ),
-    );
-  }
-
-  static ThemeData light() {
-    final ColorScheme scheme =
-        ColorScheme.fromSeed(
-          seedColor: teal,
-          brightness: Brightness.light,
-        ).copyWith(
-          primary: teal,
-          onPrimary: Colors.white,
-          secondary: yellow,
-          onSecondary: navy,
-          tertiary: mint,
-          onTertiary: navy,
-          error: coral,
-          onError: Colors.white,
-          surface: Colors.white,
-          onSurface: navy,
-          surfaceContainerHighest: const Color(0xFFE3EBEF),
-        );
-
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      // Fondo gris muy claro + tarjetas blancas: las tarjetas se separan
-      // solas, sin sombras fuertes ni bordes marcados.
-      scaffoldBackgroundColor: background,
     );
   }
 }

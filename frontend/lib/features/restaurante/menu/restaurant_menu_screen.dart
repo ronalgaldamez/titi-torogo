@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../restaurant_sheets.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/auth_storage.dart';
@@ -7,6 +6,7 @@ import '../../../core/session.dart';
 import '../../../core/theme.dart';
 import '../../../models/menu_category.dart';
 import '../../../models/product.dart';
+import '../../shared/brand_widgets.dart';
 import 'categories_screen.dart';
 import 'menu_repository.dart';
 import 'product_form_screen.dart';
@@ -19,12 +19,7 @@ import 'product_form_screen.dart';
 /// "Se me acabo la sopa de pata" no es lo mismo que "ya no vendo sopa de
 /// pata": lo primero se prende de nuevo manana, lo segundo se borra.
 class RestaurantMenuScreen extends StatefulWidget {
-  const RestaurantMenuScreen({required this.onLogout, super.key});
-
-  /// null = no hay sesion que cerrar. En esta pantalla siempre hay (no se
-  /// llega sin token), pero el parametro es el mismo que usa el Home del
-  /// cliente para no inventar dos formas de hacer lo mismo.
-  final VoidCallback? onLogout;
+  const RestaurantMenuScreen({super.key});
 
   @override
   State<RestaurantMenuScreen> createState() => _RestaurantMenuScreenState();
@@ -227,205 +222,89 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppTheme.discoveryAccent,
-          brightness: Brightness.dark,
-          surface: AppTheme.discoveryBackground,
-          primary: AppTheme.discoveryAccent,
-          onSurface: AppTheme.discoveryPaper,
-        ),
-        iconTheme: const IconThemeData(color: AppTheme.discoveryMuted),
-        textTheme: theme.textTheme.apply(
-          bodyColor: AppTheme.discoveryPaper,
-          displayColor: AppTheme.discoveryPaper,
-        ),
-      ),
-      child: Scaffold(
-        backgroundColor: AppTheme.discoveryBackground,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(text: 'toro'),
-                                  TextSpan(
-                                    text: 'go',
-                                    style: TextStyle(color: AppTheme.yellow),
-                                  ),
-                                  TextSpan(
-                                    text: '.',
-                                    style: TextStyle(
-                                      color: AppTheme.discoveryAccent,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              style: TextStyle(
-                                fontSize: 27,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.6,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        const Text(
-                          'MI NEGOCIO',
-                          style: TextStyle(
-                            fontSize: 9,
-                            letterSpacing: 2,
-                            color: AppTheme.discoveryMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    const Divider(color: Color(0x334E6B77), height: 1),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(text: 'Mi menú'),
-                                TextSpan(
-                                  text: '.',
-                                  style: TextStyle(
-                                    color: AppTheme.discoveryAccent,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1.3,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: _openCategories,
-                          icon: const Icon(Icons.category_outlined),
-                          color: AppTheme.discoveryMuted,
-                          tooltip: 'Categorías',
-                        ),
-                        if (widget.onLogout != null)
-                          IconButton(
-                            onPressed: _confirmLogout,
-                            icon: const Icon(Icons.logout_rounded),
-                            color: AppTheme.discoveryMuted,
-                            tooltip: 'Cerrar sesión',
-                          ),
-                      ],
-                    ),
-                    const Text(
-                      'Cada plato, listo para antojar.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.discoveryMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-                ),
-              ),
-              Expanded(child: Builder(builder: _body)),
-            ],
-          ),
-        ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-            child: FilledButton(
-              onPressed: _loading || _error != null
-                  ? null
-                  : () =>
-                        _openForm(categoryId: _category > 0 ? _category : null),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.discoveryAccent,
-                foregroundColor: AppTheme.discoveryBackground,
-                minimumSize: const Size.fromHeight(58),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.add_rounded, size: 20),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Agregar plato',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 4, 10),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Mi menú',
+                    style: TextStyle(
+                      fontSize: 28,
+                      letterSpacing: -.7,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppTheme.discoveryBackground,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: const Icon(
-                      Icons.north_east_rounded,
-                      color: AppTheme.discoveryPaper,
-                      size: 20,
-                    ),
+                ),
+                TextButton.icon(
+                  onPressed: _loading || _error != null
+                      ? null
+                      : _openCategories,
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                  label: const Text(
+                    'Categorías',
+                    style: TextStyle(fontSize: 15),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ),
+          Expanded(child: _body()),
+        ],
       ),
-    );
-  }
+    ),
+    floatingActionButton: _loading || _error != null
+        ? null
+        : FloatingActionButton.extended(
+            onPressed: () =>
+                _openForm(categoryId: _category > 0 ? _category : null),
+            backgroundColor: AppTheme.coral,
+            foregroundColor: Colors.white,
+            shape: const StadiumBorder(),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text(
+              'Agregar plato',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+          ),
+  );
 
-  Widget _body(BuildContext context) {
+  Widget _body() {
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
 
     if (_error != null) {
-      return _Message(
-        icon: Icons.cloud_off_rounded,
-        title: 'No pudimos cargar tu menú',
-        message: _error!,
-        actionLabel: 'Reintentar',
-        onAction: _load,
+      return SingleChildScrollView(
+        child: EmptyNotice(
+          icon: Icons.cloud_off_rounded,
+          title: 'No pudimos cargar tu menú',
+          message: _error!,
+          action: FilledButton(
+            onPressed: _load,
+            child: const Text('Reintentar'),
+          ),
+        ),
       );
     }
 
     if (_categories.isEmpty && _uncategorized.isEmpty) {
-      return _Message(
-        icon: Icons.restaurant_menu_rounded,
-        title: 'Tu menú está vacío',
-        message: 'Creá una categoría para empezar a cargar tus platos.',
-        actionLabel: 'Crear categoría',
-        onAction: _openCategories,
+      return SingleChildScrollView(
+        child: EmptyNotice(
+          icon: Icons.restaurant_menu_rounded,
+          title: 'Tu menú está vacío',
+          message: 'Creá una categoría para empezar a cargar tus platos.',
+          action: FilledButton(
+            onPressed: _openCategories,
+            child: const Text('Crear categoría'),
+          ),
+        ),
       );
     }
 
@@ -440,13 +319,19 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       for (final product in _uncategorized)
         (product: product, categoryId: 0, categoryName: 'Sin categoría'),
     ];
-    final filtered = entries
+    // Los números de los filtros salen de aquí: dicen lo que se va a ver.
+    final matching = entries
         .where(
           (entry) =>
               (_category == -1 || entry.categoryId == _category) &&
-              (_availability == -1 ||
-                  entry.product.isAvailable == (_availability == 1)) &&
               _normalize(entry.product.name).contains(_normalize(_search.text)),
+        )
+        .toList();
+    final filtered = matching
+        .where(
+          (entry) =>
+              _availability == -1 ||
+              entry.product.isAvailable == (_availability == 1),
         )
         .toList();
     final pages = (filtered.length / _pageSize).ceil().clamp(
@@ -460,204 +345,105 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       child: SingleChildScrollView(
         key: const ValueKey('menu-scroll'),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        // Abajo queda lugar para que el botón no tape la última fila.
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: EdgeInsets.zero,
-              child: Column(
+            TextField(
+              controller: _search,
+              onChanged: (_) => setState(() => _page = 0),
+              decoration: const InputDecoration(
+                hintText: 'Buscar un plato',
+                prefixIcon: Icon(Icons.search_rounded),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: 8,
                 children: [
-                  TextField(
-                    style: const TextStyle(
-                      fontSize: 13,
-                      letterSpacing: 0,
-                      color: AppTheme.discoveryPaper,
-                    ),
-                    controller: _search,
-                    onChanged: (_) => setState(() => _page = 0),
-                    decoration: InputDecoration(
-                      hintText: 'Buscar un plato',
-                      isDense: true,
-                      hintStyle: const TextStyle(
-                        fontSize: 13,
-                        letterSpacing: 0,
-                        color: AppTheme.discoveryMuted,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 14,
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        size: 18,
-                        color: AppTheme.discoveryMuted,
-                      ),
-                      filled: true,
-                      fillColor: Colors.transparent,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(13),
-                        borderSide: BorderSide(color: const Color(0x7078919C)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(13),
-                        borderSide: const BorderSide(
-                          color: AppTheme.discoveryAccent,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    key: const ValueKey('menu-filter-line'),
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: Color(0x22FFFFFF)),
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (var index = 0; index < 3; index++)
-                            Semantics(
-                              key: ValueKey('menu-availability-$index'),
-                              selected: _availability == [-1, 1, 0][index],
-                              button: true,
-                              child: InkWell(
-                                onTap: () => setState(() {
-                                  _availability = [-1, 1, 0][index];
-                                  _page = 0;
-                                }),
-                                child: Container(
-                                  constraints: const BoxConstraints(
-                                    minHeight: 48,
-                                  ),
-                                  alignment: Alignment.center,
-                                  margin: EdgeInsets.only(
-                                    right: index == 2 ? 0 : 19,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    border: Border(
-                                      bottom: BorderSide(
-                                        color:
-                                            _availability == [-1, 1, 0][index]
-                                            ? AppTheme.discoveryAccent
-                                            : Colors.transparent,
-                                        width: 3,
-                                      ),
-                                    ),
-                                  ),
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: [
-                                            'Todos',
-                                            'Disponibles',
-                                            'Agotados',
-                                          ][index],
-                                        ),
-                                        if (index == 0)
-                                          TextSpan(
-                                            text: '  ${entries.length}',
-                                            style: const TextStyle(
-                                              color: AppTheme.discoveryAccent,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: _availability == [-1, 1, 0][index]
-                                          ? AppTheme.discoveryPaper
-                                          : AppTheme.discoveryMuted,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextButton(
-                          key: const ValueKey('menu-category-filter'),
-                          onPressed: _pickCategory,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppTheme.discoveryPaper,
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            alignment: Alignment.centerLeft,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.tune_rounded,
-                                size: 14,
-                                color: AppTheme.discoveryAccent,
-                              ),
-                              const SizedBox(width: 7),
-                              Flexible(
-                                child: Text(
-                                  _category == -1
-                                      ? 'Todas las categorías'
-                                      : _category == 0
-                                      ? 'Sin categoría'
-                                      : _categories
-                                            .firstWhere(
-                                              (category) =>
-                                                  category.id == _category,
-                                            )
-                                            .name,
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                              ),
-                              const Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                size: 16,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        '${filtered.length} de ${entries.length} platos',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: AppTheme.discoveryMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_category != -1 ||
-                      _availability != -1 ||
-                      _search.text.isNotEmpty)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: _resetFilters,
-                        child: const Text('Limpiar filtros'),
-                      ),
+                  for (final (index, label, value) in const [
+                    (0, 'Todos', -1),
+                    (1, 'Disponibles', 1),
+                    (2, 'Agotados', 0),
+                  ])
+                    FilterPill(
+                      key: ValueKey('menu-availability-$index'),
+                      label: label,
+                      count: matching
+                          .where(
+                            (entry) =>
+                                value == -1 ||
+                                entry.product.isAvailable == (value == 1),
+                          )
+                          .length,
+                      selected: _availability == value,
+                      onTap: () => setState(() {
+                        _availability = value;
+                        _page = 0;
+                      }),
                     ),
                 ],
               ),
             ),
-            if (filtered.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(AppSpacing.lg),
-                child: Text(
-                  'No hay platos con estos filtros. Probá otra búsqueda o limpiá los filtros.',
+            Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const ValueKey('menu-category-filter'),
+                      onPressed: _pickCategory,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                      iconAlignment: IconAlignment.end,
+                      icon: const Icon(Icons.expand_more_rounded, size: 20),
+                      label: Text(
+                        _category == -1
+                            ? 'Todas las categorías'
+                            : _category == 0
+                            ? 'Sin categoría'
+                            : _categories
+                                  .firstWhere(
+                                    (category) => category.id == _category,
+                                  )
+                                  .name,
+                      ),
+                    ),
+                  ),
                 ),
+                const SizedBox(width: 12),
+                Text(
+                  '${filtered.length} de ${entries.length} platos',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: AppTheme.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+            if (_category != -1 ||
+                _availability != -1 ||
+                _search.text.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _resetFilters,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.coralDeep,
+                    padding: EdgeInsets.zero,
+                  ),
+                  child: const Text('Limpiar filtros'),
+                ),
+              ),
+            if (filtered.isEmpty)
+              const EmptyNotice(
+                icon: Icons.search_off_rounded,
+                title: 'No hay platos con estos filtros',
+                message: 'Probá otra búsqueda o limpiá los filtros.',
               ),
             for (final entry in visible)
               _ProductTile(
@@ -671,7 +457,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                   categoryId: entry.categoryId == 0 ? null : entry.categoryId,
                 ),
               ),
-            if (filtered.isNotEmpty)
+            if (pages > 1)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -680,23 +466,15 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     onPressed: page == 0
                         ? null
                         : () => setState(() => _page = page - 1),
-                    icon: const Icon(Icons.chevron_left_rounded, size: 16),
+                    icon: const Icon(Icons.chevron_left_rounded),
                   ),
-                  Flexible(
-                    child: Text(
-                      'Página ${page + 1} de $pages',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.discoveryMuted,
-                      ),
-                    ),
-                  ),
+                  Flexible(child: Text('Página ${page + 1} de $pages')),
                   IconButton(
                     tooltip: 'Página siguiente',
                     onPressed: page + 1 >= pages
                         ? null
                         : () => setState(() => _page = page + 1),
-                    icon: const Icon(Icons.chevron_right_rounded, size: 16),
+                    icon: const Icon(Icons.chevron_right_rounded),
                   ),
                 ],
               ),
@@ -711,7 +489,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: const Color(0xFF183744),
+      backgroundColor: Colors.white,
       builder: (context) => SafeArea(
         top: false,
         child: ConstrainedBox(
@@ -723,13 +501,9 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
-                child: Text(
+                child: const Text(
                   'Filtrar por categoría',
-                  style: const TextStyle(
-                    color: AppTheme.discoveryPaper,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
               ),
               Flexible(
@@ -763,10 +537,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                       ListTile(
                         key: ValueKey('menu-category-${entry.id}'),
                         selected: _category == entry.id,
-                        textColor: AppTheme.discoveryPaper,
-                        iconColor: AppTheme.discoveryMuted,
-                        selectedColor: AppTheme.discoveryAccent,
-                        selectedTileColor: const Color(0xFF204653),
+                        selectedColor: AppTheme.ink,
+                        selectedTileColor: AppTheme.fill,
                         leading: Icon(
                           _category == entry.id
                               ? Icons.check_circle_rounded
@@ -791,13 +563,6 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       _category = selected;
       _page = 0;
     });
-  }
-
-  Future<void> _confirmLogout() async {
-    final confirmed = await showRestaurantLogout(context);
-    if (confirmed && mounted) {
-      widget.onLogout?.call();
-    }
   }
 }
 
@@ -824,106 +589,102 @@ class _ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final available = product.isAvailable;
-    final photoWidth = MediaQuery.sizeOf(context).width <= 350 ? 65.0 : 80.0;
-    const placeholder = ColoredBox(
-      color: Color(0xFF204653),
-      child: Center(
-        child: Icon(
-          Icons.restaurant_menu_rounded,
-          color: AppTheme.discoveryMuted,
-        ),
+    final ink = available ? AppTheme.ink : AppTheme.inkMuted;
+    const muted = TextStyle(fontSize: 14, color: AppTheme.inkMuted);
+    final placeholder = ColoredBox(
+      color: AppTheme.categoryTints[0],
+      child: const Icon(
+        Icons.restaurant_menu_rounded,
+        color: AppTheme.inkMuted,
       ),
     );
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 20),
+    return DecoratedBox(
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0x334E6B77))),
+        border: Border(bottom: BorderSide(color: AppTheme.line)),
       ),
       child: Row(
         children: [
           Expanded(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: saving ? null : onTap,
+            child: InkWell(
+              onTap: saving ? null : onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Row(
                   children: [
                     Opacity(
-                      opacity: available ? 1 : .55,
+                      opacity: available ? 1 : .5,
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: SizedBox(
-                          width: photoWidth,
-                          height: 94,
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox.square(
+                          dimension: 72,
                           child: product.imageUrl == null
                               ? placeholder
                               : Image.network(
                                   product.imageUrl!,
                                   fit: BoxFit.cover,
-                                  semanticLabel: product.name,
+                                  excludeFromSemantics: true,
                                   errorBuilder: (_, error, stackTrace) =>
                                       placeholder,
                                 ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 13),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             product.name,
-                            style: const TextStyle(
-                              fontSize: 14,
+                            style: TextStyle(
+                              fontSize: 16,
+                              height: 1.25,
                               fontWeight: FontWeight.w700,
-                              color: AppTheme.discoveryPaper,
+                              color: ink,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            categoryName,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: AppTheme.discoveryMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          if (product.hasDiscount)
-                            Text(
-                              '\$${product.regularPrice}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppTheme.discoveryMuted,
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                          Text(
-                            '\$${product.price}',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.discoveryAccent,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Row(
+                          const SizedBox(height: 3),
+                          Row(
                             children: [
-                              Icon(
+                              Flexible(child: Text(categoryName, style: muted)),
+                              const SizedBox(width: 6),
+                              const Icon(
                                 Icons.edit_outlined,
-                                size: 12,
-                                color: AppTheme.discoveryMuted,
+                                size: 16,
+                                color: AppTheme.inkMuted,
+                                semanticLabel: 'Editar plato',
                               ),
-                              SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  'Editar plato',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: AppTheme.discoveryMuted,
-                                  ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Wrap(
+                            spacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                '\$${product.price}',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: ink,
                                 ),
                               ),
+                              if (product.hasDiscount) ...[
+                                Text(
+                                  '\$${product.regularPrice}',
+                                  style: muted.copyWith(
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                                const Text(
+                                  'Oferta',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.coralDeep,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ],
@@ -935,111 +696,36 @@ class _ProductTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
-            width: 48,
-            child: Column(
-              children: [
-                if (saving)
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  Semantics(
-                    label: product.name,
-                    toggled: available,
-                    onTap: () => onChanged(!available),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      excludeFromSemantics: true,
-                      onTap: () => onChanged(!available),
-                      child: SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: ExcludeSemantics(
-                          child: IgnorePointer(
-                            child: Transform.scale(
-                              scale: .82,
-                              child: Switch(
-                                value: available,
-                                onChanged: onChanged,
-                                activeTrackColor: AppTheme.discoveryAccent,
-                                activeThumbColor: AppTheme.discoveryBackground,
-                                inactiveTrackColor: const Color(0xFF47616C),
-                                inactiveThumbColor: AppTheme.discoveryPaper,
-                                trackOutlineColor: const WidgetStatePropertyAll(
-                                  Colors.transparent,
-                                ),
-                              ),
-                            ),
+          Column(
+            children: [
+              SizedBox(
+                height: 48,
+                child: Center(
+                  child: saving
+                      ? const SizedBox.square(
+                          dimension: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Semantics(
+                          label: '${product.name} disponible',
+                          child: BrandSwitch(
+                            value: available,
+                            onChanged: onChanged,
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-                Text(
-                  available ? 'Disponible' : 'Agotado',
-                  style: const TextStyle(
-                    fontSize: 8,
-                    color: AppTheme.discoveryMuted,
-                  ),
                 ),
-              ],
-            ),
+              ),
+              Text(
+                available ? 'Disponible' : 'Agotado',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: available ? AppTheme.success : AppTheme.inkMuted,
+                ),
+              ),
+            ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Pantalla de aviso: error de red o menu vacio.
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.icon,
-    required this.title,
-    required this.message,
-    required this.actionLabel,
-    required this.onAction,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-  final String actionLabel;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 48, color: AppTheme.discoveryAccent),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: text.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: AppTheme.discoveryPaper,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: text.bodyMedium?.copyWith(color: AppTheme.discoveryPaper),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton(onPressed: onAction, child: Text(actionLabel)),
-          ],
-        ),
       ),
     );
   }
