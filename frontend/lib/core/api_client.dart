@@ -32,6 +32,10 @@ class ApiClient {
 
   final http.Client _client;
 
+  /// Lo llama cualquier 401 de una peticion con token: el token vencio o fue
+  /// revocado. La app lo usa para borrar la sesion y volver al login.
+  static void Function()? onUnauthorized;
+
   /// GET que devuelve el JSON ya decodificado.
   Future<Map<String, dynamic>> get(
     String path, {
@@ -145,6 +149,10 @@ class ApiClient {
       decoded = jsonDecode(response.body);
     } catch (_) {
       decoded = null;
+    }
+
+    if (response.statusCode == 401 && authToken != null) {
+      onUnauthorized?.call();
     }
 
     if (response.statusCode >= 400) {
