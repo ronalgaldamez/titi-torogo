@@ -5,13 +5,9 @@ import '../../core/phone.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/torogo_map.dart';
 import '../../models/order.dart';
+import '../shared/brand_widgets.dart';
 
 const _caption = TextStyle(fontSize: 14, height: 1.4, color: AppTheme.inkMuted);
-const courierPanelCaption = TextStyle(
-  fontSize: 14,
-  height: 1.4,
-  color: Color(0xFFC3D0D5),
-);
 const _green = Color(0xFF23A25D);
 
 /// Fondo suave de lo que no se puede pasar por alto: la referencia y el cobro.
@@ -19,28 +15,6 @@ final _notice = BoxDecoration(
   color: AppTheme.categoryTints[1],
   borderRadius: BorderRadius.circular(14),
 );
-
-/// El cuadro marino de la disponibilidad y las ganancias.
-class CourierPanel extends StatelessWidget {
-  const CourierPanel({required this.children, super.key});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: AppTheme.brandNavy,
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: DefaultTextStyle.merge(
-      style: const TextStyle(color: Colors.white),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
-    ),
-  );
-}
 
 class CourierAmount extends StatelessWidget {
   const CourierAmount(this.amount, {super.key});
@@ -68,7 +42,7 @@ class CourierGpsLabel extends StatelessWidget {
   const CourierGpsLabel({
     required this.message,
     required this.onStart,
-    this.style = courierPanelCaption,
+    this.style = brandPanelCaption,
     super.key,
   });
   final String message;
@@ -134,7 +108,7 @@ class CourierStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final deliveries = summary?['deliveries'] as int? ?? 0;
-    return CourierPanel(
+    return BrandPanel(
       children: [
         Row(
           children: [
@@ -155,7 +129,7 @@ class CourierStatusCard extends StatelessWidget {
                   else if (!available)
                     const Text(
                       'Activate para ver pedidos cerca.',
-                      style: courierPanelCaption,
+                      style: brandPanelCaption,
                     ),
                 ],
               ),
@@ -165,16 +139,10 @@ class CourierStatusCard extends StatelessWidget {
               label: 'Disponible para repartir',
               child: Transform.scale(
                 scale: 1.2,
-                child: Switch(
+                child: BrandSwitch(
                   value: available,
                   onChanged: onChanged,
-                  activeTrackColor: _green,
-                  activeThumbColor: Colors.white,
-                  inactiveTrackColor: const Color(0xFF3C5B67),
-                  inactiveThumbColor: Colors.white,
-                  trackOutlineColor: const WidgetStatePropertyAll(
-                    Colors.transparent,
-                  ),
+                  inactiveColor: BrandSwitch.onPanel,
                 ),
               ),
             ),
@@ -184,14 +152,14 @@ class CourierStatusCard extends StatelessWidget {
           const SizedBox(height: 6),
           const Text(
             'Usamos tu ubicación mientras estás disponible o en una entrega. Solo la ve el cliente de tu pedido.',
-            style: courierPanelCaption,
+            style: brandPanelCaption,
           ),
         ],
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 14),
           child: Divider(color: Color(0xFF2B4C59)),
         ),
-        const Text('Tu ganancia de hoy', style: courierPanelCaption),
+        const Text('Tu ganancia de hoy', style: brandPanelCaption),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -756,47 +724,6 @@ class _CourierPinSheetState extends State<CourierPinSheet> {
           ),
         ],
       ),
-    ),
-  );
-}
-
-/// Aviso centrado: una lista vacía o un error.
-class CourierEmpty extends StatelessWidget {
-  const CourierEmpty({
-    required this.icon,
-    required this.title,
-    required this.message,
-    this.action,
-    super.key,
-  });
-  final IconData icon;
-  final String title;
-  final String message;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-    child: Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: const BoxDecoration(
-            color: AppTheme.fill,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, size: 32),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        Text(message, textAlign: TextAlign.center, style: _caption),
-        if (action != null) ...[const SizedBox(height: 16), action!],
-      ],
     ),
   );
 }

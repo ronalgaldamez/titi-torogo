@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torogo/core/theme.dart';
 import 'package:torogo/features/restaurante/dashboard/restaurant_images_editor.dart';
 import 'package:torogo/models/restaurant.dart';
+
+/// Foto en memoria: sin disco ni red, para que corra igual en web.
+class _Photo extends XFile {
+  _Photo(this.bytes, this.name) : super(name);
+  final Uint8List bytes;
+  @override
+  final String name;
+  @override
+  Future<int> length() async => bytes.length;
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
+}
 
 void main() {
   for (final slot in ['logo', 'cover']) {
@@ -61,11 +74,7 @@ void main() {
                   disabled: false,
                   onSaved: (_) {},
                   onSaving: (_) {},
-                  selectImage: () async => XFile.fromData(
-                    image,
-                    path: 'foto.png',
-                    mimeType: 'image/png',
-                  ),
+                  selectImage: () async => _Photo(image, 'foto.png'),
                 ),
               ),
             ),
@@ -152,10 +161,9 @@ void main() {
                   disabled: false,
                   onSaving: (_) {},
                   onSaved: (value) => saved = value,
-                  selectImage: () async => XFile.fromData(
+                  selectImage: () async => _Photo(
                     image,
-                    path: selections++ == 0 ? 'logo.png' : 'portada.png',
-                    mimeType: 'image/png',
+                    selections++ == 0 ? 'logo.png' : 'portada.png',
                   ),
                 ),
               ),
@@ -167,7 +175,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('pick-cover')));
         await tester.pumpAndSettle();
         expect(selections, 2);
-        expect(find.text('Logo y portada listos'), findsOneWidget);
+        expect(find.text('Logo y portada sin guardar'), findsOneWidget);
         expect(
           requests,
           0,
@@ -179,7 +187,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(saved, isNull);
         expect(find.text('No se pudo guardar'), findsOneWidget);
-        expect(find.text('Logo y portada listos'), findsOneWidget);
+        expect(find.text('Logo y portada sin guardar'), findsOneWidget);
         fail = false;
         await tester.tap(save);
         await tester.pumpAndSettle();
@@ -189,13 +197,12 @@ void main() {
         await tester.ensureVisible(find.byKey(const ValueKey('pick-logo')));
         await tester.tap(find.byKey(const ValueKey('pick-logo')));
         await tester.pumpAndSettle();
-        expect(find.text('Logo listo'), findsOneWidget);
+        expect(find.text('Logo sin guardar'), findsOneWidget);
         final discard = find.byKey(const ValueKey('discard-restaurant-images'));
         await tester.ensureVisible(discard);
         await tester.tap(discard);
         await tester.pumpAndSettle();
         expect(save, findsNothing);
-        expect(find.text('Sin guardar todavía'), findsNothing);
         expect(requests, 2, reason: 'Descartar no envía imágenes al servidor.');
         expect(tester.takeException(), isNull);
       }, () => client);

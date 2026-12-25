@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -32,16 +31,6 @@ class RestaurantImagesEditor extends StatefulWidget {
 }
 
 class _RestaurantImagesEditorState extends State<RestaurantImagesEditor> {
-  static const _coverTitleStyle = TextStyle(
-    fontSize: 21,
-    height: 1.2,
-    fontWeight: FontWeight.w700,
-    color: AppTheme.discoveryPaper,
-  );
-  static const _coverSubtitleStyle = TextStyle(
-    fontSize: 11,
-    color: AppTheme.discoveryMuted,
-  );
   final _session = Session(AuthStorage());
   final _selected = <String, (Uint8List, String)>{};
   bool _picking = false;
@@ -163,409 +152,194 @@ class _RestaurantImagesEditorState extends State<RestaurantImagesEditor> {
     return fallback;
   }
 
-  Widget _visuals(bool disabled) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        double textHeight(String value, TextStyle style) {
-          final painter = TextPainter(
-            text: TextSpan(
-              text: value,
-              style: DefaultTextStyle.of(context).style.merge(style),
-            ),
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-          )..layout(maxWidth: constraints.maxWidth - 48);
-          final height = painter.height;
-          painter.dispose();
-          return height;
-        }
+  static const _coverHeight = 160.0;
 
-        // La portada crece con las líneas reales, incluyendo fuentes grandes y pantallas angostas.
-        final coverHeight = math.max(
-          190.0,
-          textHeight('La primera impresión\nde tu cocina.', _coverTitleStyle) +
-              textHeight('Agregá una foto de portada.', _coverSubtitleStyle) +
-              106,
-        );
-        return Stack(
-          children: [
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: coverHeight,
-              child: SizedBox(
-                key: const ValueKey('local-cover-frame'),
-                height: coverHeight,
-                width: double.infinity,
+  Widget _camera(String slot, bool disabled) {
+    final cover = slot == 'cover';
+    return IconButton(
+      key: ValueKey('pick-$slot'),
+      tooltip: cover ? 'Cambiar portada' : 'Cambiar logo',
+      onPressed: disabled ? null : () => _pick(slot),
+      icon: Icon(Icons.photo_camera_outlined, size: cover ? 22 : 16),
+      style: IconButton.styleFrom(
+        backgroundColor: cover ? Colors.white : AppTheme.ink,
+        foregroundColor: cover ? AppTheme.ink : Colors.white,
+        disabledBackgroundColor: cover ? AppTheme.fill : AppTheme.inkMuted,
+        fixedSize: Size.square(cover ? 48 : 34),
+        minimumSize: const Size.square(34),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        visualDensity: VisualDensity.standard,
+        padding: EdgeInsets.zero,
+      ),
+    );
+  }
+
+  Widget _visuals(bool disabled) {
+    final name = widget.restaurant.name.trim();
+    return Stack(
+      children: [
+        SizedBox(
+          key: const ValueKey('local-cover-frame'),
+          height: _coverHeight,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(
+                color: AppTheme.categoryTints[0],
+                child: _image(
+                  'cover',
+                  widget.restaurant.coverUrl,
+                  BoxFit.cover,
+                  const Center(
+                    child: Text(
+                      'Agregá tu foto de portada',
+                      style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(top: 12, right: 12, child: _camera('cover', disabled)),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, _coverHeight - 34, 16, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Más grande que el logo: el botón ocupa 48 aunque se vea de 34.
+              SizedBox(
+                width: 97,
+                height: 93,
                 child: Stack(
-                  fit: StackFit.expand,
                   children: [
-                    DecoratedBox(
+                    Container(
+                      key: const ValueKey('local-logo-frame'),
+                      width: 84,
+                      height: 84,
+                      padding: const EdgeInsets.all(4),
                       decoration: const BoxDecoration(
-                        gradient: RadialGradient(
-                          center: Alignment(1.2, -0.6),
-                          radius: 1.4,
-                          colors: [Color(0xFF40605C), Color(0xFF1C414F)],
-                        ),
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x24000000),
+                            blurRadius: 14,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
                       ),
-                      child: _image(
-                        'cover',
-                        widget.restaurant.coverUrl,
-                        BoxFit.cover,
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(24, 20, 24, 55),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.add_photo_alternate_outlined,
-                                color: AppTheme.yellow,
-                                size: 18,
+                      child: ClipOval(
+                        child: _image(
+                          'logo',
+                          widget.restaurant.logoUrl,
+                          BoxFit.contain,
+                          Center(
+                            child: Text(
+                              name.isEmpty
+                                  ? 'L'
+                                  : name.characters.first.toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 32,
+                                fontWeight: FontWeight.w800,
                               ),
-                              SizedBox(height: 6),
-                              Text(
-                                'La primera impresión\nde tu cocina.',
-                                style: _coverTitleStyle,
-                              ),
-                              SizedBox(height: 6),
-                              Text(
-                                'Agregá una foto de portada.',
-                                style: _coverSubtitleStyle,
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                     Positioned(
-                      right: 16,
-                      bottom: 14,
-                      child: FilledButton.icon(
-                        key: const ValueKey('pick-cover'),
-                        onPressed: disabled ? null : () => _pick('cover'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppTheme.discoveryPaper,
-                          foregroundColor: AppTheme.discoveryBackground,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          minimumSize: const Size(0, 40),
-                          textStyle: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        icon: const Icon(Icons.camera_alt_outlined, size: 14),
-                        label: Text(
-                          widget.restaurant.coverUrl == null &&
-                                  !_selected.containsKey('cover')
-                              ? 'Agregar portada'
-                              : 'Cambiar portada',
-                        ),
-                      ),
+                      right: 0,
+                      bottom: 0,
+                      child: _camera('logo', disabled),
                     ),
                   ],
                 ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(24, coverHeight - 24, 24, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    key: const ValueKey('local-logo-frame'),
-                    width: 84,
-                    height: 84,
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: AppTheme.discoveryBackground,
-                      borderRadius: BorderRadius.circular(23),
-                    ),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned.fill(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
-                            child: ColoredBox(
-                              color: Colors.white,
-                              child: _image(
-                                'logo',
-                                widget.restaurant.logoUrl,
-                                BoxFit.contain,
-                                Center(
-                                  child: Text(
-                                    widget.restaurant.name.trim().isEmpty
-                                        ? 'L'
-                                        : widget.restaurant.name
-                                              .trim()
-                                              .characters
-                                              .first
-                                              .toUpperCase(),
-                                    style: const TextStyle(
-                                      fontSize: 34,
-                                      fontWeight: FontWeight.w900,
-                                      color: AppTheme.discoveryBackground,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned.fill(
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              key: const ValueKey('pick-logo'),
-                              borderRadius: BorderRadius.circular(18),
-                              onTap: disabled ? null : () => _pick('logo'),
-                              child: Semantics(
-                                label: 'Seleccionar logo',
-                                button: true,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: -4,
-                          bottom: -3,
-                          child: IgnorePointer(
-                            child: Container(
-                              padding: const EdgeInsets.all(5),
-                              decoration: BoxDecoration(
-                                color: AppTheme.discoveryAccent,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppTheme.discoveryBackground,
-                                  width: 3,
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.camera_alt_outlined,
-                                size: 13,
-                                color: AppTheme.discoveryBackground,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+              const SizedBox(width: 5),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 42),
+                  child: Text(
+                    name,
+                    key: const ValueKey('local-business-name'),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      height: 1.2,
+                      letterSpacing: -.5,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(width: 13),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 35),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Tu sello.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            widget.restaurant.logoUrl == null &&
-                                    !_selected.containsKey('logo')
-                                ? 'Subí el logo de ${widget.restaurant.name}.'
-                                : 'Tocá el logo para cambiarlo.',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.discoveryMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final disabled = widget.disabled || _saving || _picking;
-    final name = widget.restaurant.name.trim();
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _visuals(disabled),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 21),
-              const Text(
-                'TU NEGOCIO, A TU MANERA.',
-                style: TextStyle(
-                  color: AppTheme.discoveryMuted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.5,
+        if (_selected.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppTheme.categoryTints[1],
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _selected.length == 2
+                      ? 'Logo y portada sin guardar'
+                      : _selected.containsKey('logo')
+                      ? 'Logo sin guardar'
+                      : 'Portada sin guardar',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 9),
-              Text.rich(
-                TextSpan(
-                  text: name,
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.end,
                   children: [
-                    if (!name.endsWith('.'))
-                      const TextSpan(
-                        text: '.',
-                        style: TextStyle(color: AppTheme.discoveryAccent),
+                    TextButton(
+                      key: const ValueKey('discard-restaurant-images'),
+                      onPressed: disabled
+                          ? null
+                          : () => setState(() => _selected.clear()),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
                       ),
+                      child: const Text('Descartar'),
+                    ),
+                    FilledButton(
+                      key: const ValueKey('save-restaurant-images'),
+                      onPressed: disabled ? null : _save,
+                      child: Text(_saving ? 'Guardando…' : 'Guardar'),
+                    ),
                   ],
                 ),
-                key: const ValueKey('local-business-name'),
-                semanticsLabel: name,
-                style: TextStyle(
-                  fontSize: MediaQuery.sizeOf(context).width <= 360 ? 44 : 51,
-                  height: 1.15,
-                  letterSpacing: -2,
-                  fontWeight: FontWeight.w900,
-                  color: AppTheme.discoveryPaper,
-                ),
-              ),
-              if (widget.restaurant.description?.isNotEmpty ?? false) ...[
-                const SizedBox(height: 10),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 220),
-                  child: Text(
-                    widget.restaurant.description!,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.discoveryMuted,
-                    ),
-                  ),
-                ),
               ],
-              if (_selected.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  decoration: const BoxDecoration(
-                    border: Border.symmetric(
-                      horizontal: BorderSide(color: Color(0x26FFFFFF)),
-                    ),
-                  ),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final details = Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _selected.length == 2
-                                ? 'Logo y portada listos'
-                                : _selected.containsKey('logo')
-                                ? 'Logo listo'
-                                : 'Portada lista',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.discoveryPaper,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            _saving
-                                ? 'Guardando imagen…'
-                                : 'Sin guardar todavía',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.discoveryMuted,
-                            ),
-                          ),
-                        ],
-                      );
-                      final controls = Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            key: const ValueKey('discard-restaurant-images'),
-                            tooltip: 'Descartar selección',
-                            onPressed: disabled
-                                ? null
-                                : () => setState(() => _selected.clear()),
-                            color: AppTheme.discoveryMuted,
-                            constraints: const BoxConstraints(
-                              minWidth: 40,
-                              minHeight: 44,
-                            ),
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(Icons.close, size: 17),
-                          ),
-                          const SizedBox(width: 4),
-                          FilledButton.icon(
-                            key: const ValueKey('save-restaurant-images'),
-                            onPressed: disabled ? null : _save,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppTheme.discoveryAccent,
-                              foregroundColor: AppTheme.discoveryBackground,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 13,
-                                vertical: 10,
-                              ),
-                              minimumSize: const Size(0, 40),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              textStyle: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            icon: const Icon(Icons.check, size: 16),
-                            label: Text(_saving ? 'Guardando' : 'Guardar'),
-                          ),
-                        ],
-                      );
-                      if (constraints.maxWidth < 250 ||
-                          MediaQuery.textScalerOf(context).scale(12) > 18) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            details,
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: controls,
-                            ),
-                          ],
-                        );
-                      }
-                      return Row(
-                        children: [
-                          Expanded(child: details),
-                          const SizedBox(width: 10),
-                          controls,
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ],
-              if (_saving || _picking) const LinearProgressIndicator(),
-              const SizedBox(height: 13),
-              const Text(
-                'PNG, JPG o WebP · hasta 5 MB por imagen.',
-                style: TextStyle(fontSize: 10, color: AppTheme.discoveryMuted),
-              ),
-            ],
+            ),
           ),
-        ),
+        if (_saving || _picking)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: LinearProgressIndicator(),
+          ),
       ],
     );
   }

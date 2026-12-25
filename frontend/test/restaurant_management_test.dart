@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torogo/core/theme.dart';
 import 'package:torogo/features/restaurante/menu/restaurant_menu_screen.dart';
 import 'package:torogo/features/restaurante/pedidos/orders_screen.dart';
+import 'package:torogo/features/restaurante/restaurante_shell.dart';
+import 'package:torogo/features/shared/brand_widgets.dart';
 
 Map<String, dynamic> product(int id) => {
   'id': id,
@@ -60,21 +62,20 @@ void main() {
             ).copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
-          home: const RestaurantMenuScreen(onLogout: null),
+          home: const RestaurantMenuScreen(),
         ),
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Carga inicial del menú');
       expect(find.text('50 de 50 platos'), findsOneWidget);
-      expect(find.text('Cada plato, listo para antojar.'), findsOneWidget);
       final photo = tester.widget<Image>(find.byType(Image).first);
       expect(
         (photo.image as NetworkImage).url,
         'https://example.test/plato-1.jpg',
       );
       expect(find.byIcon(Icons.restaurant_menu_rounded), findsWidgets);
-      await tester.ensureVisible(find.text('Editar plato').first);
-      await tester.tap(find.text('Editar plato').first);
+      await tester.ensureVisible(find.text('Típicos').first);
+      await tester.tap(find.text('Típicos').first);
       await tester.pumpAndSettle();
       expect(find.text('Editar plato'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, 'Pláto 1'), findsOneWidget);
@@ -89,13 +90,6 @@ void main() {
         tester.getTopRight(find.text('50 de 50 platos')).dx,
         tester.getTopRight(find.byType(TextField)).dx,
       );
-      final line = find.byKey(const ValueKey('menu-filter-line'));
-      expect(
-        tester.getSize(line).width,
-        tester.getSize(find.byType(TextField)).width,
-      );
-      final toggle = tester.widget<Switch>(find.byType(Switch).first);
-      expect(toggle.activeThumbColor, AppTheme.discoveryBackground);
       await tester.scrollUntilVisible(
         find.byTooltip('Página siguiente'),
         250,
@@ -119,7 +113,7 @@ void main() {
         isNull,
         reason: 'Búsqueda y selector de categoría',
       );
-      expect(find.text('Pláto 50'), findsOneWidget);
+      expect(find.textContaining('Pláto 50'), findsOneWidget);
       await tester.ensureVisible(find.text('Limpiar filtros'));
       await tester.tap(find.text('Limpiar filtros'));
       await tester.pumpAndSettle();
@@ -130,7 +124,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('menu-category-0')));
       await tester.pumpAndSettle();
-      expect(find.text('Pláto 50'), findsOneWidget);
+      expect(find.textContaining('Pláto 50'), findsOneWidget);
       expect(find.text('1 de 50 platos'), findsOneWidget);
       await tester.tap(find.text('Limpiar filtros'));
       await tester.pumpAndSettle();
@@ -146,23 +140,16 @@ void main() {
       );
       expect(
         tester
-            .widget<Semantics>(
+            .widget<FilterPill>(
               find.byKey(const ValueKey('menu-availability-2')),
             )
-            .properties
             .selected,
         isTrue,
       );
       expect(find.text('25 de 50 platos'), findsOneWidget);
       expect(requests, 1);
-      final availabilityControl = find
-          .ancestor(
-            of: find.byType(Switch).first,
-            matching: find.byType(GestureDetector),
-          )
-          .first;
-      await tester.ensureVisible(availabilityControl);
-      await tester.tap(availabilityControl);
+      await tester.ensureVisible(find.byType(Switch).first);
+      await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(find.text('No se pudo guardar'), findsOneWidget);
       expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
@@ -244,7 +231,9 @@ void main() {
     await http.runWithClient(() async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.light(),
+          theme: AppTheme.light().copyWith(
+            visualDensity: VisualDensity.standard,
+          ),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,
@@ -272,20 +261,16 @@ void main() {
         expect(tab.hitTestable(), findsOneWidget);
         expect(tester.getSize(tab).height, greaterThanOrEqualTo(48));
       }
-      expect(find.byKey(const ValueKey('orders-filter-line')), findsOneWidget);
-      expect(find.text('Nuevos  1', findRichText: true), findsOneWidget);
-      expect(find.text('En preparación', findRichText: true), findsOneWidget);
-      expect(find.text('Listos', findRichText: true), findsOneWidget);
-      expect(tester.widget<Semantics>(tabs[0]).properties.selected, isTrue);
-      expect(find.text('Aceptar pedido'), findsOneWidget);
+      expect(tester.widget<FilterPill>(tabs[0]).selected, isTrue);
+      expect(tester.widget<FilterPill>(tabs[1]).count, 2);
+      expect(find.text('Aceptar'), findsOneWidget);
       expect(find.text('Tiempo para aceptar'), findsOneWidget);
       expect(find.text('Pupusa'), findsOneWidget);
-      expect(find.text('NOTA DEL CLIENTE'), findsOneWidget);
+      expect(find.text('Nota del cliente: Sin cebolla'), findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Tiempo para aceptar'), findsOneWidget);
-      expect(find.text('Total del pedido'), findsOneWidget);
-      expect(find.text(r'$4.00'), findsOneWidget);
-      expect(find.text('Sin cebolla'), findsOneWidget);
+      expect(find.text('en platos'), findsOneWidget);
+      expect(find.text(r'$4.00'), findsNothing);
       await revealTab(tabs[1]);
       await tester.tap(tabs[1]);
       await tester.pumpAndSettle();
@@ -315,16 +300,16 @@ void main() {
       await revealTab(tabs[2]);
       await tester.tap(tabs[2]);
       await tester.pumpAndSettle();
-      expect(find.text('Esperando motorista'), findsOneWidget);
-      expect(find.text('PIN DE RECOGIDA'), findsOneWidget);
-      expect(find.text('012345'), findsOneWidget);
+      expect(find.textContaining('Esperando motorista'), findsOneWidget);
+      expect(find.text('PIN de recogida'), findsOneWidget);
+      expect(find.text('012 345'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('El motorizado ya lo recogió.'),
+        find.textContaining('El motorista ya lo recogió'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      expect(find.text('El motorizado ya lo recogió.'), findsOneWidget);
+      expect(find.textContaining('El motorista ya lo recogió'), findsOneWidget);
       tester
           .state<ScrollableState>(find.byType(Scrollable).first)
           .position
@@ -350,6 +335,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Referencia: Portón azul'), findsOneWidget);
       expect(find.text('Propina al motorista'), findsOneWidget);
+      expect(find.text(r'$4.00'), findsOneWidget);
       expect(requests, 1);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -410,13 +396,13 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: OrdersScreen()));
       await tester.pumpAndSettle();
       expect(requests, 1);
-      expect(find.text('Pedido #42'), findsNothing);
+      expect(find.text('#42'), findsNothing);
 
       arrived = true;
       await tester.pump(const Duration(seconds: 15));
       await tester.pumpAndSettle();
       expect(requests, 2);
-      expect(find.text('Pedido #42'), findsOneWidget);
+      expect(find.text('#42'), findsOneWidget);
       expect(notifications, [42]);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -426,10 +412,110 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(requests, 3);
-      expect(find.text('Pedido #42'), findsOneWidget);
+      expect(find.text('#42'), findsOneWidget);
       expect(notifications, [42]);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     }, () => client);
   });
+
+  testWidgets(
+    'Primero va el que vence antes y se ve si el local está cerrado',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+      var down = false;
+      final client = MockClient((request) async {
+        if (down) return http.Response('', 503);
+        if (request.url.path.endsWith('/restaurant/menu')) {
+          return http.Response('{"categories":[],"uncategorized":[]}', 200);
+        }
+        if (request.url.path.endsWith('/restaurant/status')) {
+          return http.Response(
+            jsonEncode({
+              'restaurant': {
+                'id': 7,
+                'name': 'Local',
+                'address': 'Centro',
+                'latitude': 14.1,
+                'longitude': -89.1,
+                'is_open': false,
+                'is_busy': false,
+                'estimated_delivery_minutes': 25,
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'restaurant': {'id': 0},
+            'orders': [
+              for (final (id, seconds) in [(42, 280), (41, 60)])
+                {
+                  'id': id,
+                  'status': 'pending',
+                  'status_label': 'Pendiente',
+                  'is_active': true,
+                  'acceptance_expires_at': DateTime.now()
+                      .add(Duration(seconds: seconds))
+                      .toUtc()
+                      .toIso8601String(),
+                  'restaurant': {
+                    'id': 7,
+                    'name': 'Local',
+                    'address': 'Centro',
+                    'latitude': 14.1,
+                    'longitude': -89.1,
+                  },
+                  'subtotal': '4.00',
+                  'delivery_fee': '2.00',
+                  'courier_fee': '1.50',
+                  'platform_fee': '0.50',
+                  'total': '6.00',
+                  'payment_method': 'cash',
+                },
+            ],
+          }),
+          200,
+        );
+      });
+      addTearDown(client.close);
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            home: const RestauranteShell(onLogout: null),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(find.text('#41')).dy,
+          lessThan(tester.getTopLeft(find.text('#42')).dy),
+        );
+        expect(find.text('Se vence pronto'), findsOneWidget);
+
+        down = true;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('#41'), findsOneWidget);
+        expect(
+          find.text('Sin conexión: pueden faltar pedidos'),
+          findsOneWidget,
+        );
+
+        down = false;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cerrado: no te llegan pedidos'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('local-open')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }, () => client);
+    },
+  );
 }

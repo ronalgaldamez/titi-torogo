@@ -93,8 +93,7 @@ void main() {
         await tester.pumpAndSettle();
         final first = find.byKey(const ValueKey('local-category-1'));
         final second = find.byKey(const ValueKey('local-category-2'));
-        expect(tester.widget<Semantics>(first).properties.checked, isTrue);
-        expect(find.text('Una categoría seleccionada'), findsOneWidget);
+        expect(tester.widget<CheckboxListTile>(first).value, isTrue);
         final dialogScroll = find
             .descendant(
               of: find.byType(Dialog),
@@ -112,25 +111,14 @@ void main() {
         expect(second.hitTestable(), findsOneWidget);
         await tester.tap(second);
         await tester.pumpAndSettle();
-        expect(find.text('2 categorías seleccionadas'), findsOneWidget);
-        await tester.tap(find.text('Guardar selección'));
+        await tester.tap(find.text('Guardar'));
         await tester.pumpAndSettle();
         expect(find.text('No se pudo guardar'), findsOneWidget);
-        expect(tester.widget<Semantics>(second).properties.checked, isTrue);
+        expect(tester.widget<CheckboxListTile>(second).value, isTrue);
         fail = false;
-        await tester.tap(find.text('Guardar selección'));
+        await tester.tap(find.text('Guardar'));
         await tester.pumpAndSettle();
-        expect(find.text('Lo que se cocina aquí.'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('local-category-tag-1')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey('local-category-tag-2')),
-          findsOneWidget,
-        );
-        expect(find.text('Pupusas'), findsOneWidget);
-        expect(find.text('Mariscos'), findsOneWidget);
+        expect(find.text('Pupusas, Mariscos'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);

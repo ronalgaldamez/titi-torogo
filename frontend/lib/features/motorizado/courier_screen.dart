@@ -12,6 +12,7 @@ import '../../core/realtime.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../shared/client_profile_widgets.dart';
+import '../shared/brand_widgets.dart';
 import 'courier_presentation.dart';
 import '../../models/order.dart';
 import 'courier_profile.dart';
@@ -755,7 +756,7 @@ class _CourierScreenState extends State<CourierScreen>
             fontWeight: FontWeight.w700,
             color: AppTheme.ink,
           )
-        : courierPanelCaption,
+        : brandPanelCaption,
   );
 
   Widget _body() {
@@ -771,7 +772,7 @@ class _CourierScreenState extends State<CourierScreen>
     if (_error != null) {
       return Center(
         child: SingleChildScrollView(
-          child: CourierEmpty(
+          child: EmptyNotice(
             icon: Icons.cloud_off_rounded,
             title: 'No pudimos cargar tus pedidos',
             message: _error!,
@@ -839,13 +840,13 @@ class _CourierScreenState extends State<CourierScreen>
                   _nearbyHeading(),
                   const SizedBox(height: 14),
                   if (!_available)
-                    const CourierEmpty(
+                    const EmptyNotice(
                       icon: Icons.two_wheeler_rounded,
                       title: 'Estás fuera de ruta',
                       message: 'Ponete disponible para ver los pedidos cerca.',
                     )
                   else if (_nearby.isEmpty)
-                    CourierEmpty(
+                    EmptyNotice(
                       icon: Icons.two_wheeler_rounded,
                       title: 'No hay pedidos por ahora',
                       message: _connected

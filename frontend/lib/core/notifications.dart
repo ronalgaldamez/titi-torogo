@@ -122,13 +122,13 @@ class Notifications {
   Future<void> newOrder({
     required int orderId,
     required int units,
-    required String total,
+    required String subtotal,
   }) {
     return _notify(
       channel: _restaurant,
       id: orderId,
       title: 'Pedido nuevo #$orderId',
-      body: units == 1 ? '1 plato · \$$total' : '$units platos · \$$total',
+      body: units == 1 ? '1 plato · \$$subtotal' : '$units platos · \$$subtotal',
     );
   }
 

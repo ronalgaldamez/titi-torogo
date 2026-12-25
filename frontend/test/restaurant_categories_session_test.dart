@@ -83,8 +83,8 @@ void main() {
       addTearDown(client.close);
       await http.runWithClient(() async {
         await showScreen(tester, const CategoriesScreen(categories: []));
-        expect(find.text('Ordená tu menú a tu manera.'), findsOneWidget);
-        final add = find.widgetWithText(FilledButton, '+  Nueva categoría');
+        expect(find.text('Categorías'), findsOneWidget);
+        final add = find.widgetWithText(FilledButton, 'Nueva categoría');
         await tapVisible(tester, add);
         expect(find.byType(BottomSheet), findsOneWidget);
         await tapVisible(tester, find.text('Guardar categoría'));
@@ -106,7 +106,7 @@ void main() {
         await tester.tap(find.text('Borrar'));
         await tester.pumpAndSettle();
         expect(writes, ['POST', 'PUT', 'DELETE']);
-        expect(find.text('Ordená tu menú a tu manera.'), findsOneWidget);
+        expect(find.text('Categorías'), findsOneWidget);
         expect(tester.takeException(), isNull);
       }, () => client);
     },
@@ -146,9 +146,7 @@ void main() {
         );
         await tapVisible(tester, logout);
         expect(
-          find.text(
-            'Salir de tu cuenta no cierra tu local ni cambia sus pedidos.',
-          ),
+          find.textContaining('no cierra tu local ni cambia sus pedidos'),
           findsOneWidget,
         );
         await tapVisible(tester, find.text('Me quedo aquí'));

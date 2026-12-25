@@ -5,7 +5,7 @@ import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
 import '../../cliente/pedido/order_presentation.dart';
-import '../courier_presentation.dart';
+import '../../shared/brand_widgets.dart';
 import 'courier_history_header.dart';
 import '../../../models/order.dart';
 import 'courier_order_repository.dart';
@@ -153,7 +153,7 @@ class _CourierHistoryScreenState extends State<CourierHistoryScreen> {
                                 child: const Text('Reintentar'),
                               ),
                             ] else if (_orders.isEmpty)
-                              CourierEmpty(
+                              EmptyNotice(
                                 icon: Icons.route_outlined,
                                 title: 'Acá queda tu recorrido.',
                                 message: _status == 'cancelled'
