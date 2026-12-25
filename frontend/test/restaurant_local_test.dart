@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torogo/core/theme.dart';
 import 'package:torogo/features/restaurante/dashboard/dashboard_screen.dart';
+import 'package:torogo/features/restaurante/dashboard/restaurant_images_editor.dart';
 
 void main() {
   testWidgets(
@@ -258,6 +260,110 @@ void main() {
       await tester.tap(find.text('Sí, cerrar sesión'));
       await tester.pumpAndSettle();
       expect(logouts, 1);
+    }, () => client);
+  });
+
+  testWidgets('El estado del local se pone al día solo y sin perder nada', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    var open = true;
+    var down = true;
+    Completer<void>? slow;
+    final seen = <bool>[];
+    http.Response status(bool isOpen) => http.Response(
+      jsonEncode({
+        'restaurant': {
+          'id': 1,
+          'name': 'Local',
+          'address': 'Centro',
+          'latitude': 14.1,
+          'longitude': -89.1,
+          'is_open': isOpen,
+          'is_busy': false,
+          'estimated_delivery_minutes': 30,
+        },
+      }),
+      200,
+    );
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/categories')) {
+        return http.Response('{"categories":[],"selected_ids":[]}', 200);
+      }
+      if (down) return http.Response('{"message":"Sin conexión"}', 503);
+      if (request.method == 'PATCH') {
+        open = (jsonDecode(request.body) as Map)['is_open'] as bool;
+        return status(open);
+      }
+      final answer = status(open);
+      await slow?.future;
+      return answer;
+    });
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: DashboardScreen(onRestaurant: (r) => seen.add(r.isOpen)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No pudimos cargar tu local'), findsOneWidget);
+
+      // Volvió la señal: carga sola.
+      down = false;
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(seen, [true]);
+
+      // Lo cerraron desde otro teléfono.
+      open = false;
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Cerrado'), findsOneWidget);
+      expect(seen.last, isFalse);
+
+      // Una consulta lenta que salió antes no deshace lo que se guardó.
+      slow = Completer<void>();
+      await tester.pump(const Duration(minutes: 1));
+      await tester.tap(find.byKey(const ValueKey('local-open')));
+      await tester.pumpAndSettle();
+      expect(open, isTrue);
+      slow!.complete();
+      slow = null;
+      await tester.pumpAndSettle();
+      expect(find.text('Abierto'), findsOneWidget);
+      expect(seen.last, isTrue);
+
+      // Volver sin guardar conserva el editor, y con él la foto elegida.
+      final editor = tester.state(find.byType(RestaurantImagesEditor));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('local-categories')),
+      );
+      await tester.tap(find.byKey(const ValueKey('local-categories')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Volver'));
+      await tester.pumpAndSettle();
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+
+      // Si falla el reloj no molesta; si lo pidió la persona, se avisa.
+      down = true;
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Sin conexión'), findsNothing);
+      unawaited(
+        tester
+            .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
+            .show(),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sin conexión'), findsOneWidget);
+      expect(tester.state(find.byType(RestaurantImagesEditor)), same(editor));
+      await tester.pumpWidget(const SizedBox.shrink());
     }, () => client);
   });
 }

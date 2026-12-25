@@ -89,19 +89,9 @@ class _CourierHistoryScreenState extends State<CourierHistoryScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.client(Theme.of(context)),
-    child: Builder(builder: _buildHistory),
-  );
-
-  Widget _buildHistory(BuildContext context) {
+  Widget build(BuildContext context) {
     return Scaffold(
-      appBar: widget.embedded
-          ? null
-          : AppBar(
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.transparent,
-            ),
+      appBar: widget.embedded ? null : AppBar(),
       body: SafeArea(
         top: !widget.embedded,
         child: Column(
@@ -258,12 +248,7 @@ class _HistoryDetail extends StatelessWidget {
   final Order order;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.client(Theme.of(context)),
-    child: Builder(builder: _buildDetail),
-  );
-
-  Widget _buildDetail(BuildContext context) {
+  Widget build(BuildContext context) {
     final Map<String, DateTime?> times = <String, DateTime?>{
       'Pedido creado': order.createdAt,
       'Aceptado por el restaurante': order.acceptedAt,
@@ -276,8 +261,6 @@ class _HistoryDetail extends StatelessWidget {
     final events = times.entries.where((entry) => entry.value != null).toList();
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
         title: Text(
           'Pedido #${order.id}',
           style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),

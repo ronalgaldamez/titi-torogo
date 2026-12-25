@@ -319,13 +319,19 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       for (final product in _uncategorized)
         (product: product, categoryId: 0, categoryName: 'Sin categoría'),
     ];
-    final filtered = entries
+    // Los números de los filtros salen de aquí: dicen lo que se va a ver.
+    final matching = entries
         .where(
           (entry) =>
               (_category == -1 || entry.categoryId == _category) &&
-              (_availability == -1 ||
-                  entry.product.isAvailable == (_availability == 1)) &&
               _normalize(entry.product.name).contains(_normalize(_search.text)),
+        )
+        .toList();
+    final filtered = matching
+        .where(
+          (entry) =>
+              _availability == -1 ||
+              entry.product.isAvailable == (_availability == 1),
         )
         .toList();
     final pages = (filtered.length / _pageSize).ceil().clamp(
@@ -366,7 +372,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     FilterPill(
                       key: ValueKey('menu-availability-$index'),
                       label: label,
-                      count: entries
+                      count: matching
                           .where(
                             (entry) =>
                                 value == -1 ||

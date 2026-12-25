@@ -124,6 +124,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('menu-category-0')));
       await tester.pumpAndSettle();
+      int count(int filter) => tester
+          .widget<FilterPill>(find.byKey(ValueKey('menu-availability-$filter')))
+          .count!;
+      expect(count(0), 1);
+      expect(count(1) + count(2), 1);
       expect(find.textContaining('Pláto 50'), findsOneWidget);
       expect(find.text('1 de 50 platos'), findsOneWidget);
       await tester.tap(find.text('Limpiar filtros'));
@@ -349,8 +354,12 @@ void main() {
     const channel = MethodChannel('dexterous.com/flutter/local_notifications');
     final messenger = tester.binding.defaultBinaryMessenger;
     final notifications = <int>[];
+    final bodies = <String>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'show') notifications.add(call.arguments['id'] as int);
+      if (call.method == 'show') {
+        notifications.add(call.arguments['id'] as int);
+        bodies.add(call.arguments['body'] as String);
+      }
       return switch (call.method) {
         'initialize' || 'requestNotificationsPermission' => true,
         _ => null,
@@ -404,6 +413,8 @@ void main() {
       expect(requests, 2);
       expect(find.text('#42'), findsOneWidget);
       expect(notifications, [42]);
+      // Los platos, igual que la tarjeta; no el total con envío.
+      expect(bodies.single, contains(r'$4.00'));
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump(const Duration(seconds: 15));

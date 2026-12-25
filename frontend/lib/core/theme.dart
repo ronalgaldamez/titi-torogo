@@ -64,8 +64,9 @@ class AppTheme {
     Color(0xFFF6E9EE),
   ];
 
-  /// Tema claro de toda la app. [light] ya lo trae puesto.
-  static ThemeData client(ThemeData base) {
+  /// Tema claro de toda la app.
+  static ThemeData light() {
+    final base = ThemeData(useMaterial3: true);
     const scheme = ColorScheme.light(
       primary: coral,
       onPrimary: Colors.white,
@@ -92,6 +93,11 @@ class AppTheme {
       textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
       iconTheme: const IconThemeData(color: ink),
       dividerTheme: const DividerThemeData(color: line, space: 1),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        foregroundColor: ink,
+        surfaceTintColor: Colors.transparent,
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -140,8 +146,6 @@ class AppTheme {
       ),
     );
   }
-
-  static ThemeData light() => client(ThemeData(useMaterial3: true));
 }
 
 /// Escala de espaciado.

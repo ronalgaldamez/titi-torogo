@@ -5,9 +5,6 @@ import '../../core/widgets/torogo_wordmark.dart';
 
 AppBar checkoutAppBar({bool back = true, List<Widget>? actions}) => AppBar(
   automaticallyImplyLeading: back,
-  backgroundColor: Colors.white,
-  foregroundColor: AppTheme.ink,
-  surfaceTintColor: Colors.transparent,
   centerTitle: true,
   title: const ToroGoWordmark(),
   actions: actions,

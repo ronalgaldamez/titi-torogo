@@ -405,10 +405,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     return PopScope(
       canPop: !disabled,
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-        ),
+        appBar: AppBar(),
         body: SafeArea(
           top: false,
           child: Form(

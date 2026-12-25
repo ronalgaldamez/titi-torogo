@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
@@ -41,7 +43,8 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   final Session _session = Session(AuthStorage());
 
   /// El estado que devolvio el servidor. Null mientras carga.
@@ -51,17 +54,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _loading = true;
   bool _saving = false;
 
+  /// Otro teléfono del local puede abrirlo o cerrarlo, y Pedidos lo muestra.
+  Timer? _refreshTimer;
+
+  /// Sube con cada carga o guardado: una respuesta vieja no pisa a la nueva.
+  int _request = 0;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+    _refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        _load(silent: true);
+      }
+    });
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _load(silent: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  /// [silent] = la pidió el reloj: ni círculo de carga ni mensaje de error.
+  Future<void> _load({bool silent = false}) async {
+    if (silent && (_saving || _loading)) {
+      return;
+    }
+    final request = ++_request;
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
 
     try {
       final ApiClient api = await _session.client();
@@ -69,14 +105,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         api,
       ).load();
 
-      if (!mounted) {
+      if (!mounted || request != _request) {
         return;
       }
 
       _show(restaurant);
       setState(() => _loading = false);
     } on ApiException catch (error) {
-      if (!mounted) {
+      if (!mounted || request != _request || silent) {
         return;
       }
 
@@ -117,7 +153,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return;
     }
 
-    setState(() => _saving = true);
+    _request++;
+    setState(() {
+      _saving = true;
+      _loading = false;
+    });
 
     try {
       final ApiClient api = await _session.client();
@@ -236,7 +276,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       Scaffold(body: SafeArea(bottom: false, child: _body()));
 
   Widget _body() {
-    if (_loading) {
+    // Con el local ya en pantalla no se quita: se perdería la foto sin guardar.
+    if (_loading && _restaurant == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -276,7 +317,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               onImagesSaving: (value) {
                 if (mounted) {
-                  setState(() => _saving = value);
+                  _request++;
+                  setState(() {
+                    _saving = value;
+                    _loading = false;
+                  });
                 }
               },
               onImagesSaved: (value) {
@@ -285,12 +330,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 }
               },
               onCategories: () async {
-                await showDialog<bool>(
+                final saved = await showDialog<bool>(
                   context: context,
                   barrierDismissible: false,
                   builder: (_) => const RestaurantCategoriesDialog(),
                 );
-                if (mounted) {
+                if (saved == true && mounted) {
                   await _load();
                 }
               },

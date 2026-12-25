@@ -86,32 +86,29 @@ class _AddressesScreenState extends State<AddressesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: AppTheme.client(Theme.of(context)),
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: checkoutAppBar(),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
-            child: CheckoutAction(
-              'Nueva dirección',
-              icon: Icons.add_rounded,
-              onPressed: () => _openForm(),
-            ),
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: checkoutAppBar(),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
+          child: CheckoutAction(
+            'Nueva dirección',
+            icon: Icons.add_rounded,
+            onPressed: () => _openForm(),
           ),
         ),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(22, 6, 22, 12),
-              child: CheckoutHeading('Mis direcciones', caption: 'Entrega'),
-            ),
-            Expanded(child: _body()),
-          ],
-        ),
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(22, 6, 22, 12),
+            child: CheckoutHeading('Mis direcciones', caption: 'Entrega'),
+          ),
+          Expanded(child: _body()),
+        ],
       ),
     );
   }

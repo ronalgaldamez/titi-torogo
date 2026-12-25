@@ -136,10 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
-          builder: (_) => Theme(
-            data: AppTheme.client(Theme.of(context)),
-            child: const ClientLogoutSheet(),
-          ),
+          builder: (_) => const ClientLogoutSheet(),
         ) ??
         false;
     if (confirmed && mounted) await widget.onLogout?.call();
@@ -149,27 +146,24 @@ class _HomeScreenState extends State<HomeScreen> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => Theme(
-        data: AppTheme.client(Theme.of(context)),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(feature, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: AppSpacing.sm),
-                const Text(
-                  'Próximamente. Esta función todavía no está disponible.',
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Entendido'),
-                ),
-              ],
-            ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(feature, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.sm),
+              const Text(
+                'Próximamente. Esta función todavía no está disponible.',
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Entendido'),
+              ),
+            ],
           ),
         ),
       ),
@@ -183,37 +177,30 @@ class _HomeScreenState extends State<HomeScreen> {
         onOrders: () => setState(() => _tab = 1),
       );
     }
-    return Theme(
-      data: AppTheme.client(Theme.of(context)),
-      child: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          const Text(
-            'Entrá para hacer tu pedido',
-            style: TextStyle(
-              color: AppTheme.ink,
-              fontSize: 26,
-              height: 1.15,
-              letterSpacing: -.5,
-              fontWeight: FontWeight.w800,
-            ),
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        const Text(
+          'Entrá para hacer tu pedido',
+          style: TextStyle(
+            color: AppTheme.ink,
+            fontSize: 26,
+            height: 1.15,
+            letterSpacing: -.5,
+            fontWeight: FontWeight.w800,
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Con tu cuenta pedís, seguís tu comida en el mapa y guardás tus direcciones.',
-            style: TextStyle(
-              color: AppTheme.inkMuted,
-              fontSize: 15,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: widget.onLogin,
-            child: const Text('Entrar o crear cuenta'),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Con tu cuenta pedís, seguís tu comida en el mapa y guardás tus direcciones.',
+          style: TextStyle(color: AppTheme.inkMuted, fontSize: 15, height: 1.4),
+        ),
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: widget.onLogin,
+          child: const Text('Entrar o crear cuenta'),
+        ),
+      ],
     );
   }
 
@@ -306,220 +293,211 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _home() {
-    return Theme(
-      data: AppTheme.client(Theme.of(context)),
-      // El Scaffold queda fuera de este tema: sin esto los titulos heredan
-      // el azul del tema anterior.
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(color: AppTheme.ink),
-        child: FutureBuilder<HomeData>(
-          future: _future,
-          builder: (BuildContext context, AsyncSnapshot<HomeData> snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const _LoadingList();
-            }
+    return FutureBuilder<HomeData>(
+      future: _future,
+      builder: (BuildContext context, AsyncSnapshot<HomeData> snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const _LoadingList();
+        }
 
-            if (snapshot.hasError) {
-              return _MessageState(
-                icon: Icons.wifi_off_rounded,
-                title: 'No pudimos cargar los restaurantes',
-                message: '${snapshot.error}',
-                onRetry: _reload,
-              );
-            }
+        if (snapshot.hasError) {
+          return _MessageState(
+            icon: Icons.wifi_off_rounded,
+            title: 'No pudimos cargar los restaurantes',
+            message: '${snapshot.error}',
+            onRetry: _reload,
+          );
+        }
 
-            final HomeData data = snapshot.data!;
+        final HomeData data = snapshot.data!;
 
-            if (data.isOutsideCoverage) {
-              return const _MessageState(
-                icon: Icons.location_off_rounded,
-                title: 'Todavia no llegamos ahi',
-                message:
-                    'Estamos empezando en esta zona. '
-                    'Pronto vamos a cubrir mas lugares.',
-              );
-            }
+        if (data.isOutsideCoverage) {
+          return const _MessageState(
+            icon: Icons.location_off_rounded,
+            title: 'Todavia no llegamos ahi',
+            message:
+                'Estamos empezando en esta zona. '
+                'Pronto vamos a cubrir mas lugares.',
+          );
+        }
 
-            final selectedCategory =
-                data.categories.any((c) => c.id == _categoryId)
-                ? _categoryId
-                : null;
-            final String query = _search.text.trim().toLowerCase();
-            final List<Restaurant> restaurants = data.restaurants
-                .where(
-                  (restaurant) =>
-                      restaurant.name.toLowerCase().contains(query) &&
-                      (!_onlyOpen || restaurant.isOpen) &&
-                      (selectedCategory == null ||
-                          restaurant.foodCategories.any(
-                            (c) => c.id == selectedCategory,
-                          )),
-                )
-                .toList();
-            final int total = restaurants.length;
-            final browsing =
-                query.isEmpty && selectedCategory == null && !_onlyOpen;
-            final open = restaurants.where((r) => r.isOpen).toList();
-            final closed = restaurants.where((r) => !r.isOpen).toList();
-            final fastest = browsing
-                ? ([...open]..sort(
-                        (a, b) => a.estimatedDeliveryMinutes.compareTo(
-                          b.estimatedDeliveryMinutes,
-                        ),
-                      ))
-                      .take(5)
-                      .toList()
-                : const <Restaurant>[];
-            const side = EdgeInsets.symmetric(horizontal: 20);
+        final selectedCategory = data.categories.any((c) => c.id == _categoryId)
+            ? _categoryId
+            : null;
+        final String query = _search.text.trim().toLowerCase();
+        final List<Restaurant> restaurants = data.restaurants
+            .where(
+              (restaurant) =>
+                  restaurant.name.toLowerCase().contains(query) &&
+                  (!_onlyOpen || restaurant.isOpen) &&
+                  (selectedCategory == null ||
+                      restaurant.foodCategories.any(
+                        (c) => c.id == selectedCategory,
+                      )),
+            )
+            .toList();
+        final int total = restaurants.length;
+        final browsing =
+            query.isEmpty && selectedCategory == null && !_onlyOpen;
+        final open = restaurants.where((r) => r.isOpen).toList();
+        final closed = restaurants.where((r) => !r.isOpen).toList();
+        final fastest = browsing
+            ? ([...open]..sort(
+                    (a, b) => a.estimatedDeliveryMinutes.compareTo(
+                      b.estimatedDeliveryMinutes,
+                    ),
+                  ))
+                  .take(5)
+                  .toList()
+            : const <Restaurant>[];
+        const side = EdgeInsets.symmetric(horizontal: 20);
 
-            return RefreshIndicator(
-              onRefresh: _reload,
-              child: ListView(
-                key: const PageStorageKey<String>('client-home'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(
-                  top: AppSpacing.sm,
-                  bottom: AppSpacing.xl,
+        return RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView(
+            key: const PageStorageKey<String>('client-home'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(
+              top: AppSpacing.sm,
+              bottom: AppSpacing.xl,
+            ),
+            children: [
+              Padding(
+                padding: side,
+                child: _Header(
+                  zone: data.zone!,
+                  categories: data.categories,
+                  selectedCategory: selectedCategory,
+                  onCategory: (id) => setState(() => _categoryId = id),
+                  search: _search,
+                  onSearch: () => setState(() {}),
                 ),
-                children: [
-                  Padding(
-                    padding: side,
-                    child: _Header(
-                      zone: data.zone!,
-                      categories: data.categories,
-                      selectedCategory: selectedCategory,
-                      onCategory: (id) => setState(() => _categoryId = id),
-                      search: _search,
-                      onSearch: () => setState(() {}),
-                    ),
-                  ),
-                  // Si el GPS no dio una ubicacion de verdad (o la dio con error
-                  // de cuadras), se dice: explica por que la lista puede no ser
-                  // la que el cliente esperaba.
-                  if (!_place.isReal || _place.isApproximate)
-                    Padding(
-                      padding: side.copyWith(top: AppSpacing.md),
-                      child: _LocationNotice(place: _place),
-                    ),
-                  if (fastest.length >= 2) ...[
-                    const SizedBox(height: 28),
-                    const Padding(
-                      padding: side,
-                      child: _Heading('Listos más rápido'),
-                    ),
-                    const SizedBox(height: 12),
-                    // Fila sin altura fija: crece con el texto grande de
-                    // accesibilidad. Son 5 tarjetas como mucho.
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: side,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 12,
-                        children: [
-                          for (final restaurant in fastest)
-                            RestaurantFeatureCard(
-                              restaurant: restaurant,
-                              onTap: () => _openRestaurant(restaurant),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 28),
-                  Padding(
-                    padding: side,
-                    child: _SectionTitle(
-                      count: total,
-                      onlyOpen: _onlyOpen,
-                      onToggle: () => setState(() => _onlyOpen = !_onlyOpen),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  if (total == 0)
-                    _MessageState(
-                      icon: query.isEmpty
-                          ? Icons.storefront_outlined
-                          : Icons.search_off_rounded,
-                      title: query.isEmpty
-                          ? selectedCategory == null
-                                ? 'No hay restaurantes disponibles'
-                                : 'No hay restaurantes en esta categoría'
-                          : 'No encontramos ese restaurante',
-                      message: query.isEmpty
-                          ? selectedCategory == null
-                                ? 'Probá actualizar en unos minutos.'
-                                : 'Probá otra categoría o elegí Todas.'
-                          : 'Probá otro nombre o borrá la búsqueda.',
-                      onRetry: browsing
-                          ? _reload
-                          : () async {
-                              _search.clear();
-                              setState(() {
-                                _categoryId = null;
-                                _onlyOpen = false;
-                              });
-                            },
-                    )
-                  else ...[
-                    for (final restaurant in open)
-                      Padding(
-                        padding: side,
-                        child: RestaurantCard(
+              ),
+              // Si el GPS no dio una ubicacion de verdad (o la dio con error
+              // de cuadras), se dice: explica por que la lista puede no ser
+              // la que el cliente esperaba.
+              if (!_place.isReal || _place.isApproximate)
+                Padding(
+                  padding: side.copyWith(top: AppSpacing.md),
+                  child: _LocationNotice(place: _place),
+                ),
+              if (fastest.length >= 2) ...[
+                const SizedBox(height: 28),
+                const Padding(
+                  padding: side,
+                  child: _Heading('Listos más rápido'),
+                ),
+                const SizedBox(height: 12),
+                // Fila sin altura fija: crece con el texto grande de
+                // accesibilidad. Son 5 tarjetas como mucho.
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: side,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
+                    children: [
+                      for (final restaurant in fastest)
+                        RestaurantFeatureCard(
                           restaurant: restaurant,
                           onTap: () => _openRestaurant(restaurant),
                         ),
-                      ),
-                    if (closed.isNotEmpty)
-                      Container(
-                        margin: side.copyWith(top: AppSpacing.md),
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF7F7F8),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 28),
+              Padding(
+                padding: side,
+                child: _SectionTitle(
+                  count: total,
+                  onlyOpen: _onlyOpen,
+                  onToggle: () => setState(() => _onlyOpen = !_onlyOpen),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              if (total == 0)
+                _MessageState(
+                  icon: query.isEmpty
+                      ? Icons.storefront_outlined
+                      : Icons.search_off_rounded,
+                  title: query.isEmpty
+                      ? selectedCategory == null
+                            ? 'No hay restaurantes disponibles'
+                            : 'No hay restaurantes en esta categoría'
+                      : 'No encontramos ese restaurante',
+                  message: query.isEmpty
+                      ? selectedCategory == null
+                            ? 'Probá actualizar en unos minutos.'
+                            : 'Probá otra categoría o elegí Todas.'
+                      : 'Probá otro nombre o borrá la búsqueda.',
+                  onRetry: browsing
+                      ? _reload
+                      : () async {
+                          _search.clear();
+                          setState(() {
+                            _categoryId = null;
+                            _onlyOpen = false;
+                          });
+                        },
+                )
+              else ...[
+                for (final restaurant in open)
+                  Padding(
+                    padding: side,
+                    child: RestaurantCard(
+                      restaurant: restaurant,
+                      onTap: () => _openRestaurant(restaurant),
+                    ),
+                  ),
+                if (closed.isNotEmpty)
+                  Container(
+                    margin: side.copyWith(top: AppSpacing.md),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF7F7F8),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            Row(
-                              children: [
-                                const Expanded(
-                                  child: Text(
-                                    'Cerrados ahora',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
+                            const Expanded(
+                              child: Text(
+                                'Cerrados ahora',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
                                 ),
-                                Text(
-                                  closed.length == 1
-                                      ? '1 local'
-                                      : '${closed.length} locales',
-                                  style: const TextStyle(
-                                    color: AppTheme.inkMuted,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            for (final restaurant in closed)
-                              RestaurantCard(
-                                restaurant: restaurant,
-                                onTap: () => _openRestaurant(restaurant),
                               ),
+                            ),
+                            Text(
+                              closed.length == 1
+                                  ? '1 local'
+                                  : '${closed.length} locales',
+                              style: const TextStyle(
+                                color: AppTheme.inkMuted,
+                                fontSize: 13,
+                              ),
+                            ),
                           ],
                         ),
-                      ),
-                    const SizedBox(height: 32),
-                    const _EndOfList(),
-                  ],
-                ],
-              ),
-            );
-          },
-        ),
-      ),
+                        for (final restaurant in closed)
+                          RestaurantCard(
+                            restaurant: restaurant,
+                            onTap: () => _openRestaurant(restaurant),
+                          ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 32),
+                const _EndOfList(),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -642,20 +620,17 @@ class _Header extends StatelessWidget {
               ),
               onPressed: () => showDialog<void>(
                 context: context,
-                builder: (context) => Theme(
-                  data: AppTheme.client(Theme.of(context)),
-                  child: AlertDialog(
-                    title: const Text('Tarifas de entrega'),
-                    content: Text(
-                      'Envío en la zona: \$${zone.deliveryFee}.\nMotorista: \$${zone.courierFee} + servicio de Toro Go: \$${zone.platformFee}.\nLa tarifa de cada restaurante puede variar; revisá su tarjeta y el total antes de confirmar.',
-                    ),
-                    actions: <Widget>[
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Entendido'),
-                      ),
-                    ],
+                builder: (context) => AlertDialog(
+                  title: const Text('Tarifas de entrega'),
+                  content: Text(
+                    'Envío en la zona: \$${zone.deliveryFee}.\nMotorista: \$${zone.courierFee} + servicio de Toro Go: \$${zone.platformFee}.\nLa tarifa de cada restaurante puede variar; revisá su tarjeta y el total antes de confirmar.',
                   ),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Entendido'),
+                    ),
+                  ],
                 ),
               ),
             ),

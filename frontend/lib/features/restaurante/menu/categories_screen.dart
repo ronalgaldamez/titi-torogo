@@ -170,10 +170,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
-    ),
+    appBar: AppBar(),
     body: SafeArea(
       top: false,
       child: Column(

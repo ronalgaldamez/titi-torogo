@@ -111,26 +111,23 @@ class _LoginScreenState extends State<LoginScreen> {
     final overlay = _registering
         ? SystemUiOverlayStyle.dark
         : SystemUiOverlayStyle.light;
-    return Theme(
-      data: AppTheme.client(Theme.of(context)),
-      child: PopScope(
-        // Atrás en «Crear cuenta» vuelve a «Entrar» en vez de cerrar la app.
-        canPop: !_registering,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) {
-            _switchMode();
-          }
-        },
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: overlay.copyWith(
-            statusBarColor: Colors.transparent,
-            systemNavigationBarColor: Colors.white,
-            systemNavigationBarIconBrightness: Brightness.dark,
-          ),
-          child: Scaffold(
-            backgroundColor: _registering ? Colors.white : AppTheme.brandNavy,
-            body: _registering ? _registerPage() : _loginPage(),
-          ),
+    return PopScope(
+      // Atrás en «Crear cuenta» vuelve a «Entrar» en vez de cerrar la app.
+      canPop: !_registering,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _switchMode();
+        }
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlay.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.white,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        ),
+        child: Scaffold(
+          backgroundColor: _registering ? Colors.white : AppTheme.brandNavy,
+          body: _registering ? _registerPage() : _loginPage(),
         ),
       ),
     );

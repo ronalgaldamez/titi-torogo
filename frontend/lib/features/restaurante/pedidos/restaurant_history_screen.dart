@@ -70,8 +70,6 @@ class _RestaurantHistoryScreenState extends State<RestaurantHistoryScreen> {
     final ready = !_loading && _error == null && history != null;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
         actions: [
           IconButton(
             tooltip: 'Actualizar historial',
