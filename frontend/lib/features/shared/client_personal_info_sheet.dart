@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_storage.dart';
 import '../../core/session.dart';
-import '../cliente/pedido/order_presentation.dart';
+import '../../core/theme.dart';
 import 'client_profile_widgets.dart';
 import '../../models/user.dart';
 import '../auth/auth_repository.dart';
@@ -64,52 +64,29 @@ class _ClientPersonalInfoSheetState extends State<ClientPersonalInfoSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final decoration = InputDecoration(
+    // UnderlineInputBorder deja la etiqueta dentro del cuadro, no en su borde.
+    const decoration = InputDecoration(
+      border: UnderlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+        borderSide: BorderSide.none,
+      ),
       floatingLabelBehavior: FloatingLabelBehavior.always,
-      labelStyle: const TextStyle(
-        color: OrderPresentation.muted,
-        fontSize: 9,
-        letterSpacing: 1.3,
-        fontWeight: FontWeight.w700,
-      ),
-      helperStyle: const TextStyle(
-        color: OrderPresentation.muted,
-        fontSize: 11,
-        height: 1.6,
-      ),
       helperMaxLines: 3,
       errorMaxLines: 3,
       counterText: '',
-      contentPadding: const EdgeInsets.only(top: 10, bottom: 14),
-      enabledBorder: UnderlineInputBorder(
-        borderSide: BorderSide(
-          color: OrderPresentation.muted.withValues(alpha: .47),
-        ),
-      ),
-      focusedBorder: const UnderlineInputBorder(
-        borderSide: BorderSide(color: OrderPresentation.coral),
-      ),
-      disabledBorder: const UnderlineInputBorder(
-        borderSide: BorderSide(color: OrderPresentation.line),
-      ),
     );
     return PopScope(
       canPop: !_saving,
       child: Form(
         key: _form,
         child: ProfileSheet(
-          title: 'Lo tuyo',
+          title: 'Editar perfil',
           onClose: _saving ? null : () => Navigator.pop(context),
           children: [
-            const SizedBox(height: 6),
             TextFormField(
               controller: _name,
               enabled: !_saving,
-              style: const TextStyle(
-                fontSize: 16,
-                color: OrderPresentation.ink,
-              ),
-              decoration: decoration.copyWith(labelText: 'NOMBRE'),
+              decoration: decoration.copyWith(labelText: 'Nombre'),
               autofillHints: const [AutofillHints.name],
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
@@ -125,22 +102,15 @@ class _ClientPersonalInfoSheetState extends State<ClientPersonalInfoSheet> {
                 return null;
               },
             ),
-            const SizedBox(height: 23),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _phone,
               enabled: !_saving,
-              style: const TextStyle(
-                fontSize: 16,
-                color: OrderPresentation.ink,
-              ),
               decoration: decoration.copyWith(
-                labelText: 'TELÉFONO · OPCIONAL',
+                labelText: 'Teléfono (opcional)',
                 hintText: 'Ej. 7123 4567',
-                hintStyle: const TextStyle(
-                  color: OrderPresentation.muted,
-                  fontSize: 16,
-                ),
-                helperText: 'El Salvador · 8 dígitos o +503.',
+                helperText:
+                    '8 dígitos o +503. Tu motorista podrá llamarte solo durante tu pedido.',
               ),
               autofillHints: const [AutofillHints.telephoneNumber],
               keyboardType: TextInputType.phone,
@@ -156,21 +126,18 @@ class _ClientPersonalInfoSheetState extends State<ClientPersonalInfoSheet> {
                 return null;
               },
             ),
-            const SizedBox(height: 23),
+            const SizedBox(height: 16),
             TextFormField(
               initialValue: widget.user.email,
               readOnly: true,
-              style: const TextStyle(
-                fontSize: 13,
-                color: OrderPresentation.muted,
-              ),
+              style: const TextStyle(color: AppTheme.inkMuted),
               decoration: decoration.copyWith(
-                labelText: 'CORREO ELECTRÓNICO',
+                labelText: 'Correo electrónico',
                 helperText: 'El correo no se puede cambiar desde el perfil.',
                 suffixIcon: const Icon(
                   Icons.lock_outline_rounded,
                   size: 18,
-                  color: OrderPresentation.muted,
+                  color: AppTheme.inkMuted,
                 ),
               ),
             ),
@@ -181,8 +148,8 @@ class _ClientPersonalInfoSheetState extends State<ClientPersonalInfoSheet> {
                 child: Text(
                   _error!,
                   style: const TextStyle(
-                    fontSize: 11,
-                    color: OrderPresentation.coral,
+                    fontSize: 14,
+                    color: AppTheme.coralDeep,
                   ),
                 ),
               ),
@@ -197,7 +164,7 @@ class _ClientPersonalInfoSheetState extends State<ClientPersonalInfoSheet> {
               onPressed: _saving ? null : () => Navigator.pop(context),
               child: const Text(
                 'Volver al perfil',
-                style: TextStyle(fontSize: 12, color: OrderPresentation.muted),
+                style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
               ),
             ),
           ],

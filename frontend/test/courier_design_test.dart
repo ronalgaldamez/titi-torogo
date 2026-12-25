@@ -7,9 +7,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:torogo/features/motorizado/courier_presentation.dart';
 import 'package:torogo/features/motorizado/courier_screen.dart';
 
 void main() {
+  testWidgets('El GPS no se muestra activo cuando ya se detuvo', (
+    tester,
+  ) async {
+    for (final (onStart, expected) in [
+      (null, 'GPS activo'),
+      (() {}, 'GPS detenido'),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: CourierGpsLabel(
+              message: 'GPS activo · Disponible para recibir pedidos cerca.',
+              onStart: onStart,
+            ),
+          ),
+        ),
+      );
+      expect(find.text(expected), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+    }
+  });
+
   testWidgets(
     'Diseño del motorizado conserva disponibilidad, filtros y cierre de sesión en pantalla pequeña',
     (tester) async {
@@ -116,7 +139,7 @@ void main() {
         );
         await tester.tap(find.byTooltip('Actualizar'));
         await tester.pumpAndSettle();
-        expect(find.text('Mi día.'), findsOneWidget);
+        expect(find.text('No disponible'), findsOneWidget);
         expect(find.text(r'$3.30'), findsOneWidget);
         await tapVisible(find.byType(Switch));
         expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
@@ -125,23 +148,24 @@ void main() {
         expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
         expect(available, isTrue);
         await tapVisible(find.text('Historial'));
-        expect(find.text('Tus entregas.'), findsOneWidget);
-        await tapVisible(find.text('Cancelados'));
+        expect(find.text('Tus entregas'), findsOneWidget);
+        await tapVisible(find.byType(DropdownButton<String>));
+        await tapVisible(find.text('Cancelados').last);
         expect(historyRequests.last['status'], 'cancelled');
-        await tapVisible(find.byType(DropdownButtonFormField<String>));
-        await tapVisible(find.text('Últimos 7 días').last);
+        await tapVisible(find.text('Últimos 7 días'));
         expect(historyRequests.last['period'], 'week');
         await tapVisible(find.text('Perfil'));
-        await tapVisible(find.text('Información personal'));
-        expect(find.text('CORREO ELECTRÓNICO'), findsOneWidget);
+        await tapVisible(find.text('Datos personales'));
+        expect(find.text('Correo electrónico'), findsOneWidget);
         expect(find.byType(TextField), findsNothing);
         await tapVisible(find.text('Volver al perfil'));
         await tapVisible(find.text('Cerrar sesión'));
-        await tapVisible(find.text('Me quedo aquí'));
+        await tapVisible(find.text('Me quedo por aquí'));
         expect(logouts, 0);
         await tapVisible(find.text('Cerrar sesión'));
         await tapVisible(find.text('Sí, cerrar sesión'));
         expect(logouts, 1);
+        await tester.pump(const Duration(milliseconds: 300));
         await tester.pumpWidget(const SizedBox.shrink());
         expect(tester.takeException(), isNull);
       }, () => client);

@@ -85,6 +85,10 @@ void main() {
         int submissions = 0;
         Map<String, dynamic>? originalBody;
         final MockClient client = MockClient((http.Request request) async {
+          // Los mosaicos del mapa de la dirección no se piden en pruebas.
+          if (request.url.host == 'tile.openstreetmap.org') {
+            return http.Response('', 404);
+          }
           if (request.method == 'GET' && request.url.path.endsWith('/me')) {
             return http.Response(jsonEncode(<String, int>{'id': 9}), 200);
           }
@@ -102,7 +106,27 @@ void main() {
             return http.Response(
               jsonEncode(<String, dynamic>{
                 'restaurant': restaurant,
-                'categories': <dynamic>[],
+                'categories': <dynamic>[
+                  <String, dynamic>{
+                    'id': 1,
+                    'name': 'Menú',
+                    'sort_order': 0,
+                    'products': <dynamic>[
+                      for (final (id, name, available) in <(int, String, bool)>[
+                        (3, 'Sub de pollo', true),
+                        (8, 'Horchata', true),
+                        (9, 'Agotado', false),
+                      ])
+                        <String, dynamic>{
+                          'id': id,
+                          'name': name,
+                          'price': id == 3 ? '4.00' : '1.75',
+                          'is_available': available,
+                          'sort_order': id,
+                        },
+                    ],
+                  },
+                ],
               }),
               200,
             );
@@ -143,6 +167,7 @@ void main() {
                 'expected_unit_price': submissions == 1 ? '4.00' : '5.50',
               },
             ]);
+            expect(body['notes'], submissions == 1 ? 'Sin cebolla' : isNotNull);
             expect(body.containsKey('total'), isFalse);
             expect(body['tip_amount'], '1.00');
             expect(body['expected_delivery_fee'], '2.00');
@@ -201,12 +226,31 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text(r'$6.00'), findsOneWidget);
           expect(find.text('Tu pedido'), findsOneWidget);
+          // Sugiere lo disponible que todavía no está en el carrito.
+          expect(find.byTooltip('Agregar Horchata'), findsOneWidget);
+          expect(find.byTooltip('Agregar Sub de pollo'), findsNothing);
+          expect(find.byTooltip('Agregar Agotado'), findsNothing);
+          final notes = find.byKey(const ValueKey('checkout-notes'));
+          await tester.scrollUntilVisible(
+            notes,
+            120,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.enterText(notes, '  Sin cebolla ');
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.text('Propina al motorista'),
+            120,
+            scrollable: find.byType(Scrollable).first,
+          );
           expect(find.text('Propina al motorista'), findsOneWidget);
           await tester.scrollUntilVisible(
             find.text('Resumen'),
             120,
             scrollable: find.byType(Scrollable).first,
           );
+          await tester.ensureVisible(find.text('Resumen'));
+          await tester.pumpAndSettle();
           expect(find.text('Resumen').hitTestable(), findsOneWidget);
           expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -218,27 +262,36 @@ void main() {
             );
             await tester.tap(find.widgetWithText(ChoiceChip, 'Otro monto'));
             await tester.pumpAndSettle();
-            await tester.enterText(find.byType(TextField), '-1');
+            await tester.enterText(
+              find.widgetWithText(TextField, 'Propina personalizada'),
+              '-1',
+            );
             await tester.pumpAndSettle();
             expect(
               tester
                   .widget<FilledButton>(
-                    find.widgetWithText(FilledButton, 'Confirmar pedido'),
+                    find.widgetWithText(FilledButton, 'Hacer pedido'),
                   )
                   .onPressed,
               isNull,
             );
-            await tester.enterText(find.byType(TextField), '1.234');
+            await tester.enterText(
+              find.widgetWithText(TextField, 'Propina personalizada'),
+              '1.234',
+            );
             await tester.pumpAndSettle();
             expect(
               tester
                   .widget<FilledButton>(
-                    find.widgetWithText(FilledButton, 'Confirmar pedido'),
+                    find.widgetWithText(FilledButton, 'Hacer pedido'),
                   )
                   .onPressed,
               isNull,
             );
-            await tester.enterText(find.byType(TextField), '1,25');
+            await tester.enterText(
+              find.widgetWithText(TextField, 'Propina personalizada'),
+              '1,25',
+            );
             await tester.pumpAndSettle();
             expect(find.text(r'$7.25'), findsOneWidget);
           }
@@ -249,15 +302,21 @@ void main() {
 
           final Finder confirm = find.widgetWithText(
             FilledButton,
-            'Confirmar pedido',
+            'Hacer pedido',
           );
           final Rect confirmPosition = tester.getRect(confirm);
           expect(confirm.hitTestable(), findsOneWidget);
           expect(
-            find.ancestor(of: confirm, matching: find.byType(ListView)),
+            find.ancestor(
+              of: confirm,
+              matching: find.byType(SingleChildScrollView),
+            ),
             findsNothing,
           );
-          await tester.drag(find.byType(ListView), const Offset(0, -300));
+          await tester.drag(
+            find.byType(SingleChildScrollView).first,
+            const Offset(0, -300),
+          );
           await tester.pumpAndSettle();
           expect(tester.getRect(confirm), confirmPosition);
           await tester.tap(confirm);
@@ -359,15 +418,18 @@ void main() {
               });
               await tester.pumpAndSettle();
               await tester.scrollUntilVisible(
-                find.byTooltip('Quitar plato').first,
+                find.byTooltip('Quitar una unidad de Sub de pollo'),
                 -200,
+                scrollable: find.byType(Scrollable).first,
               );
-              await tester.tap(find.byTooltip('Quitar plato').first);
+              await tester.tap(
+                find.byTooltip('Quitar una unidad de Sub de pollo'),
+              );
               await tester.pumpAndSettle();
               expect(activeContainer.read(cartProvider).quantityOf(3), 0);
               final Finder confirmAgain = find.widgetWithText(
                 FilledButton,
-                'Confirmar pedido',
+                'Hacer pedido',
               );
               expect(confirmAgain.hitTestable(), findsOneWidget);
               await tester.tap(confirmAgain);

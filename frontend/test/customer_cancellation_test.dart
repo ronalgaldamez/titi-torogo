@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torogo/core/theme.dart';
 import 'package:torogo/features/cliente/pedido/order_tracking_screen.dart';
 
+import 'map_tile.dart';
+
 Map<String, dynamic> order(String status) => {
   'id': 35,
   'status': status,
@@ -46,6 +48,9 @@ void main() {
         var status = 'pending';
         var requests = 0;
         final client = MockClient((request) async {
+          if (request.url.host == 'tile.openstreetmap.org') {
+            return mapTile();
+          }
           if (request.method == 'POST') {
             expect(request.url.path, '/api/orders/35/cancel');
             requests++;

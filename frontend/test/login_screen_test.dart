@@ -58,7 +58,9 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Crear cuenta'));
+      await tester.ensureVisible(find.text('Crear cuenta nueva'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Crear cuenta nueva'));
       await tester.pumpAndSettle();
       final fields = find.byType(TextFormField);
       Future<void> enter(int index, String value) async {
@@ -103,7 +105,7 @@ void main() {
       await submit();
       expect(requests, 2);
       expect(
-        tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
+        tester.widget<TextButton>(find.byType(TextButton)).onPressed,
         isNull,
       );
       expect(
@@ -134,8 +136,8 @@ void main() {
       expect(await storage.readRole(), 'client');
       tester.view.viewInsets = const FakeViewPadding(bottom: 280);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Iniciar sesión'));
-      await tester.tap(find.text('Iniciar sesión'));
+      await tester.ensureVisible(find.text('¿Ya tenés cuenta? Entrá'));
+      await tester.tap(find.text('¿Ya tenés cuenta? Entrá'));
       await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(
@@ -169,7 +171,7 @@ void main() {
         ),
       );
       expect(find.textContaining('Pedí cerca.'), findsOneWidget);
-      final submit = find.widgetWithText(FilledButton, 'Puyale, pedí ya');
+      final submit = find.widgetWithText(FilledButton, 'Entrar');
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pumpAndSettle();
@@ -188,12 +190,36 @@ void main() {
       );
       tester.view.viewInsets = const FakeViewPadding(bottom: 280);
       await tester.pumpAndSettle();
-      final explore = find.text('Primero quiero explorar');
+      final explore = find.text('Ver restaurantes sin cuenta');
       await tester.ensureVisible(explore);
+      await tester.pumpAndSettle();
       await tester.tap(explore);
       await tester.pump();
       expect(explored, isTrue);
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Atrás en Crear cuenta vuelve a Entrar y conserva el correo', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: LoginScreen(onAuthenticated: (_) {}, onSkip: () {}),
+      ),
+    );
+    await tester.tap(find.text('Crear cuenta nueva'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(1), 'yo@example.com');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Entrá a tu cuenta'), findsOneWidget);
+    expect(find.text('yo@example.com'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

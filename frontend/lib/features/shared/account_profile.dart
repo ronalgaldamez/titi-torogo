@@ -1,19 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/api_client.dart';
 import '../../core/auth_storage.dart';
 import '../../core/session.dart';
-import '../motorizado/courier_presentation.dart';
+import '../../core/theme.dart';
+import '../cliente/direcciones/addresses_screen.dart';
+import '../cliente/pedido/order_repository.dart';
 import '../motorizado/courier_profile_content.dart';
 import '../../models/user.dart';
 import 'client_personal_info_sheet.dart';
 import 'client_profile_widgets.dart';
-import '../cliente/pedido/order_presentation.dart';
 
 class AccountProfile extends StatefulWidget {
   const AccountProfile({
     required this.onLogout,
+    this.onOrders,
     this.courier = false,
     super.key,
   });
@@ -21,6 +26,9 @@ class AccountProfile extends StatefulWidget {
   final bool courier;
 
   final VoidCallback? onLogout;
+
+  /// Lleva a la pestaña de pedidos del cliente.
+  final VoidCallback? onOrders;
 
   @override
   State<AccountProfile> createState() => _AccountProfileState();
@@ -30,11 +38,38 @@ class _AccountProfileState extends State<AccountProfile> {
   late Future<User> _user;
   int _avatar = 0;
   bool _savingAvatar = false;
+  ClientStats? _stats;
+
+  ThemeData get _theme => AppTheme.client(Theme.of(context));
 
   @override
   void initState() {
     super.initState();
     _user = _load();
+    if (!widget.courier) {
+      unawaited(_loadStats());
+    }
+  }
+
+  /// Un adorno del perfil: si falla, simplemente no se muestra.
+  Future<void> _loadStats() async {
+    try {
+      final api = await Session(AuthStorage()).client();
+      final delivered = (await OrderRepository(
+        api,
+      ).loadHistory()).where((order) => order.status == 'delivered');
+      final stats = (
+        orders: delivered.length,
+        restaurants: {
+          for (final order in delivered) order.restaurant.id,
+        }.length,
+      );
+      if (mounted) {
+        setState(() => _stats = stats);
+      }
+    } on ApiException catch (error) {
+      debugPrint('Perfil: no se pudo contar los pedidos ($error)');
+    }
   }
 
   Future<User> _load() async {
@@ -51,12 +86,12 @@ class _AccountProfileState extends State<AccountProfile> {
     final selected = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: OrderPresentation.surface,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetContext) => Theme(
-        data: OrderPresentation.theme(context),
+        data: _theme,
         child: ClientAvatarSheet(
           selected: _avatar,
           avatarBuilder: (index, size) =>
@@ -105,17 +140,11 @@ class _AccountProfileState extends State<AccountProfile> {
     }
   }
 
-  Widget _profileAvatar(String initials, int index, {double size = 84}) =>
+  Widget _profileAvatar(String initials, int index, {required double size}) =>
       ClipRRect(
-        borderRadius: BorderRadius.circular(
-          size == 84
-              ? 26
-              : size == 75
-              ? 23
-              : 18,
-        ),
+        borderRadius: BorderRadius.circular(size / 2),
         child: ColoredBox(
-          color: OrderPresentation.ink,
+          color: AppTheme.fill,
           child: SizedBox(
             width: size,
             height: size,
@@ -124,8 +153,8 @@ class _AccountProfileState extends State<AccountProfile> {
                     child: Text(
                       initials,
                       style: TextStyle(
-                        color: OrderPresentation.background,
-                        fontSize: size == 84 || size == 75 ? 26 : 20,
+                        color: AppTheme.ink,
+                        fontSize: size == 96 ? 32 : 20,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -1,
                       ),
@@ -146,12 +175,12 @@ class _AccountProfileState extends State<AccountProfile> {
         isScrollControlled: true,
         isDismissible: false,
         enableDrag: false,
-        backgroundColor: OrderPresentation.surface,
+        backgroundColor: Colors.white,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         builder: (_) => Theme(
-          data: OrderPresentation.theme(context),
+          data: _theme,
           child: ClientPersonalInfoSheet(user: user),
         ),
       );
@@ -168,12 +197,12 @@ class _AccountProfileState extends State<AccountProfile> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: OrderPresentation.surface,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetContext) => Theme(
-        data: OrderPresentation.theme(context),
+        data: _theme,
         child: CourierPersonalInfoSheet(user: user),
       ),
     );
@@ -181,93 +210,89 @@ class _AccountProfileState extends State<AccountProfile> {
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: OrderPresentation.theme(context),
+    data: _theme,
     child: DefaultTextStyle.merge(
-      style: const TextStyle(color: OrderPresentation.ink),
-      child: ColoredBox(
-        color: OrderPresentation.background,
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              if (widget.courier)
-                const CourierBrandHeader()
-              else
-                const OrderBrandHeader(),
-              Expanded(
-                child: FutureBuilder<User>(
-                  future: _user,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (snapshot.hasError) {
-                      final error = snapshot.error;
-                      return SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          children: [
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                error is ApiException
-                                    ? error.message
-                                    : 'No pudimos cargar tu perfil.',
-                                textAlign: TextAlign.center,
-                              ),
+      style: const TextStyle(color: AppTheme.ink),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: ColoredBox(
+          color: Colors.white,
+          child: SafeArea(
+            bottom: false,
+            child: Container(
+              color: AppTheme.fill,
+              constraints: const BoxConstraints.expand(),
+              child: FutureBuilder<User>(
+                future: _user,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snapshot.hasError) {
+                    final error = snapshot.error;
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              error is ApiException
+                                  ? error.message
+                                  : 'No pudimos cargar tu perfil.',
+                              textAlign: TextAlign.center,
                             ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              final pending = _load();
+                              setState(() {
+                                _user = pending;
+                              });
+                            },
+                            child: const Text('Reintentar'),
+                          ),
+                          if (widget.onLogout != null)
                             TextButton(
-                              onPressed: () {
-                                final pending = _load();
-                                setState(() {
-                                  _user = pending;
-                                });
-                              },
-                              child: const Text('Reintentar'),
+                              onPressed: widget.onLogout,
+                              child: const Text('Cerrar sesión'),
                             ),
-                            if (widget.onLogout != null)
-                              TextButton(
-                                onPressed: widget.onLogout,
-                                child: const Text('Cerrar sesión'),
-                              ),
-                          ],
-                        ),
-                      );
-                    }
-                    final user = snapshot.data!;
-                    final names = user.name
-                        .trim()
-                        .split(RegExp(r'\s+'))
-                        .where((name) => name.isNotEmpty);
-                    final initials = names.isEmpty
-                        ? '?'
-                        : names
-                              .take(2)
-                              .map((name) => name.characters.first)
-                              .join()
-                              .toUpperCase();
-                    if (widget.courier) {
-                      return CourierProfileContent(
-                        user: user,
-                        avatar: _profileAvatar(initials, _avatar, size: 75),
-                        savingAvatar: _savingAvatar,
-                        onAvatar: () => _chooseAvatar(user, initials),
-                        onPersonalInfo: () => _showPersonalInfo(user),
-                        onLogout: widget.onLogout,
-                      );
-                    }
-                    return ClientProfileContent(
-                      user: user,
-                      avatar: _profileAvatar(initials, _avatar),
-                      savingAvatar: _savingAvatar,
-                      onAvatar: () => _chooseAvatar(user, initials),
-                      onPersonalInfo: () => _showPersonalInfo(user),
-                      onLogout: widget.onLogout,
+                        ],
+                      ),
                     );
-                  },
-                ),
+                  }
+                  final user = snapshot.data!;
+                  final names = user.name
+                      .trim()
+                      .split(RegExp(r'\s+'))
+                      .where((name) => name.isNotEmpty);
+                  final initials = names.isEmpty
+                      ? '?'
+                      : names
+                            .take(2)
+                            .map((name) => name.characters.first)
+                            .join()
+                            .toUpperCase();
+                  return ClientProfileContent(
+                    user: user,
+                    avatar: _profileAvatar(initials, _avatar, size: 96),
+                    stats: _stats,
+                    savingAvatar: _savingAvatar,
+                    onAvatar: () => _chooseAvatar(user, initials),
+                    onOrders: widget.onOrders,
+                    onAddresses: widget.courier
+                        ? null
+                        : () => Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AddressesScreen(),
+                            ),
+                          ),
+                    onPersonalInfo: () => _showPersonalInfo(user),
+                    onLogout: widget.onLogout,
+                  );
+                },
               ),
-            ],
+            ),
           ),
         ),
       ),

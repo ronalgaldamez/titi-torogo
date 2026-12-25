@@ -81,8 +81,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await revealProfileControl(tester, find.text('Información personal'));
-        await tester.tap(find.text('Información personal'));
+        await revealProfileControl(tester, find.text('Datos personales'));
+        await tester.tap(find.text('Datos personales'));
         await tester.pumpAndSettle();
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), ' ');
@@ -122,9 +122,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(saves, 2);
         expect(find.text('Tus datos se guardaron.'), findsOneWidget);
-        expect(find.text('Ronald\nGaldámez.'), findsOneWidget);
-        await revealProfileControl(tester, find.text('Información personal'));
-        await tester.tap(find.text('Información personal'));
+        expect(find.text('Ronald Galdámez'), findsOneWidget);
+        await revealProfileControl(tester, find.text('Datos personales'));
+        await tester.tap(find.text('Datos personales'));
         await tester.pumpAndSettle();
         expect(
           tester
@@ -166,8 +166,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await revealProfileControl(tester, find.text('Información personal'));
-      await tester.tap(find.text('Información personal'));
+      await revealProfileControl(tester, find.text('Datos personales'));
+      await tester.tap(find.text('Datos personales'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Guardar cambios'));
       await tester.pumpAndSettle();
@@ -220,8 +220,8 @@ void main() {
       }
 
       await openProfile();
-      await revealProfileControl(tester, find.text('Elegí tu avatar'));
-      await tester.tap(find.text('Elegí tu avatar'));
+      await revealProfileControl(tester, find.byTooltip('Cambiar avatar'));
+      await tester.tap(find.byTooltip('Cambiar avatar'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Avatar 2'));
       await tester.pumpAndSettle();
@@ -239,10 +239,10 @@ void main() {
             .assetName,
         'assets/avatars/avatar_2.png',
       );
-      await revealProfileControl(tester, find.text('Información personal'));
-      await tester.tap(find.text('Información personal'));
+      await revealProfileControl(tester, find.text('Datos personales'));
+      await tester.tap(find.text('Datos personales'));
       await tester.pumpAndSettle();
-      expect(find.text('CORREO ELECTRÓNICO'), findsOneWidget);
+      expect(find.text('Correo electrónico'), findsOneWidget);
       expect(find.byType(TextFormField), findsNWidgets(3));
       final email = tester.widget<TextField>(find.byType(TextField).last);
       expect(email.readOnly, isTrue);
@@ -253,8 +253,8 @@ void main() {
       userId = 2;
       await openProfile();
       expect(find.text('CD'), findsOneWidget);
-      await revealProfileControl(tester, find.text('Elegí tu avatar'));
-      await tester.tap(find.text('Elegí tu avatar'));
+      await revealProfileControl(tester, find.byTooltip('Cambiar avatar'));
+      await tester.tap(find.byTooltip('Cambiar avatar'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Avatar 1'));
       await tester.pumpAndSettle();
@@ -274,8 +274,37 @@ void main() {
     bool fail = true;
     bool logout = false;
     final client = MockClient((request) async {
-      expect(request.url.path.endsWith('/me'), isTrue);
       expect(request.headers['Authorization'], 'Bearer test');
+      if (request.url.path.endsWith('/orders')) {
+        expect(request.url.queryParameters['scope'], 'history');
+        Map<String, dynamic> order(int id, int restaurant, String status) => {
+          'id': id,
+          'status': status,
+          'status_label': status,
+          'is_active': false,
+          'restaurant': {
+            'id': restaurant,
+            'name': 'Local',
+            'address': 'Centro',
+            'latitude': 14.1,
+            'longitude': -89.1,
+          },
+          'items': <dynamic>[],
+          'payment_method': 'cash',
+        };
+        return http.Response(
+          jsonEncode({
+            'orders': [
+              order(1, 1, 'delivered'),
+              order(2, 1, 'delivered'),
+              order(3, 2, 'delivered'),
+              order(4, 3, 'cancelled'),
+            ],
+          }),
+          200,
+        );
+      }
+      expect(request.url.path.endsWith('/me'), isTrue);
       return fail
           ? http.Response('{"message":"Sin conexión"}', 503)
           : http.Response(
@@ -298,8 +327,12 @@ void main() {
       fail = false;
       await tester.tap(find.text('Reintentar'));
       await tester.pumpAndSettle();
-      expect(find.text('Cliente\nDemo.'), findsOneWidget);
+      expect(find.text('Cliente Demo'), findsOneWidget);
       expect(find.text('CD'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      expect(find.text('pedidos entregados'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('negocios locales apoyados'), findsOneWidget);
       expect(find.text('cliente@torogo.local'), findsOneWidget);
       expect(find.text('Sin conexión'), findsNothing);
       expect(tester.takeException(), isNull);

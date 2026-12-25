@@ -10,6 +10,8 @@ import 'package:torogo/features/cliente/pedido/my_orders_screen.dart';
 import 'package:torogo/features/cliente/pedido/my_orders_content.dart';
 import 'package:torogo/models/order.dart';
 
+import 'map_tile.dart';
+
 Future<void> revealOrderControl(
   WidgetTester tester,
   Finder control, {
@@ -113,66 +115,48 @@ void main() {
     },
   );
 
-  testWidgets(
-    'El diseño abre seguimiento y permite volver desde la navegación',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
-      var destination = 1;
-      final client = MockClient((request) async {
-        if (request.url.path.endsWith('/orders/1')) {
-          return http.Response(
-            jsonEncode({'order': order(1, 'preparing', 'En preparación')}),
-            200,
-          );
-        }
+  testWidgets('El diseño abre seguimiento y permite volver', (tester) async {
+    SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+    final client = MockClient((request) async {
+      if (request.url.host == 'tile.openstreetmap.org') {
+        return mapTile();
+      }
+      if (request.url.path.endsWith('/orders/1')) {
         return http.Response(
-          jsonEncode({
-            'orders': request.url.queryParameters['scope'] == 'history'
-                ? []
-                : [order(1, 'preparing', 'En preparación')],
-          }),
+          jsonEncode({'order': order(1, 'preparing', 'En preparación')}),
           200,
         );
-      });
-      addTearDown(client.close);
-      await http.runWithClient(() async {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light(),
-            home: MyOrdersScreen(
-              onDestinationSelected: (index) => destination = index,
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Lo que se viene. Lo que ya disfrutaste.'),
-          findsOneWidget,
-        );
-        final tracking = find.text('Ver seguimiento');
-        await revealOrderControl(tester, tracking);
-        await tester.tap(tracking);
-        await tester.pumpAndSettle();
-        expect(find.textContaining('Tu antojo,'), findsOneWidget);
-        expect(find.text('Dónde va tu pedido'), findsOneWidget);
-        await tester.tap(find.text('Perfil'));
-        await tester.pumpAndSettle();
-        expect(destination, 2);
-        await revealOrderControl(
-          tester,
-          find.text('Lo que se viene. Lo que ya disfrutaste.'),
-          delta: -180,
-        );
-        expect(
-          find.text('Lo que se viene. Lo que ya disfrutaste.'),
-          findsOneWidget,
-        );
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-      }, () => client);
-    },
-  );
+      }
+      return http.Response(
+        jsonEncode({
+          'orders': request.url.queryParameters['scope'] == 'history'
+              ? []
+              : [order(1, 'preparing', 'En preparación')],
+        }),
+        200,
+      );
+    });
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.light(), home: const MyOrdersScreen()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Mis pedidos'), findsOneWidget);
+      final tracking = find.text('Ver seguimiento');
+      await revealOrderControl(tester, tracking);
+      await tester.tap(tracking);
+      await tester.pumpAndSettle();
+      expect(find.text('Preparando tu comida'), findsOneWidget);
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      await revealOrderControl(tester, find.text('Mis pedidos'), delta: -180);
+      expect(find.text('Mis pedidos'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    }, () => client);
+  });
 
   testWidgets(
     'Mis pedidos refleja vencimientos sin actualizar y conserva datos si falla la red',
@@ -282,7 +266,7 @@ void main() {
       await tester.pumpAndSettle();
       for (var index = 0; index < 4; index++) {
         final control = find.byKey(ValueKey('order-filter-$index'));
-        expect(control.hitTestable(), findsOneWidget);
+        await revealOrderControl(tester, control);
         expect(tester.getSize(control).width, greaterThanOrEqualTo(48));
         expect(tester.getSize(control).height, greaterThanOrEqualTo(48));
       }

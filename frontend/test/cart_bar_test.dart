@@ -1,13 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torogo/core/theme.dart';
 import 'package:torogo/features/cliente/carrito/cart_provider.dart';
-import 'package:torogo/features/cliente/carrito/cart_sheet.dart';
+import 'package:torogo/features/cliente/carrito/cart_bar.dart';
 import 'package:torogo/features/cliente/checkout_appearance.dart';
+import 'package:torogo/features/cliente/pedido/checkout_screen.dart';
 import 'package:torogo/models/product.dart';
 
 const _product = Product(
@@ -17,16 +16,6 @@ const _product = Product(
   isAvailable: true,
   sortOrder: 0,
 );
-
-class _SlowCartNotifier extends CartNotifier {
-  final saved = Completer<void>();
-
-  @override
-  Future<void> clear() async {
-    await super.clear();
-    await saved.future;
-  }
-}
 
 void main() {
   test(
@@ -55,61 +44,73 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Los controles del carrito tienen 48 px y actualizan cantidades',
-    (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(320, 640);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      SharedPreferences.setMockInitialValues(<String, Object>{});
-      final ProviderContainer container = ProviderContainer();
-      addTearDown(container.dispose);
-      await tester.runAsync(() async {
-        await container
-            .read(cartProvider.notifier)
-            .add(_product, restaurantId: 7, restaurantName: 'Restaurante');
-      });
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            theme: AppTheme.light(),
-            home: const Scaffold(body: CartSheet()),
+  testWidgets('La barra abre el pedido, cambia cantidades y lo vacía', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Sin sesión: el carrito tiene que poder verse y editarse igual.
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.runAsync(
+      () => container
+          .read(cartProvider.notifier)
+          .add(_product, restaurantId: 7, restaurantName: 'Restaurante'),
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(
+            body: Text('Menú'),
+            bottomNavigationBar: CartBar(restaurantId: 7),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      final Finder add = find.byTooltip('Agregar una unidad de Sub de pollo');
-      final Finder remove = find.byTooltip('Quitar una unidad de Sub de pollo');
-      for (final Finder control in <Finder>[add, remove]) {
-        expect(tester.getSize(control).width, greaterThanOrEqualTo(48));
-        expect(tester.getSize(control).height, greaterThanOrEqualTo(48));
-      }
-      await tester.tap(add);
-      await tester.pumpAndSettle();
-      expect(container.read(cartProvider).quantityOf(3), 2);
-      await tester.tap(remove);
-      await tester.pumpAndSettle();
-      expect(container.read(cartProvider).quantityOf(3), 1);
-      expect(find.text('Continuar a la entrega'), findsOneWidget);
-      expect(find.byTooltip('Cerrar carrito'), findsOneWidget);
-      expect(
-        find.text('El envío se calcula al elegir la dirección.'),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('Ver pedido'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CheckoutScreen), findsOneWidget);
+    expect(find.text('Agregar más platos'), findsOneWidget);
+    final add = find.byTooltip('Agregar una unidad de Sub de pollo');
+    final remove = find.byTooltip('Quitar una unidad de Sub de pollo');
+    for (final control in [add, remove]) {
+      expect(tester.getSize(control).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(control).height, greaterThanOrEqualTo(48));
+    }
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(container.read(cartProvider).quantityOf(3), 2);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(container.read(cartProvider).quantityOf(3), 1);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Hacer pedido'),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.text('Vaciar carrito'));
+    await tester.pumpAndSettle();
+    expect(container.read(cartProvider).isEmpty, isTrue);
+    expect(find.text('Tu carrito está vacío.'), findsOneWidget);
+    expect(find.text('Hacer pedido'), findsNothing);
+    await tester.tap(find.text('Volver al menú'));
+    await tester.pumpAndSettle();
+    expect(find.text('Menú').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-  testWidgets('Vaciar carrito cierra la hoja al terminar un guardado lento', (
+  testWidgets('Desde la carta de otro local no ofrece agregar más platos', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    final notifier = _SlowCartNotifier();
-    final container = ProviderContainer(
-      overrides: [cartProvider.overrideWith(() => notifier)],
-    );
+    final container = ProviderContainer();
     addTearDown(container.dispose);
     await tester.runAsync(
       () => container
@@ -120,20 +121,15 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: const MaterialApp(
-          home: Scaffold(body: Text('Menú'), bottomNavigationBar: CartBar()),
+          home: Scaffold(bottomNavigationBar: CartBar(restaurantId: 8)),
         ),
       ),
     );
+    expect(find.text('Pedido de Restaurante'), findsOneWidget);
     await tester.tap(find.text('Ver pedido'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Vaciar carrito'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tu carrito está vacío.'), findsOneWidget);
-
-    notifier.saved.complete();
-    await tester.pumpAndSettle();
-    expect(find.byType(CartSheet), findsNothing);
-    expect(find.text('Menú').hitTestable(), findsOneWidget);
+    expect(find.byType(CheckoutScreen), findsOneWidget);
+    expect(find.text('Agregar más platos'), findsNothing);
   });
 
   testWidgets('La miniatura limita ambas dimensiones según la densidad', (
@@ -149,8 +145,8 @@ void main() {
     );
     final image = tester.widget<Image>(find.byType(Image));
     final provider = image.image as ResizeImage;
-    expect(provider.width, 162);
-    expect(provider.height, 162);
+    expect(provider.width, 192);
+    expect(provider.height, 192);
     expect(provider.policy, ResizeImagePolicy.fit);
   });
 }

@@ -4,18 +4,17 @@ import 'package:flutter/services.dart';
 import '../../../core/api_client.dart';
 import '../../../core/location.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/torogo_wordmark.dart';
 import '../../../core/widgets/food_category_icon.dart';
 import '../../../models/delivery_zone.dart';
 import '../../../models/restaurant.dart';
 import '../../../models/food_category.dart';
 import '../pedido/my_orders_screen.dart';
-import '../pedido/order_presentation.dart';
 import '../../shared/account_profile.dart';
 import '../../shared/client_profile_widgets.dart';
 import '../restaurante/restaurant_detail_screen.dart';
 import 'home_repository.dart';
 import 'widgets/restaurant_card.dart';
-import 'widgets/home_banners.dart';
 
 /// El Home del cliente: los restaurantes que SI entregan donde esta.
 ///
@@ -46,13 +45,10 @@ class _HomeScreenState extends State<HomeScreen> {
   int? _categoryId;
   bool _onlyOpen = false;
   final TextEditingController _search = TextEditingController();
-  final _catalogueScroll = ScrollController();
-  final _headerKey = GlobalKey();
 
   @override
   void dispose() {
     _search.dispose();
-    _catalogueScroll.dispose();
     super.dispose();
   }
 
@@ -120,37 +116,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _exploreBanner(String kind, List<FoodCategory> categories) {
-    final pattern = switch (kind) {
-      'pupusas' => RegExp('pupus'),
-      'burgers' => RegExp('hamburg|burger|sándwich|sandwich'),
-      _ => RegExp('típico|tipico'),
-    };
-    int? selected;
-    for (final category in categories) {
-      if (pattern.hasMatch(category.name.toLowerCase())) {
-        selected = category.id;
-        break;
-      }
-    }
-    _search.clear();
-    setState(() {
-      _categoryId = selected;
-      _onlyOpen = false;
-    });
-    final height = _headerKey.currentContext?.size?.height;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_catalogueScroll.hasClients) {
-        return;
-      }
-      _catalogueScroll.animateTo(
-        (height ?? 0.0).clamp(0.0, _catalogueScroll.position.maxScrollExtent),
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOut,
-      );
-    });
-  }
-
   /// Pide confirmacion antes de cerrar sesion.
   ///
   /// Cerrar sesion es una accion que se toca sin querer, y deshacerla
@@ -161,12 +126,12 @@ class _HomeScreenState extends State<HomeScreen> {
         await showModalBottomSheet<bool>(
           context: context,
           isScrollControlled: true,
-          backgroundColor: OrderPresentation.surface,
+          backgroundColor: Colors.white,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           builder: (_) => Theme(
-            data: OrderPresentation.theme(context),
+            data: AppTheme.client(Theme.of(context)),
             child: const ClientLogoutSheet(),
           ),
         ) ??
@@ -178,24 +143,27 @@ class _HomeScreenState extends State<HomeScreen> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(feature, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.sm),
-              const Text(
-                'Próximamente. Esta función todavía no está disponible.',
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Entendido'),
-              ),
-            ],
+      builder: (context) => Theme(
+        data: AppTheme.client(Theme.of(context)),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(feature, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: AppSpacing.sm),
+                const Text(
+                  'Próximamente. Esta función todavía no está disponible.',
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Entendido'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -204,7 +172,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _profile() {
     if (widget.onLogout != null) {
-      return AccountProfile(onLogout: _confirmLogout);
+      return AccountProfile(
+        onLogout: _confirmLogout,
+        onOrders: () => setState(() => _tab = 1),
+      );
     }
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -263,26 +234,18 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: _tab == 0
-            ? AppTheme.discoveryBackground
-            : widget.onLogout != null
-            ? OrderPresentation.background
-            : AppTheme.background,
+        backgroundColor: Colors.white,
         appBar: (_tab == 1 || _tab == 2) && widget.onLogout != null
             ? null
             : AppBar(
                 elevation: 0,
                 scrolledUnderElevation: 0,
-                backgroundColor: _tab == 0
-                    ? AppTheme.discoveryBackground
-                    : AppTheme.background,
-                foregroundColor: _tab == 0
-                    ? AppTheme.discoveryPaper
-                    : AppTheme.navy,
-                systemOverlayStyle: _tab == 0
-                    ? SystemUiOverlayStyle.light
-                    : SystemUiOverlayStyle.dark,
-                title: _tab == 0 ? const _Wordmark() : const Text('Perfil'),
+                backgroundColor: Colors.white,
+                foregroundColor: AppTheme.ink,
+                systemOverlayStyle: SystemUiOverlayStyle.dark,
+                title: _tab == 0
+                    ? const ToroGoWordmark()
+                    : const Text('Perfil'),
                 actions: _tab == 0
                     ? <Widget>[
                         IconButton(
@@ -298,83 +261,65 @@ class _HomeScreenState extends State<HomeScreen> {
                       ]
                     : null,
               ),
-        bottomNavigationBar: (_tab == 1 || _tab == 2) && widget.onLogout != null
-            ? OrderBottomNavigation(
-                selectedIndex: _tab,
-                onSelected: (index) => setState(() => _tab = index),
-              )
-            : NavigationBarTheme(
-                data: NavigationBarThemeData(
-                  iconTheme: WidgetStateProperty.resolveWith(
-                    (states) => IconThemeData(
-                      color: _tab == 0
-                          ? states.contains(WidgetState.selected)
-                                ? AppTheme.discoveryBackground
-                                : AppTheme.discoveryMuted
-                          : AppTheme.navy,
-                    ),
-                  ),
-                  labelTextStyle: WidgetStatePropertyAll(
-                    TextStyle(
-                      color: _tab == 0
-                          ? AppTheme.discoveryPaper
-                          : AppTheme.navy,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-                child: NavigationBar(
-                  backgroundColor: _tab == 0
-                      ? AppTheme.discoveryBackground
-                      : Theme.of(context).colorScheme.surface,
-                  indicatorColor: _tab == 0
-                      ? AppTheme.discoveryAccent
-                      : AppTheme.tealSoft,
-                  selectedIndex: _tab,
-                  onDestinationSelected: (index) {
-                    if (index == 1 && widget.onLogout == null) {
-                      showDialog<void>(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('Tus pedidos'),
-                          content: const Text(
-                            'Iniciá sesión para consultar tus pedidos.',
-                          ),
-                          actions: <Widget>[
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('Entendido'),
-                            ),
-                          ],
-                        ),
-                      );
-                      return;
-                    }
-                    setState(() => _tab = index);
-                  },
-                  destinations: const <NavigationDestination>[
-                    NavigationDestination(
-                      icon: Icon(Icons.home_outlined),
-                      selectedIcon: Icon(Icons.home_rounded),
-                      label: 'Inicio',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.receipt_long_outlined),
-                      selectedIcon: Icon(Icons.receipt_long_rounded),
-                      label: 'Pedidos',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.person_outline_rounded),
-                      selectedIcon: Icon(Icons.person_rounded),
-                      label: 'Perfil',
-                    ),
-                  ],
-                ),
+        bottomNavigationBar: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            iconTheme: WidgetStateProperty.resolveWith(
+              (states) => IconThemeData(
+                color: states.contains(WidgetState.selected)
+                    ? AppTheme.ink
+                    : AppTheme.inkMuted,
               ),
+            ),
+            labelTextStyle: const WidgetStatePropertyAll(
+              TextStyle(color: AppTheme.ink, fontSize: 12),
+            ),
+          ),
+          child: NavigationBar(
+            backgroundColor: Colors.white,
+            indicatorColor: AppTheme.fill,
+            selectedIndex: _tab,
+            onDestinationSelected: (index) {
+              if (index == 1 && widget.onLogout == null) {
+                showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Tus pedidos'),
+                    content: const Text(
+                      'Iniciá sesión para consultar tus pedidos.',
+                    ),
+                    actions: <Widget>[
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Entendido'),
+                      ),
+                    ],
+                  ),
+                );
+                return;
+              }
+              setState(() => _tab = index);
+            },
+            destinations: const <NavigationDestination>[
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Inicio',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.receipt_long_outlined),
+                selectedIcon: Icon(Icons.receipt_long_rounded),
+                label: 'Pedidos',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Perfil',
+              ),
+            ],
+          ),
+        ),
         body: _tab == 1
-            ? MyOrdersScreen(
-                onDestinationSelected: (index) => setState(() => _tab = index),
-              )
+            ? const MyOrdersScreen()
             : _tab == 2
             ? _profile()
             : _home(),
@@ -384,202 +329,218 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _home() {
     return Theme(
-      data: Theme.of(context).copyWith(
-        textTheme: Theme.of(context).textTheme.apply(
-          bodyColor: AppTheme.discoveryPaper,
-          displayColor: AppTheme.discoveryPaper,
-        ),
-        scaffoldBackgroundColor: AppTheme.discoveryBackground,
-        colorScheme: const ColorScheme.dark(
-          primary: AppTheme.discoveryAccent,
-          onPrimary: AppTheme.discoveryBackground,
-          surface: AppTheme.discoveryBackground,
-          onSurface: AppTheme.discoveryPaper,
-          onSurfaceVariant: AppTheme.discoveryMuted,
-          outline: Color(0xFF56717D),
-          outlineVariant: Color(0xFF2B4B59),
-          surfaceContainerHighest: Color(0xFF204555),
-        ),
-      ),
-      child: FutureBuilder<HomeData>(
-        future: _future,
-        builder: (BuildContext context, AsyncSnapshot<HomeData> snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const _LoadingList();
-          }
+      data: AppTheme.client(Theme.of(context)),
+      // El Scaffold queda fuera de este tema: sin esto los titulos heredan
+      // el azul del tema anterior.
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: AppTheme.ink),
+        child: FutureBuilder<HomeData>(
+          future: _future,
+          builder: (BuildContext context, AsyncSnapshot<HomeData> snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const _LoadingList();
+            }
 
-          if (snapshot.hasError) {
-            return _MessageState(
-              icon: Icons.wifi_off_rounded,
-              title: 'No pudimos cargar los restaurantes',
-              message: '${snapshot.error}',
-              onRetry: _reload,
-            );
-          }
+            if (snapshot.hasError) {
+              return _MessageState(
+                icon: Icons.wifi_off_rounded,
+                title: 'No pudimos cargar los restaurantes',
+                message: '${snapshot.error}',
+                onRetry: _reload,
+              );
+            }
 
-          final HomeData data = snapshot.data!;
+            final HomeData data = snapshot.data!;
 
-          if (data.isOutsideCoverage) {
-            return const _MessageState(
-              icon: Icons.location_off_rounded,
-              title: 'Todavia no llegamos ahi',
-              message:
-                  'Estamos empezando en esta zona. '
-                  'Pronto vamos a cubrir mas lugares.',
-            );
-          }
+            if (data.isOutsideCoverage) {
+              return const _MessageState(
+                icon: Icons.location_off_rounded,
+                title: 'Todavia no llegamos ahi',
+                message:
+                    'Estamos empezando en esta zona. '
+                    'Pronto vamos a cubrir mas lugares.',
+              );
+            }
 
-          final selectedCategory =
-              data.categories.any((c) => c.id == _categoryId)
-              ? _categoryId
-              : null;
-          final String query = _search.text.trim().toLowerCase();
-          final List<Restaurant> restaurants = data.restaurants
-              .where(
-                (restaurant) =>
-                    restaurant.name.toLowerCase().contains(query) &&
-                    (!_onlyOpen || restaurant.isOpen) &&
-                    (selectedCategory == null ||
-                        restaurant.foodCategories.any(
-                          (c) => c.id == selectedCategory,
-                        )),
-              )
-              .toList();
-          final int total = restaurants.length;
+            final selectedCategory =
+                data.categories.any((c) => c.id == _categoryId)
+                ? _categoryId
+                : null;
+            final String query = _search.text.trim().toLowerCase();
+            final List<Restaurant> restaurants = data.restaurants
+                .where(
+                  (restaurant) =>
+                      restaurant.name.toLowerCase().contains(query) &&
+                      (!_onlyOpen || restaurant.isOpen) &&
+                      (selectedCategory == null ||
+                          restaurant.foodCategories.any(
+                            (c) => c.id == selectedCategory,
+                          )),
+                )
+                .toList();
+            final int total = restaurants.length;
+            final browsing =
+                query.isEmpty && selectedCategory == null && !_onlyOpen;
+            final open = restaurants.where((r) => r.isOpen).toList();
+            final closed = restaurants.where((r) => !r.isOpen).toList();
+            final fastest = browsing
+                ? ([...open]..sort(
+                        (a, b) => a.estimatedDeliveryMinutes.compareTo(
+                          b.estimatedDeliveryMinutes,
+                        ),
+                      ))
+                      .take(5)
+                      .toList()
+                : const <Restaurant>[];
+            const side = EdgeInsets.symmetric(horizontal: 20);
 
-          return RefreshIndicator(
-            onRefresh: _reload,
-            child: ListView.separated(
-              controller: _catalogueScroll,
-              key: const PageStorageKey<String>('client-home'),
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.xl,
-              ),
-              itemCount: (total + 1) ~/ 2 + 3 + (total == 0 ? 1 : 0),
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-              itemBuilder: (BuildContext context, int index) {
-                if (index == 0) {
-                  return _Header(
-                    key: _headerKey,
-                    onExplore: (kind) => _exploreBanner(kind, data.categories),
-                    zone: data.zone!,
-                    categories: data.categories,
-                    selectedCategory: selectedCategory,
-                    onCategory: (id) => setState(() => _categoryId = id),
-                    search: _search,
-                    onSearch: () => setState(() {}),
-                  );
-                }
-
-                if (index == 1) {
-                  return Column(
-                    children: <Widget>[
-                      // Si el GPS no dio una ubicacion de verdad, se dice. Es
-                      // la diferencia entre "esto es lo que hay cerca tuyo" y
-                      // "esto es lo que hay cerca de la zona de reparto".
-                      //
-                      // Y si la dio pero con error de cuadras, tambien: el
-                      // cliente tiene que poder entender por que la lista se ve
-                      // distinta a lo que esperaba.
-                      if (!_place.isReal || _place.isApproximate)
-                        _LocationNotice(place: _place),
-                      _SectionTitle(
-                        count: total,
-                        onlyOpen: _onlyOpen,
-                        onToggle: () => setState(() => _onlyOpen = !_onlyOpen),
+            return RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                key: const PageStorageKey<String>('client-home'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(
+                  top: AppSpacing.sm,
+                  bottom: AppSpacing.xl,
+                ),
+                children: [
+                  Padding(
+                    padding: side,
+                    child: _Header(
+                      zone: data.zone!,
+                      categories: data.categories,
+                      selectedCategory: selectedCategory,
+                      onCategory: (id) => setState(() => _categoryId = id),
+                      search: _search,
+                      onSearch: () => setState(() {}),
+                    ),
+                  ),
+                  // Si el GPS no dio una ubicacion de verdad (o la dio con error
+                  // de cuadras), se dice: explica por que la lista puede no ser
+                  // la que el cliente esperaba.
+                  if (!_place.isReal || _place.isApproximate)
+                    Padding(
+                      padding: side.copyWith(top: AppSpacing.md),
+                      child: _LocationNotice(place: _place),
+                    ),
+                  if (fastest.length >= 2) ...[
+                    const SizedBox(height: 28),
+                    const Padding(
+                      padding: side,
+                      child: _Heading('Listos más rápido'),
+                    ),
+                    const SizedBox(height: 12),
+                    // Fila sin altura fija: crece con el texto grande de
+                    // accesibilidad. Son 5 tarjetas como mucho.
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: side,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 12,
+                        children: [
+                          for (final restaurant in fastest)
+                            RestaurantFeatureCard(
+                              restaurant: restaurant,
+                              onTap: () => _openRestaurant(restaurant),
+                            ),
+                        ],
                       ),
-                    ],
-                  );
-                }
-
-                if (index == (total + 1) ~/ 2 + 2 + (total == 0 ? 1 : 0)) {
-                  return Column(
-                    children: [
-                      LocalFoodBanner(
-                        onExplore: () =>
-                            _exploreBanner('tipicos', data.categories),
+                    ),
+                  ],
+                  const SizedBox(height: 28),
+                  Padding(
+                    padding: side,
+                    child: _SectionTitle(
+                      count: total,
+                      onlyOpen: _onlyOpen,
+                      onToggle: () => setState(() => _onlyOpen = !_onlyOpen),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (total == 0)
+                    _MessageState(
+                      icon: query.isEmpty
+                          ? Icons.storefront_outlined
+                          : Icons.search_off_rounded,
+                      title: query.isEmpty
+                          ? selectedCategory == null
+                                ? 'No hay restaurantes disponibles'
+                                : 'No hay restaurantes en esta categoría'
+                          : 'No encontramos ese restaurante',
+                      message: query.isEmpty
+                          ? selectedCategory == null
+                                ? 'Probá actualizar en unos minutos.'
+                                : 'Probá otra categoría o elegí Todas.'
+                          : 'Probá otro nombre o borrá la búsqueda.',
+                      onRetry: browsing
+                          ? _reload
+                          : () async {
+                              _search.clear();
+                              setState(() {
+                                _categoryId = null;
+                                _onlyOpen = false;
+                              });
+                            },
+                    )
+                  else ...[
+                    for (final restaurant in open)
+                      Padding(
+                        padding: side,
+                        child: RestaurantCard(
+                          restaurant: restaurant,
+                          onTap: () => _openRestaurant(restaurant),
+                        ),
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8),
-                        child: Row(
+                    if (closed.isNotEmpty)
+                      Container(
+                        margin: side.copyWith(top: AppSpacing.md),
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF7F7F8),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.favorite_border_rounded,
-                              color: AppTheme.discoveryAccent,
-                              size: 22,
-                            ),
-                            SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'Menos vueltas.\nMás de lo que te gusta.',
-                                style: TextStyle(
-                                  color: AppTheme.discoveryMuted,
-                                  fontSize: 12,
-                                  height: 1.6,
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'Cerrados ahora',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                Text(
+                                  closed.length == 1
+                                      ? '1 local'
+                                      : '${closed.length} locales',
+                                  style: const TextStyle(
+                                    color: AppTheme.inkMuted,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
                             ),
+                            for (final restaurant in closed)
+                              RestaurantCard(
+                                restaurant: restaurant,
+                                onTap: () => _openRestaurant(restaurant),
+                              ),
                           ],
                         ),
                       ),
-                    ],
-                  );
-                }
-                if (total == 0) {
-                  return _MessageState(
-                    icon: query.isEmpty
-                        ? Icons.storefront_outlined
-                        : Icons.search_off_rounded,
-                    title: query.isEmpty
-                        ? selectedCategory == null
-                              ? 'No hay restaurantes disponibles'
-                              : 'No hay restaurantes en esta categoría'
-                        : 'No encontramos ese restaurante',
-                    message: query.isEmpty
-                        ? selectedCategory == null
-                              ? 'Probá actualizar en unos minutos.'
-                              : 'Probá otra categoría o elegí Todas.'
-                        : 'Probá otro nombre o borrá la búsqueda.',
-                    onRetry:
-                        query.isEmpty && selectedCategory == null && !_onlyOpen
-                        ? _reload
-                        : () async {
-                            _search.clear();
-                            setState(() {
-                              _categoryId = null;
-                              _onlyOpen = false;
-                            });
-                          },
-                  );
-                }
-                final first = (index - 2) * 2;
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var offset = 0; offset < 2; offset++) ...[
-                      if (offset == 1) const SizedBox(width: 14),
-                      Expanded(
-                        child: first + offset < total
-                            ? RestaurantCard(
-                                restaurant: restaurants[first + offset],
-                                onTap: () => _openRestaurant(
-                                  restaurants[first + offset],
-                                ),
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
+                    const SizedBox(height: 32),
+                    const _EndOfList(),
                   ],
-                );
-              },
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -616,14 +577,13 @@ class _LocationNotice extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: AppSpacing.md),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.yellow,
-        borderRadius: BorderRadius.circular(AppRadius.image),
+        color: const Color(0xFFFFF4D6),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: <Widget>[
@@ -632,15 +592,15 @@ class _LocationNotice extends StatelessWidget {
                 ? Icons.gps_not_fixed_rounded
                 : Icons.location_searching_rounded,
             size: 16,
-            color: AppTheme.navy,
+            color: AppTheme.ink,
           ),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
               message,
               style: text.bodySmall?.copyWith(
-                color: AppTheme.navy,
-                fontWeight: FontWeight.w700,
+                color: const Color(0xFF5A3E00),
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -650,39 +610,7 @@ class _LocationNotice extends StatelessWidget {
   }
 }
 
-/// El logotipo: "Toro" en color de marca y "Go" en azul marino.
-class _Wordmark extends StatelessWidget {
-  const _Wordmark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        children: <TextSpan>[
-          TextSpan(
-            text: 'toro',
-            style: TextStyle(color: AppTheme.discoveryPaper),
-          ),
-          TextSpan(
-            text: 'go',
-            style: TextStyle(color: AppTheme.yellow),
-          ),
-          TextSpan(
-            text: '.',
-            style: TextStyle(color: AppTheme.discoveryAccent),
-          ),
-        ],
-      ),
-      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w800,
-        letterSpacing: -1.8,
-        fontSize: 29,
-      ),
-    );
-  }
-}
-
-/// Zona real de cobertura, búsqueda local y presentación del catálogo.
+/// Zona de entrega, búsqueda y categorías en cuadros.
 class _Header extends StatelessWidget {
   const _Header({
     required this.zone,
@@ -691,8 +619,6 @@ class _Header extends StatelessWidget {
     required this.categories,
     required this.selectedCategory,
     required this.onCategory,
-    required this.onExplore,
-    super.key,
   });
   final DeliveryZone zone;
   final List<FoodCategory> categories;
@@ -700,39 +626,31 @@ class _Header extends StatelessWidget {
   final ValueChanged<int?> onCategory;
   final TextEditingController search;
   final VoidCallback onSearch;
-  final ValueChanged<String> onExplore;
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    final ColorScheme colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Row(
           children: <Widget>[
-            const Icon(
-              Icons.place_outlined,
-              color: AppTheme.discoveryAccent,
-              size: 22,
-            ),
-            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    'ENTREGAMOS EN',
-                    style: text.bodySmall?.copyWith(
-                      color: AppTheme.discoveryMuted,
-                      fontSize: 11,
-                      letterSpacing: 1.3,
+                  const Text(
+                    'Entregamos en',
+                    style: TextStyle(
+                      color: AppTheme.inkMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   Text(
                     zone.name,
-                    style: text.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -742,29 +660,30 @@ class _Header extends StatelessWidget {
               tooltip: 'Tarifas de entrega',
               icon: const Icon(
                 Icons.info_outline_rounded,
-                color: AppTheme.discoveryMuted,
+                color: AppTheme.inkMuted,
               ),
               onPressed: () => showDialog<void>(
                 context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Tarifas de entrega'),
-                  content: Text(
-                    'Envío en la zona: \$${zone.deliveryFee}.\nMotorista: \$${zone.courierFee} + servicio de Toro Go: \$${zone.platformFee}.\nLa tarifa de cada restaurante puede variar; revisá su tarjeta y el total antes de confirmar.',
-                  ),
-                  actions: <Widget>[
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Entendido'),
+                builder: (context) => Theme(
+                  data: AppTheme.client(Theme.of(context)),
+                  child: AlertDialog(
+                    title: const Text('Tarifas de entrega'),
+                    content: Text(
+                      'Envío en la zona: \$${zone.deliveryFee}.\nMotorista: \$${zone.courierFee} + servicio de Toro Go: \$${zone.platformFee}.\nLa tarifa de cada restaurante puede variar; revisá su tarjeta y el total antes de confirmar.',
                     ),
-                  ],
+                    actions: <Widget>[
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Entendido'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        const _DiscoveryIntro(),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: 14),
         TextField(
           controller: search,
           onChanged: (_) => onSearch(),
@@ -783,20 +702,15 @@ class _Header extends StatelessWidget {
                       onSearch();
                     },
                   ),
-            filled: true,
-            fillColor: colors.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.image),
-              borderSide: BorderSide(color: colors.outlineVariant),
-            ),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
         if (categories.isNotEmpty) ...[
-          Text('Categorías', style: text.labelMedium),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 24),
+          const _Heading('Categorías'),
+          const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -807,13 +721,16 @@ class _Header extends StatelessWidget {
                     name: 'Todas',
                     iconKey: 'all',
                   ),
+                  tint: AppTheme.fill,
                   selected: selectedCategory == null,
                   onTap: () => onCategory(null),
                 ),
-                for (final category in categories)
+                for (final (index, category) in categories.indexed)
                   _CategoryTile(
                     key: ValueKey('home-category-${category.id}'),
                     category: category,
+                    tint: AppTheme
+                        .categoryTints[index % AppTheme.categoryTints.length],
                     selected: selectedCategory == category.id,
                     onTap: () => onCategory(category.id),
                   ),
@@ -821,190 +738,85 @@ class _Header extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: AppSpacing.md),
-        HomePromoSlider(onExplore: onExplore),
       ],
     );
   }
 }
 
-class _DiscoveryIntro extends StatelessWidget {
-  const _DiscoveryIntro();
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      const Positioned(
-        right: 8,
-        top: 10,
-        child: _IntroDoodle(
-          icon: Icons.local_pizza_outlined,
-          angle: .3,
-          size: 42,
-        ),
-      ),
-      const Positioned(
-        right: 66,
-        top: 75,
-        child: _IntroDoodle(
-          icon: Icons.lunch_dining_outlined,
-          angle: -.25,
-          size: 45,
-        ),
-      ),
-      const Positioned(
-        right: 110,
-        top: 2,
-        child: _IntroDoodle(
-          icon: Icons.restaurant_outlined,
-          angle: -.4,
-          size: 28,
-        ),
-      ),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            '¿QUÉ SE TE ANTOJA HOY?',
-            style: TextStyle(
-              color: AppTheme.discoveryMuted,
-              fontSize: 11,
-              letterSpacing: 1.4,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 13),
-          const Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: 'Hoy se come\n'),
-                TextSpan(
-                  text: 'bien rico.',
-                  style: TextStyle(color: AppTheme.discoveryAccent),
-                ),
-              ],
-            ),
-            style: TextStyle(
-              color: AppTheme.discoveryPaper,
-              fontSize: 40,
-              height: 1.04,
-              letterSpacing: -1.8,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 15),
-          const Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Elegí cerca. Disfrutá en casa.',
-                  style: TextStyle(
-                    color: AppTheme.discoveryMuted,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              Icon(Icons.north_east, color: AppTheme.yellow, size: 26),
-            ],
-          ),
-        ],
-      ),
-    ],
-  );
-}
-
-class _IntroDoodle extends StatelessWidget {
-  const _IntroDoodle({
-    required this.icon,
-    required this.angle,
-    required this.size,
-  });
-  final IconData icon;
-  final double angle;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Transform.rotate(
-      angle: angle,
-      child: Icon(
-        icon,
-        size: size,
-        color: AppTheme.discoveryMuted.withValues(alpha: .12),
-      ),
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(
+      fontSize: 19,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -.3,
     ),
   );
 }
 
+/// Cuadro de categoria: icono sobre un tono suave y el nombre debajo. La
+/// elegida se pinta en negro para que se note el filtro activo.
 class _CategoryTile extends StatelessWidget {
   const _CategoryTile({
     required this.category,
+    required this.tint,
     required this.selected,
     required this.onTap,
     super.key,
   });
   final FoodCategory category;
+  final Color tint;
   final bool selected;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.zero,
-    child: Semantics(
-      button: true,
-      selected: selected,
-      label: category.name,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: category.name,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(AppRadius.image),
-            child: SizedBox(
-              width: 64,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AppTheme.yellow
-                            : const Color(0xFF183A49),
-                        borderRadius: BorderRadius.circular(AppRadius.image),
-                      ),
-                      child: FoodCategoryIcon(
-                        category: category,
-                        size: category.iconUrl == null ? 24 : 36,
-                        color: selected
-                            ? AppTheme.discoveryBackground
-                            : AppTheme.discoveryMuted,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      category.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: selected
-                            ? AppTheme.yellow
-                            : AppTheme.discoveryMuted,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w400,
-                      ),
-                    ),
-                  ],
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: category.name,
+    excludeSemantics: true,
+    child: Tooltip(
+      message: category.name,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: SizedBox(
+          width: 80,
+          child: Column(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? AppTheme.ink : tint,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: FoodCategoryIcon(
+                  category: category,
+                  size: category.iconUrl == null ? 28 : 40,
+                  color: selected ? Colors.white : AppTheme.ink,
                 ),
               ),
-            ),
+              const SizedBox(height: 6),
+              Text(
+                category.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppTheme.ink,
+                  fontSize: 11,
+                  letterSpacing: 0,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1012,7 +824,7 @@ class _CategoryTile extends StatelessWidget {
   );
 }
 
-/// Titulo de seccion con el conteo, como en las referencias.
+/// "Todos los restaurantes" con el conteo y el filtro de abiertos.
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({
     required this.count,
@@ -1026,29 +838,17 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const _Heading('Todos los restaurantes'),
+              const SizedBox(height: 2),
               Text(
-                'Por aquí cerca',
-                style: text.titleMedium?.copyWith(
-                  color: AppTheme.discoveryPaper,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '$count restaurantes',
-                style: text.bodySmall?.copyWith(
-                  color: AppTheme.discoveryMuted,
-                  fontSize: 11,
-                ),
+                count == 1 ? '1 restaurante' : '$count restaurantes',
+                style: const TextStyle(color: AppTheme.inkMuted, fontSize: 13),
               ),
             ],
           ),
@@ -1058,17 +858,40 @@ class _SectionTitle extends StatelessWidget {
           label: const Text('Abiertos'),
           selected: onlyOpen,
           onSelected: (_) => onToggle(),
-          selectedColor: const Color(0xFF204555),
-          backgroundColor: AppTheme.discoveryBackground,
-          labelStyle: const TextStyle(
-            color: AppTheme.discoveryPaper,
-            fontSize: 11,
+          showCheckmark: false,
+          selectedColor: AppTheme.ink,
+          backgroundColor: Colors.white,
+          side: BorderSide(
+            color: onlyOpen ? AppTheme.ink : const Color(0xFFDADDE1),
           ),
-          checkmarkColor: AppTheme.discoveryAccent,
+          shape: const StadiumBorder(),
+          labelStyle: TextStyle(
+            color: onlyOpen ? Colors.white : AppTheme.ink,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );
   }
+}
+
+/// Cierre de la lista: el cliente sabe que ya vio todo.
+class _EndOfList extends StatelessWidget {
+  const _EndOfList();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    children: [
+      Icon(Icons.storefront_outlined, color: Color(0xFFC9CDD2), size: 26),
+      SizedBox(height: 6),
+      Text(
+        'Viste todos los restaurantes de tu zona',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: AppTheme.inkMuted, fontSize: 13),
+      ),
+    ],
+  );
 }
 
 /// Mientras carga: bloques grises con la FORMA del contenido que va a venir.
@@ -1181,10 +1004,10 @@ class _MessageState extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFE0F2F5),
+                  color: AppTheme.fill,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 32, color: AppTheme.teal),
+                child: Icon(icon, size: 32, color: AppTheme.ink),
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(

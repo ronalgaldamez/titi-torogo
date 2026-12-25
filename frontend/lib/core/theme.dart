@@ -58,10 +58,7 @@ class AppTheme {
   /// Fondo claro de marca, para paneles suaves (avisos, estados vacios).
   static const Color tealSoft = Color(0xFFE0F2F5);
 
-  /// Portada de color de un restaurante, repartida por id.
-  ///
-  /// Son los 4 tonos de la marca, asi que una lista se ve viva SIN salirse de
-  /// "paleta limitada y consistente" (AGENDS).
+  /// Tono suave de respaldo para la portada de un restaurante, por id.
   ///
   /// Vive en el tema y no dentro de cada pantalla por una razon concreta: la
   /// tarjeta del Home y el encabezado de la carta tienen que pintar el MISMO
@@ -70,11 +67,103 @@ class AppTheme {
   static List<Color> coverFor(int id) => _covers[id % _covers.length];
 
   static const List<List<Color>> _covers = <List<Color>>[
-    <Color>[teal, Colors.white],
-    <Color>[coral, Colors.white],
-    <Color>[mint, navy],
-    <Color>[tealDeep, Colors.white],
+    <Color>[Color(0xFFF4E9E2), ink],
+    <Color>[Color(0xFFE8EEE6), ink],
+    <Color>[Color(0xFFECEAF3), ink],
+    <Color>[Color(0xFFF6EEDD), ink],
   ];
+
+  // ------------------- Rediseño del cliente (dic. 2026) -------------------
+  // Blanco limpio, texto casi negro y UN color de accion (el coral del punto
+  // del logo). Los colores del logo real (marino y amarillo) quedan para la
+  // marca; el oro es solo para la insignia de los destacados.
+
+  static const Color ink = Color(0xFF16181D);
+  static const Color inkMuted = Color(0xFF5F6672);
+  static const Color line = Color(0xFFECEDEF);
+  static const Color fill = Color(0xFFF3F4F6);
+
+  /// Verde y ambar con contraste suficiente para texto sobre blanco.
+  static const Color success = Color(0xFF157A45);
+  static const Color warning = Color(0xFF8A5A00);
+  static const Color brandNavy = Color(0xFF052D3B);
+  static const Color brandYellow = Color(0xFFFFCC00);
+
+  /// Tonos suaves para los cuadros de categorias, en orden.
+  static const List<Color> categoryTints = <Color>[
+    Color(0xFFFBEDE3),
+    Color(0xFFFDF3D9),
+    Color(0xFFEEF3E6),
+    Color(0xFFF1EAE4),
+    Color(0xFFE6EFF3),
+    Color(0xFFF6E9EE),
+  ];
+
+  /// Tema claro de las pantallas del cliente. Se aplica encima del tema de
+  /// la app para no cambiar todavia las pantallas del restaurante y del
+  /// motorista, que se rediseñan despues.
+  static ThemeData client(ThemeData base) {
+    const scheme = ColorScheme.light(
+      primary: coral,
+      onPrimary: Colors.white,
+      secondary: ink,
+      onSecondary: Colors.white,
+      secondaryContainer: fill,
+      onSecondaryContainer: ink,
+      error: coralDeep,
+      onError: Colors.white,
+      surface: Colors.white,
+      onSurface: ink,
+      onSurfaceVariant: inkMuted,
+      outline: Color(0xFFC9CDD2),
+      outlineVariant: line,
+      surfaceContainerHighest: fill,
+    );
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    );
+    const label = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
+    return base.copyWith(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: Colors.white,
+      textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
+      iconTheme: const IconThemeData(color: ink),
+      dividerTheme: const DividerThemeData(color: line, space: 1),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: coral,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(64, 52),
+          shape: shape,
+          textStyle: label,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: ink,
+          minimumSize: const Size(64, 48),
+          side: const BorderSide(color: Color(0xFFC9CDD2), width: 1.5),
+          shape: shape,
+          textStyle: label,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: ink,
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: fill,
+        hintStyle: const TextStyle(color: inkMuted),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
 
   static ThemeData light() {
     final ColorScheme scheme =

@@ -12,6 +12,8 @@ import 'package:torogo/features/cliente/pedido/order_tracking_screen.dart';
 import 'package:torogo/features/cliente/pedido/order_tracking_content.dart';
 import 'package:torogo/models/order.dart';
 
+import 'map_tile.dart';
+
 Map<String, dynamic> timedOrder(String status) => {
   'id': 50,
   'status': status,
@@ -51,15 +53,13 @@ Map<String, dynamic> timedOrder(String status) => {
 Widget trackingContent(Map<String, dynamic> json) => MaterialApp(
   theme: AppTheme.light(),
   home: Scaffold(
-    body: OrderTrackingContent(
-      order: Order.fromJson(json),
-      connected: false,
-      cancelling: false,
-      onCancel: () {},
-      onRefresh: () {},
-      map: const SizedBox(),
-      location: null,
-      gpsError: false,
+    body: SingleChildScrollView(
+      child: OrderTrackingContent(
+        order: Order.fromJson(json),
+        cancelling: false,
+        onCancel: () {},
+        closedMap: const SizedBox(),
+      ),
     ),
   ),
 );
@@ -92,16 +92,56 @@ void main() {
     await tester.pumpWidget(
       trackingContent({...timedOrder('pending'), 'delivery_pin': '012345'}),
     );
-    expect(find.text('Código de entrega · Pedido #50'), findsOneWidget);
-    expect(find.text('012345'), findsOneWidget);
-    expect(
-      find.text('Dale este código al motorista cuando recibás tu pedido'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Copiar código'));
+    expect(find.text('PIN de entrega'), findsOneWidget);
+    for (var i = 0; i < 6; i++) {
+      expect(
+        tester.widget<Text>(find.byKey(ValueKey('delivery-pin-$i'))).data,
+        '012345'[i],
+      );
+    }
+    await tester.ensureVisible(find.text('Copiar'));
+    await tester.tap(find.text('Copiar'));
     await tester.pump();
     expect(copied, '012345');
-    expect(find.text('Código copiado'), findsOneWidget);
+    expect(find.text('PIN copiado'), findsOneWidget);
+  });
+
+  testWidgets('Llamar abre el marcador y, si no puede, muestra el número', (
+    tester,
+  ) async {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final opened = <String>[];
+    var works = true;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      opened.add((call.arguments as Map)['url'] as String);
+      return works;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    Map<String, dynamic> withCourier(String? phone) => {
+      ...timedOrder('picked_up'),
+      'courier': {'id': 2, 'name': 'Carlos Mejía', 'phone': phone},
+    };
+
+    await tester.pumpWidget(trackingContent(withCourier(null)));
+    expect(find.text('Carlos Mejía'), findsOneWidget);
+    expect(find.text('Llamar'), findsNothing);
+
+    await tester.pumpWidget(trackingContent(withCourier('+503 7012-3456')));
+    await tester.ensureVisible(find.text('Llamar'));
+    await tester.tap(find.text('Llamar'));
+    await tester.pumpAndSettle();
+    expect(opened, ['tel:+50370123456']);
+    expect(find.byType(SnackBar), findsNothing);
+
+    works = false;
+    await tester.tap(find.text('Llamar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('+503 7012-3456'), findsOneWidget);
+    // Deja que el aviso se cierre solo, sin temporizadores pendientes.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('El estado usa su propia hora y no inventa una fecha faltante', (
@@ -178,6 +218,9 @@ void main() {
       var finished = false;
       var gpsRequests = 0;
       final client = MockClient((request) async {
+        if (request.url.host == 'tile.openstreetmap.org') {
+          return mapTile();
+        }
         if (request.url.path.endsWith('/location')) {
           gpsRequests++;
           return http.Response(
@@ -244,8 +287,9 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(TorogoMap), findsNothing);
-        await openSection(tester, 'Dónde va tu pedido');
+        expect(find.text('Ubicación en vivo'), findsOneWidget);
+        await tester.tap(find.byTooltip('Ver motorista en el mapa'));
+        await tester.pump();
         expect(
           tester
               .widget<TorogoMap>(find.byType(TorogoMap))
@@ -267,6 +311,7 @@ void main() {
               .any((p) => p.icon == Icons.delivery_dining_rounded),
           isFalse,
         );
+        expect(find.text('Esperando ubicación'), findsOneWidget);
         finished = true;
         await tester.pump(const Duration(seconds: 10));
         await tester.pumpAndSettle();
@@ -293,34 +338,38 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
       final client = MockClient(
-        (request) async => http.Response(
-          jsonEncode({
-            'order': {
-              'id': 35,
-              'status': status,
-              'status_label': status == 'cancelled' ? 'Cancelado' : 'Rechazado',
-              'is_active': false,
-              'restaurant': {
-                'id': 1,
-                'name': 'Local',
-                'address': 'Centro',
-                'latitude': 14.1,
-                'longitude': -89.1,
-              },
-              'items': [],
-              'subtotal': '1.00',
-              'delivery_fee': '2.00',
-              'courier_fee': '1.50',
-              'platform_fee': '0.50',
-              'total': '3.00',
-              'payment_method': 'cash',
-              'cancellation_reason': status == 'cancelled'
-                  ? 'El restaurante no respondió a tiempo.'
-                  : null,
-            },
-          }),
-          200,
-        ),
+        (request) async => request.url.host == 'tile.openstreetmap.org'
+            ? mapTile()
+            : http.Response(
+                jsonEncode({
+                  'order': {
+                    'id': 35,
+                    'status': status,
+                    'status_label': status == 'cancelled'
+                        ? 'Cancelado'
+                        : 'Rechazado',
+                    'is_active': false,
+                    'restaurant': {
+                      'id': 1,
+                      'name': 'Local',
+                      'address': 'Centro',
+                      'latitude': 14.1,
+                      'longitude': -89.1,
+                    },
+                    'items': [],
+                    'subtotal': '1.00',
+                    'delivery_fee': '2.00',
+                    'courier_fee': '1.50',
+                    'platform_fee': '0.50',
+                    'total': '3.00',
+                    'payment_method': 'cash',
+                    'cancellation_reason': status == 'cancelled'
+                        ? 'El restaurante no respondió a tiempo.'
+                        : null,
+                  },
+                }),
+                200,
+              ),
       );
       addTearDown(client.close);
       await http.runWithClient(() async {
@@ -356,99 +405,165 @@ void main() {
     });
   }
 
-  testWidgets(
-    'Detalle conserva total, propina y mapa desplegable al finalizar',
-    (tester) async {
-      tester.view.physicalSize = const Size(320, 850);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
-      final client = MockClient(
-        (request) async => http.Response(
-          jsonEncode({
-            'order': {
-              'id': 28,
-              'status': 'delivered',
-              'status_label': 'Entregado',
-              'is_active': false,
-              'restaurant': {
-                'id': 1,
-                'name': 'Los Tres Cerditos con nombre largo',
-                'address': 'Centro',
-                'latitude': 14.1,
-                'longitude': -89.1,
-              },
-              'delivery': {
-                'address': 'Aguaje Escondido Cas Valle Nuevo',
-                'reference': 'Portón azul',
-                'latitude': 14.11,
-                'longitude': -89.11,
-              },
-              'courier': {
-                'id': 2,
-                'name':
-                    'Motorizado con nombre muy largo para comprobar el espacio',
-              },
-              'items': [
-                {
-                  'id': 1,
-                  'name': 'Pupusa de queso',
-                  'quantity': 3,
-                  'unit_price': '1.00',
+  testWidgets('Detalle conserva total, propina y mapa desplegable al finalizar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+    final client = MockClient(
+      (request) async => request.url.host == 'tile.openstreetmap.org'
+          ? mapTile()
+          : http.Response(
+              jsonEncode({
+                'order': {
+                  'id': 28,
+                  'status': 'delivered',
+                  'status_label': 'Entregado',
+                  'is_active': false,
+                  'restaurant': {
+                    'id': 1,
+                    'name': 'Los Tres Cerditos con nombre largo',
+                    'address': 'Centro',
+                    'latitude': 14.1,
+                    'longitude': -89.1,
+                  },
+                  'delivery': {
+                    'address': 'Aguaje Escondido Cas Valle Nuevo',
+                    'reference': 'Portón azul',
+                    'latitude': 14.11,
+                    'longitude': -89.11,
+                  },
+                  'courier': {
+                    'id': 2,
+                    'name':
+                        'Motorizado con nombre muy largo para comprobar el espacio',
+                  },
+                  'items': [
+                    {
+                      'id': 1,
+                      'name': 'Pupusa de queso',
+                      'quantity': 3,
+                      'unit_price': '1.00',
+                      'subtotal': '3.00',
+                    },
+                  ],
                   'subtotal': '3.00',
+                  'delivery_fee': '2.00',
+                  'courier_fee': '1.50',
+                  'platform_fee': '0.50',
+                  'tip_amount': '1.00',
+                  'total': '6.00',
+                  'payment_method': 'cash',
+                  'created_at': '2026-10-08T22:14:00',
+                  'delivered_at': '2026-10-08T22:15:00',
                 },
-              ],
-              'subtotal': '3.00',
-              'delivery_fee': '2.00',
-              'courier_fee': '1.50',
-              'platform_fee': '0.50',
-              'tip_amount': '1.00',
-              'total': '6.00',
-              'payment_method': 'cash',
-              'created_at': '2026-10-08T22:14:00',
-              'delivered_at': '2026-10-08T22:15:00',
-            },
-          }),
-          200,
+              }),
+              200,
+            ),
+    );
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: child!,
+          ),
+          home: const OrderTrackingScreen(orderId: 28),
         ),
       );
+      await tester.pumpAndSettle();
+      expect(find.text(r'$6.00'), findsOneWidget);
+      expect(find.text('Total del pedido'), findsOneWidget);
+      expect(find.text('Pagaste en efectivo'), findsOneWidget);
+      await openSection(tester, 'Detalle del pedido');
+      expect(find.text('Propina'), findsOneWidget);
+      expect(find.text(r'$1.00'), findsOneWidget);
+      expect(find.text('Portón azul'), findsNothing);
+      expect(find.byType(TorogoMap), findsNothing);
+      await openSection(tester, 'Entrega');
+      expect(find.text('Portón azul'), findsOneWidget);
+      expect(find.byType(TorogoMap), findsOneWidget);
+      expect(
+        find.text('flutter_map · © OpenStreetMap contributors'),
+        findsOneWidget,
+      );
+      await openSection(tester, 'Recorrido del pedido');
+      expect(find.text('Pedido hecho'), findsOneWidget);
+      expect(find.text('El restaurante lo aceptó'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    }, () => client);
+  });
+
+  testWidgets(
+    'Sin señal el cliente conserva su PIN; un 404 sí cierra el pedido',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+      var status = 200;
+      final client = MockClient((request) async {
+        if (request.url.host == 'tile.openstreetmap.org') return mapTile();
+        // Como en la vida real, la respuesta llega después de dibujar.
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return http.Response(
+          jsonEncode(
+            status == 200
+                ? {
+                    'order': {
+                      ...timedOrder('picked_up'),
+                      'delivery_pin': '481902',
+                    },
+                  }
+                : {'message': 'Falla $status'},
+          ),
+          status,
+        );
+      });
       addTearDown(client.close);
       await http.runWithClient(() async {
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.light(),
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: const TextScaler.linear(1.3)),
-              child: child!,
-            ),
-            home: const OrderTrackingScreen(orderId: 28),
+            home: const OrderTrackingScreen(orderId: 50),
           ),
         );
-        await tester.pumpAndSettle();
-        expect(find.text(r'$6.00'), findsOneWidget);
-        expect(find.text('Total del pedido'), findsOneWidget);
-        expect(find.text('Pagás en efectivo al recibir'), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Propina'), 200);
-        expect(find.text(r'$1.00'), findsOneWidget);
-        expect(find.text('Portón azul'), findsNothing);
-        await openSection(tester, 'Entrega');
-        expect(find.text('Portón azul'), findsOneWidget);
-        expect(find.byType(TorogoMap), findsNothing);
-        await openSection(tester, 'Ver ubicación en el mapa');
-        expect(find.byType(TorogoMap), findsOneWidget);
-        expect(
-          find.text('flutter_map · © OpenStreetMap contributors'),
-          findsOneWidget,
-        );
-        await openSection(tester, 'Recorrido del pedido');
-        expect(find.text('Pedido hecho'), findsOneWidget);
-        expect(find.text('El restaurante lo aceptó'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pumpAndSettle();
+        final pin = find.byKey(const ValueKey('delivery-pin-0'));
+        expect(pin, findsOneWidget);
+        expect(find.text('Sin conexión'), findsNothing);
+
+        status = 503;
+        await tester.tap(find.byTooltip('Actualizar'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pumpAndSettle();
+        expect(pin, findsOneWidget);
+        expect(find.text('Sin conexión'), findsOneWidget);
+
+        status = 200;
+        await tester.tap(find.byTooltip('Actualizar'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pumpAndSettle();
+        expect(find.text('Sin conexión'), findsNothing);
+
+        status = 404;
+        await tester.tap(find.byTooltip('Actualizar'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pumpAndSettle();
+        expect(pin, findsNothing);
+        expect(find.text('Falla 404'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
     },
   );
