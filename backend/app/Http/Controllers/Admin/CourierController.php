@@ -8,8 +8,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreCourierRequest;
 use App\Http\Requests\Admin\UpdateCourierRequest;
 use App\Models\User;
+use App\Support\CourierAvailability;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
@@ -148,6 +150,13 @@ class CourierController extends Controller
         }
 
         $courier->save();
+
+        // Cierra la sesion en todos sus telefonos: sin token tampoco puede
+        // usar rutas de cliente ni los canales en tiempo real.
+        if (! $courier->is_active) {
+            $courier->tokens()->delete();
+            Cache::forget(CourierAvailability::key($courier->id));
+        }
 
         $status = $courier->is_active
             ? "«{$courier->name}» quedó activo: puede volver a entrar a la app."

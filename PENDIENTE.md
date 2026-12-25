@@ -27,6 +27,14 @@ La migración se aplicó en PostgreSQL local. La rama parte de `6be51cc`: GitHub
 - Respaldo manual de producción correcto y restauración aislada del archivo `torogo-backup-5.tar.gz` comprobados. Sigue por confirmar la ejecución automática y la protección aparte de secretos e imágenes de S3; las secciones antiguas de este documento conservan casillas desactualizadas.
 - Al retomar tras apagar la PC, primero levantar Docker Desktop y los servicios locales, el emulador y/o el celular según la prueba. Restablecer los puertos 8080 y 8081 por dispositivo si se reinició ADB. No reiniciar ADB innecesariamente si los dispositivos ya aparecen conectados; hubo desconexiones con el Samsung. Ejecutar `flutter run` desde `frontend` y compilar un dispositivo a la vez.
 
+## Auditoría etapa 4: sesiones seguras — 19/12/2026
+
+Implementado en `codex/auditoria-etapa-4-sesiones-seguras`, pendiente de la prueba manual de Ronald: el login rechaza motoristas y restaurantes desactivados; al desactivarlos desde el panel se revocan todos sus tokens; el scheduler borra cada día los tokens vencidos; Flutter guarda la sesión en `flutter_secure_storage` (migra sola la copia vieja de `shared_preferences`) y cualquier 401 lo lleva al login con «Tu sesión venció». Las pruebas pasaron: 113 del backend y 99 de Flutter.
+
+- [ ] Prueba manual: desactivar un motorista con la app abierta → vuelve al login; no puede volver a entrar; reactivarlo → entra.
+- [ ] Prueba manual: actualizar la app con una sesión ya iniciada → sigue dentro sin pedir la contraseña.
+- [ ] Producción: `SESSION_SECURE_COOKIE=true` en el `.env` del VPS para el panel.
+
 ## Orden de trabajo acordado — 13/11/2026
 
 1. [x] Validar disponibilidad en local: Ronald confirmó un pedido nuevo completo con cliente y motorista en dos sesiones, rutas correctas al restaurante y al cliente, y entrega final. La conservación del carrito al rechazar por falta de motorista tiene cobertura automática. La validación integral contra producción sigue pendiente.
