@@ -143,6 +143,8 @@ Route::prefix('admin')->group(function (): void {
             ->name('admin.customers.index');
         Route::get('/clientes/{customer}', [CustomerController::class, 'show'])
             ->name('admin.customers.show');
+        Route::post('/clientes/{customer}/activar', [CustomerController::class, 'toggle'])
+            ->name('admin.customers.toggle');
 
         // -------------------------- Configuracion --------------------------
 

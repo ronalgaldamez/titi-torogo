@@ -7,21 +7,22 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
+use App\Support\AccountEraser;
 use App\Support\Money;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
  * Los clientes, vistos desde el administrador: la biblia lo pide como
  * "Lista de clientes".
  *
- * NO HAY ACTIVAR/DESACTIVAR aca, y es a proposito: la biblia pide una LISTA. Un
- * cliente que no puede entrar a la app no tiene a quien reclamarle (no hay un
- * local que lo atienda ni un motorizado que le responda), asi que la decision
- * de bloquear a alguien no se toma desde una pantalla. Si algun dia hace falta,
- * se agrega con su propia conversacion.
+ * Tambien se le quita o devuelve el acceso, por ejemplo si lo reportaron en el
+ * chat de un pedido (decidido con Ronald el 26/12/2026).
  *
- * Lo que SI hace es lo que se necesita cuando un cliente llama: ver quien es,
+ * Lo demas es lo que se necesita cuando un cliente llama: ver quien es,
  * donde vive y que pidio antes.
  */
 class CustomerController extends Controller
@@ -66,6 +67,41 @@ class CustomerController extends Controller
             'orders' => $orders,
             'spent' => $this->spentByCustomer(new Collection([$customer]))->get($customer->id, '0.00'),
         ]);
+    }
+
+    /**
+     * POST /admin/clientes/{customer}/activar
+     */
+    public function toggle(Request $request, User $customer): RedirectResponse
+    {
+        // Se pide el estado final, no «cambialo»: una pagina vieja haria lo contrario.
+        $active = (bool) $request->validate(['active' => ['required', 'boolean']])['active'];
+
+        return DB::transaction(function () use ($customer, $active): RedirectResponse {
+            // El mismo candado que usa OrderController al crear un pedido.
+            $customer = User::query()->lockForUpdate()->findOrFail($customer->id);
+            abort_unless($customer->hasRole(UserRole::Client) && ! AccountEraser::isErased($customer), 404);
+
+            // Sin sesion no puede ver el PIN y el motorista no podria entregarle.
+            $order = $active
+                ? null
+                : $customer->orders()->whereNotIn('status', OrderStatus::finalValues())->first();
+            if ($order !== null) {
+                return back()->with('error', "Tiene en curso el pedido #{$order->id}. Esperá a que termine o cancelalo, y después desactivá la cuenta.");
+            }
+
+            $customer->is_active = $active;
+            $customer->save();
+
+            // Cierra la sesion en todos sus telefonos y navegadores.
+            if (! $active) {
+                $customer->tokens()->delete();
+            }
+
+            return back()->with('status', $active
+                ? "«{$customer->name}» quedó activo: puede volver a entrar y pedir."
+                : "«{$customer->name}» quedó desactivado: se cerró su sesión y no puede entrar ni pedir.");
+        });
     }
 
     /**

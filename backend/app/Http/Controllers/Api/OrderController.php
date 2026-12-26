@@ -115,7 +115,9 @@ class OrderController extends Controller
     private function lockAccount(Request $request): void
     {
         // ponytail: serializa creacion/recuperacion por cuenta; usar locks por clave si el volumen lo exige.
-        DB::table('users')->where('id', $request->user()->id)->lockForUpdate()->first();
+        $account = DB::table('users')->where('id', $request->user()->id)->lockForUpdate()->first();
+        // Pudieron desactivarla mientras esta peticion esperaba el candado.
+        abort_unless($account->is_active, 403, 'Tu cuenta está desactivada. Hablá con el administrador de ToroGo.');
     }
 
     private function storeLocked(StoreOrderRequest $request): JsonResponse

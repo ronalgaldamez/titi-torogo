@@ -16,6 +16,14 @@ use Illuminate\Support\Str;
  */
 class AccountEraser
 {
+    private const DOMAIN = '@torogo.invalid';
+
+    public static function isErased(User $user): bool
+    {
+        // Una cuenta activa con ese correo es alguien que lo escribio al registrarse.
+        return ! $user->is_active && str_ends_with($user->email, self::DOMAIN);
+    }
+
     /** Devuelve false, sin tocar nada, si tiene un pedido en curso. */
     public static function erase(User $user): bool
     {
@@ -43,7 +51,7 @@ class AccountEraser
 
             $user->forceFill([
                 'name' => 'Cuenta eliminada',
-                'email' => "eliminada-{$user->id}@torogo.invalid",
+                'email' => 'eliminada-'.$user->id.self::DOMAIN,
                 'phone' => null,
                 'password' => Str::random(40),
                 'remember_token' => null,
