@@ -1,9 +1,8 @@
 @extends('layouts.public')
 @section('content')
 <div id="tl-torogo">
-    <header class="tl-nav"><a class="tl-logo" href="{{ route('landing') }}" aria-label="ToroGo inicio">toro<span>go</span><b>.</b></a><a class="tl-text-button" href="{{ route('landing') }}">Volver a ToroGo <x-landing-icon name="arrow-left" /></a></header>
+    @include('landing.header')
     <main class="tl-legal-page">
-        <span class="tl-eyebrow">INFORMACIÓN DE TOROGO</span>
         <h1>{{ $policy['title'] }}</h1>
         @if ($document !== 'eliminar-cuenta')<p class="tl-legal-status"><strong>Borrador para revisión · {{ config('legal.reviewed_at') }}</strong><br>Esta versión incorpora la información confirmada del proyecto. Los puntos pendientes están indicados; todavía no es una versión definitiva para el lanzamiento.</p>@endif
         <nav class="tl-legal-nav" aria-label="Documentos de información">
@@ -16,7 +15,7 @@
             <section><h2>{{ $heading }}</h2>@foreach ($paragraphs as $paragraph)<p>{{ $paragraph }}</p>@endforeach</section>
         @endforeach
         @if ($document !== 'eliminar-cuenta')<section><h2>Fuentes consultadas</h2><p><a href="https://www.jurisprudencia.gob.sv/DocumentosBoveda/D/2/2020-2029/2024/11/10660E.PDF">Ley para la Protección de Datos Personales, texto consolidado</a> y <a href="https://www.defensoria.gob.sv/obligaciones/">orientación de la Defensoría del Consumidor sobre obligaciones y comercio electrónico</a>. El contenido debe revisarse junto con la operación definitiva antes de su publicación final.</p></section>@endif
-        <a class="tl-primary" href="{{ route('landing') }}">Volver a ToroGo <x-landing-icon name="arrow-left" /></a>
     </main>
+    @include('landing.footer')
 </div>
 @endsection

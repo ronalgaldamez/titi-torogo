@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
@@ -107,12 +108,19 @@ class CheckoutThumbnail extends StatelessWidget {
         child: url == null || url.isEmpty
             ? placeholder
             : Image(
-                image: ResizeImage(
-                  NetworkImage(url),
-                  width: pixels,
-                  height: pixels,
-                  policy: ResizeImagePolicy.fit,
-                ),
+                // En la web no se achica: así el navegador puede mostrar la
+                // foto aunque venga de otro servidor.
+                image: kIsWeb
+                    ? NetworkImage(
+                        url,
+                        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                      )
+                    : ResizeImage(
+                        NetworkImage(url),
+                        width: pixels,
+                        height: pixels,
+                        policy: ResizeImagePolicy.fit,
+                      ),
                 fit: BoxFit.cover,
                 excludeFromSemantics: true,
                 errorBuilder: (_, _, _) => placeholder,

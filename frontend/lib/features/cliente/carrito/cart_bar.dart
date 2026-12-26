@@ -6,12 +6,30 @@ import '../pedido/checkout_screen.dart';
 import 'cart.dart';
 import 'cart_provider.dart';
 
+/// Abre el checkout. Sin cuenta puede volver pidiendo «Entrar»: lo atiende
+/// [onLogin] o, si no viene, la pantalla de abajo (el Inicio).
+Future<void> openCheckout(
+  BuildContext context, {
+  required bool canAddMore,
+  VoidCallback? onLogin,
+}) async {
+  final login = await Navigator.of(context).push<bool>(
+    MaterialPageRoute<bool>(
+      builder: (_) => CheckoutScreen(canAddMore: canAddMore),
+    ),
+  );
+  if (login != true || !context.mounted) return;
+  onLogin == null ? Navigator.of(context).pop(true) : onLogin();
+}
+
 /// La barrita que aparece abajo cuando hay algo en el carrito.
 ///
 /// Aparece SOLA cuando hay algo adentro, y desaparece cuando no: no ocupa
 /// lugar en la pantalla si no hay nada que mostrar.
 class CartBar extends ConsumerWidget {
-  const CartBar({this.restaurantId, super.key});
+  const CartBar({this.restaurantId, this.onLogin, super.key});
+
+  final VoidCallback? onLogin;
 
   /// El restaurante cuya carta se esta mirando. null = no se sabe (o no
   /// importa, porque la barrita no esta dentro de una carta).
@@ -51,17 +69,11 @@ class CartBar extends ConsumerWidget {
           borderRadius: BorderRadius.circular(AppRadius.image),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () async {
-              final login = await Navigator.of(context).push<bool>(
-                MaterialPageRoute<bool>(
-                  builder: (_) => CheckoutScreen(canAddMore: !fromAnother),
-                ),
-              );
-              // Sin cuenta: el Inicio es quien abre «Entrar».
-              if (login == true && context.mounted) {
-                Navigator.of(context).pop(true);
-              }
-            },
+            onTap: () => openCheckout(
+              context,
+              canAddMore: restaurantId != null && !fromAnother,
+              onLogin: onLogin,
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,

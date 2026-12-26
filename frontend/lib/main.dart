@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,7 +20,7 @@ void main() {
   // ProviderScope es lo que hace funcionar a Riverpod: guarda el estado
   // compartido (el carrito) por encima de todas las pantallas. Sin esto, cada
   // pantalla que pidiera el carrito recibiria uno nuevo y vacio.
-  runApp(const ProviderScope(child: ToroGoApp()));
+  runApp(const ProviderScope(child: ToroGoApp(browseFirst: kIsWeb)));
 }
 
 /// Permiten volver al login y avisar desde fuera del arbol de widgets
@@ -29,7 +30,10 @@ final GlobalKey<ScaffoldMessengerState> _messengerKey =
     GlobalKey<ScaffoldMessengerState>();
 
 class ToroGoApp extends StatelessWidget {
-  const ToroGoApp({super.key});
+  const ToroGoApp({this.browseFirst = false, super.key});
+
+  /// En la web se entra viendo restaurantes; la cuenta se pide al pedir.
+  final bool browseFirst;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +43,7 @@ class ToroGoApp extends StatelessWidget {
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
       theme: AppTheme.light(),
-      home: const _Startup(),
+      home: _Startup(browseFirst: browseFirst),
     );
   }
 }
@@ -56,7 +60,9 @@ enum _Start { loading, login, home, restaurantMenu, courier }
 /// pedidos, y un motorizado a su dia. El admin todavia no tiene pantalla
 /// propia, asi que cae en el Home — que es publico y no rompe nada.
 class _Startup extends StatefulWidget {
-  const _Startup();
+  const _Startup({required this.browseFirst});
+
+  final bool browseFirst;
 
   @override
   State<_Startup> createState() => _StartupState();
@@ -176,7 +182,11 @@ class _StartupState extends State<_Startup> {
 
     setState(() {
       _authenticated = hasSession;
-      _start = hasSession ? _startFor(role) : _Start.login;
+      _start = hasSession
+          ? _startFor(role)
+          : widget.browseFirst
+          ? _Start.home
+          : _Start.login;
     });
     _syncPhone();
   }

@@ -70,6 +70,18 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  fonts:
+    # El navegador no trae las letras del teléfono.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Roboto-Black.ttf
+          weight: 900
+
   # Recursos propios de la app.
   # El logo vive en assets/ y se usa en la pantalla de login.
   assets:

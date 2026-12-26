@@ -35,6 +35,7 @@ class FoodCategoryIcon extends StatelessWidget {
     }
     return Image.network(
       Uri.parse(ApiClient.baseUrl).resolve(url).toString(),
+      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
       width: size,
       height: size,
       fit: BoxFit.contain,

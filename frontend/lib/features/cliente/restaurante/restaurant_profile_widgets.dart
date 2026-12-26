@@ -21,17 +21,7 @@ class RestaurantProfileCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      Positioned.fill(
-        bottom: 30,
-        child: imageUrl == null
-            ? _fallback()
-            : Image.network(
-                imageUrl!,
-                fit: BoxFit.cover,
-                excludeFromSemantics: true,
-                errorBuilder: (_, _, _) => _fallback(),
-              ),
-      ),
+      Positioned.fill(bottom: 30, child: _RestaurantPhoto(imageUrl)),
       const Positioned(
         left: 0,
         right: 0,
@@ -46,42 +36,71 @@ class RestaurantProfileCover extends StatelessWidget {
       ),
       Align(
         alignment: Alignment.bottomCenter,
-        child: Container(
-          width: 92,
-          height: 92,
+        child: Padding(
           // Deja lugar para la sombra: la barra recorta lo que se sale.
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(4),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x24000000),
-                blurRadius: 10,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-          child: ClipOval(
-            child: restaurant.logoUrl?.isNotEmpty ?? false
-                ? Image.network(
-                    restaurant.logoUrl!,
-                    fit: BoxFit.contain,
-                    excludeFromSemantics: true,
-                    errorBuilder: (_, _, _) => _initial(),
-                  )
-                : _initial(),
-          ),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _RestaurantLogo(restaurant),
         ),
       ),
     ],
   );
+}
+
+class _RestaurantPhoto extends StatelessWidget {
+  const _RestaurantPhoto(this.imageUrl);
+
+  final String? imageUrl;
+
+  @override
+  Widget build(BuildContext context) => imageUrl == null
+      ? _fallback()
+      : Image.network(
+          imageUrl!,
+          webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => _fallback(),
+        );
 
   Widget _fallback() => Image.asset(
     'assets/home-pupusas.webp',
     fit: BoxFit.cover,
     excludeFromSemantics: true,
+  );
+}
+
+class _RestaurantLogo extends StatelessWidget {
+  const _RestaurantLogo(this.restaurant);
+
+  final Restaurant restaurant;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 92,
+    height: 92,
+    padding: const EdgeInsets.all(4),
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      shape: BoxShape.circle,
+      boxShadow: [
+        BoxShadow(
+          color: Color(0x24000000),
+          blurRadius: 10,
+          offset: Offset(0, 2),
+        ),
+      ],
+    ),
+    child: ClipOval(
+      child: restaurant.logoUrl?.isNotEmpty ?? false
+          ? Image.network(
+              restaurant.logoUrl!,
+              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => _initial(),
+            )
+          : _initial(),
+    ),
   );
 
   Widget _initial() => ColoredBox(
@@ -98,6 +117,70 @@ class RestaurantProfileCover extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// Portada, logo y datos en computadora, alineados a la izquierda.
+class RestaurantWideHeader extends StatelessWidget {
+  const RestaurantWideHeader({
+    required this.restaurant,
+    required this.imageUrl,
+    required this.onInfo,
+    super.key,
+  });
+
+  final Restaurant restaurant;
+  final String? imageUrl;
+  final VoidCallback onInfo;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: SizedBox(height: 240, child: _RestaurantPhoto(imageUrl)),
+      ),
+      const SizedBox(height: 18),
+      Row(
+        spacing: 18,
+        children: [
+          _RestaurantLogo(restaurant),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  restaurant.name,
+                  style: const TextStyle(
+                    fontSize: 32,
+                    height: 1.15,
+                    letterSpacing: -.8,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  [
+                    if (!restaurant.isOpen)
+                      'Cerrado'
+                    else if (restaurant.isBusy)
+                      'Abierto, con mucha demanda'
+                    else
+                      'Abierto',
+                    'Preparación ${restaurant.preparationTimeLabel}',
+                    if (restaurant.deliveryFee != null)
+                      'Envío \$${restaurant.deliveryFee}',
+                  ].join(' · '),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          TextButton(onPressed: onInfo, child: const Text('Ver información')),
+        ],
+      ),
+    ],
   );
 }
 
@@ -209,15 +292,17 @@ class RestaurantOffers extends StatelessWidget {
   const RestaurantOffers({
     required this.products,
     required this.onOpen,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20),
     super.key,
   });
+  final EdgeInsets padding;
   final List<Product> products;
   final ValueChanged<Product> onOpen;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: 20),
+    padding: padding,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 14,
@@ -266,59 +351,71 @@ class RestaurantProductList extends StatelessWidget {
   final ValueChanged<Product> onOpen;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (final product in products)
-        Tooltip(
-          message: 'Ver ${product.name} y agregar',
-          child: InkWell(
-            key: ValueKey('menu-product-${product.id}'),
-            onTap: () => onOpen(product),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppTheme.line)),
-              ),
-              child: Row(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      // Dos columnas solo si cada plato conserva lugar para su texto.
+      final two = box.maxWidth >= 600;
+      return Wrap(
+        spacing: 28,
+        children: [
+          for (final product in products)
+            SizedBox(
+              width: two ? (box.maxWidth - 28) / 2 : box.maxWidth,
+              child: _row(product),
+            ),
+        ],
+      );
+    },
+  );
+
+  Widget _row(Product product) => Tooltip(
+    message: 'Ver ${product.name} y agregar',
+    child: InkWell(
+      key: ValueKey('menu-product-${product.id}'),
+      onTap: () => onOpen(product),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppTheme.line)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          product.name,
-                          style: const TextStyle(
-                            color: AppTheme.ink,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (product.description?.isNotEmpty ?? false) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            product.description!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppTheme.inkMuted,
-                              fontSize: 14,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 6),
-                        ProductPrice(product: product),
-                      ],
+                  Text(
+                    product.name,
+                    style: const TextStyle(
+                      color: AppTheme.ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  _ProductPhoto(product: product, size: 104, height: 104),
+                  if (product.description?.isNotEmpty ?? false) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      product.description!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.inkMuted,
+                        fontSize: 14,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  ProductPrice(product: product),
                 ],
               ),
             ),
-          ),
+            const SizedBox(width: 16),
+            _ProductPhoto(product: product, size: 104, height: 104),
+          ],
         ),
-    ],
+      ),
+    ),
   );
 }
 
@@ -377,6 +474,7 @@ class _ProductPhoto extends StatelessWidget {
           child: product.imageUrl?.isNotEmpty ?? false
               ? Image.network(
                   product.imageUrl!,
+                  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                   fit: BoxFit.cover,
                   excludeFromSemantics: true,
                   errorBuilder: (_, _, _) => _placeholder(),

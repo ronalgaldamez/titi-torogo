@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/web_layout.dart';
 import '../../../core/money.dart';
 import '../../../models/menu_category.dart';
 import '../../../models/product.dart';
@@ -10,6 +11,7 @@ import '../../../models/restaurant.dart';
 import '../carrito/cart.dart';
 import '../carrito/cart_provider.dart';
 import '../carrito/cart_bar.dart';
+import '../carrito/cart_panel.dart';
 import 'restaurant_detail_repository.dart';
 import 'restaurant_profile_widgets.dart';
 
@@ -200,7 +202,19 @@ class _RestaurantDetailScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      bottomNavigationBar: ref.watch(cartProvider).isEmpty
+      appBar: isWide(context)
+          ? WebBar(
+              middle: TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  hintText: 'Buscar un plato',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
+              ),
+            )
+          : null,
+      bottomNavigationBar: isWide(context) || ref.watch(cartProvider).isEmpty
           ? null
           : CartBar(restaurantId: widget.restaurant.id),
       body: FutureBuilder<RestaurantDetail>(
@@ -233,6 +247,18 @@ class _RestaurantDetailScreenState
           final offers = selected == null && query.isEmpty
               ? products.where((product) => product.hasDiscount).toList()
               : const <Product>[];
+
+          if (isWide(context)) {
+            return _wide(
+              snapshot,
+              restaurant,
+              coverUrl,
+              categories,
+              selected,
+              offers,
+              visible,
+            );
+          }
 
           return CustomScrollView(
             slivers: [
@@ -334,6 +360,89 @@ class _RestaurantDetailScreenState
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// Computadora: categorias a la izquierda, carta al centro y el pedido
+  /// siempre a la vista a la derecha.
+  Widget _wide(
+    AsyncSnapshot<RestaurantDetail> snapshot,
+    Restaurant restaurant,
+    String? coverUrl,
+    List<MenuCategory> categories,
+    int? selected,
+    List<Product> offers,
+    List<MenuCategory> visible,
+  ) {
+    return Padding(
+      padding: pageSides(context),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 32,
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              children: [
+                RestaurantWideHeader(
+                  restaurant: restaurant,
+                  imageUrl: coverUrl,
+                  onInfo: () => _showInfo(restaurant),
+                ),
+                const SizedBox(height: 28),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 28,
+                  children: [
+                    if (categories.isNotEmpty)
+                      SizedBox(
+                        width: 160,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 8,
+                          children: [
+                            _categoryChip('Todo el menú', null, selected),
+                            for (final category in categories)
+                              _categoryChip(
+                                category.name,
+                                category.id,
+                                selected,
+                              ),
+                          ],
+                        ),
+                      ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (offers.isNotEmpty) ...[
+                            const _MenuHeading('En oferta'),
+                            const SizedBox(height: 12),
+                            RestaurantOffers(
+                              products: offers,
+                              onOpen: _openProduct,
+                              padding: EdgeInsets.zero,
+                            ),
+                            const SizedBox(height: 28),
+                          ],
+                          _menu(snapshot, visible),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: 340,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: CartPanel(restaurant: restaurant),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -530,6 +639,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                   borderRadius: BorderRadius.circular(16),
                   child: Image.network(
                     widget.product.imageUrl!,
+                    webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                     height: 180,
                     width: double.infinity,
                     fit: BoxFit.cover,

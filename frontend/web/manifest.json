@@ -1,7 +1,8 @@
 {
     "name": "ToroGo",
     "short_name": "ToroGo",
-    "start_url": ".",
+    "start_url": "/pedir?app=1",
+    "scope": "/pedir",
     "display": "standalone",
     "background_color": "#052D3B",
     "theme_color": "#052D3B",

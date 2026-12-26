@@ -99,16 +99,18 @@ class RestaurantFeatureCard extends StatelessWidget {
   const RestaurantFeatureCard({
     required this.restaurant,
     this.onTap,
+    this.width = 250,
     super.key,
   });
 
+  final double width;
   final Restaurant restaurant;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 250,
+      width: width,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -118,7 +120,7 @@ class RestaurantFeatureCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                height: 130,
+                height: width * .52,
                 width: double.infinity,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
@@ -207,6 +209,7 @@ class RestaurantCover extends StatelessWidget {
       color: Colors.white,
       child: Image.network(
         url,
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
         fit: restaurant.coverUrl != null ? BoxFit.cover : BoxFit.contain,
         errorBuilder: (_, _, _) => fallback,
       ),
