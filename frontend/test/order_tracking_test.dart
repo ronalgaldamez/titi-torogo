@@ -58,6 +58,7 @@ Widget trackingContent(Map<String, dynamic> json) => MaterialApp(
         order: Order.fromJson(json),
         cancelling: false,
         onCancel: () {},
+        onChat: () {},
         closedMap: const SizedBox(),
       ),
     ),

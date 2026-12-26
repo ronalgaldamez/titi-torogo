@@ -173,3 +173,25 @@ class EmptyNotice extends StatelessWidget {
     ),
   );
 }
+
+/// Cuántos mensajes sin leer tiene un botón de chat.
+class UnreadBadge extends StatelessWidget {
+  const UnreadBadge({required this.count, required this.child, super.key});
+  final int count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Badge(
+    isLabelVisible: count > 0,
+    backgroundColor: AppTheme.coral,
+    textColor: Colors.white,
+    largeSize: 22,
+    padding: const EdgeInsets.symmetric(horizontal: 7),
+    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+    label: Text(
+      '$count',
+      semanticsLabel: count == 1 ? '1 mensaje nuevo' : '$count mensajes nuevos',
+    ),
+    child: child,
+  );
+}

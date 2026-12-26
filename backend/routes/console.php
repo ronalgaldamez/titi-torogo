@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use App\Models\Order;
+use App\Models\OrderMessage;
 use App\Enums\OrderStatus;
 
 Artisan::command('inspire', function () {
@@ -28,6 +29,13 @@ Artisan::command('orders:expire-pending', function () {
     $this->info("Pedidos vencidos: {$expired}");
 })->purpose('Cancelar pedidos nuevos sin respuesta del restaurante');
 
+Artisan::command('chat:prune', function () {
+    $deleted = OrderMessage::query()->erasable()
+        ->where('created_at', '<', now()->subDays(OrderMessage::RETENTION_DAYS))->delete();
+    $this->info("Mensajes borrados: {$deleted}");
+})->purpose('Borrar los chats viejos que no tienen un reporte abierto');
+
+Schedule::command('chat:prune')->daily();
 Schedule::command('orders:expire-pending')->everyTenSeconds()->withoutOverlapping();
 
 // Borra de la base los tokens de Sanctum vencidos hace mas de un dia.

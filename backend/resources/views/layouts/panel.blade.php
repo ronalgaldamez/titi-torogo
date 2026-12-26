@@ -13,6 +13,7 @@
         $sections = [
             ['admin.dashboard', 'Tablero', 'dashboard'],
             ['admin.orders.*', 'Pedidos', 'orders'],
+            ['admin.reports.*', 'Reportes', 'shield'],
             ['admin.restaurants.*', 'Restaurantes', 'store'],
             ['admin.couriers.*', 'Motorizados', 'bike'],
             ['admin.customers.*', 'Clientes', 'users'],
@@ -22,6 +23,7 @@
             ['admin.landing.*', 'Página web', 'globe'],
         ];
         $currentSection = collect($sections)->first(fn ($section) => request()->routeIs($section[0]));
+        $openReports = \App\Models\OrderReport::whereNull('resolved_at')->count();
         $backupResult = \App\Models\Backup::whereIn('status', ['succeeded', 'failed'])->latest('id')->first();
     @endphp
     <button type="button" class="admin-menu-shade" data-menu-close aria-label="Cerrar menú" hidden></button>
@@ -61,6 +63,9 @@
             @if (session('error'))<div role="alert" class="admin-notice admin-notice-error">{{ session('error') }}</div>@endif
             @if ($backupResult?->status === 'failed')
                 <div role="alert" class="admin-notice admin-notice-error">Falló el último respaldo. <a class="underline" href="{{ route('admin.backups.index') }}">Revisar historial y reintentar</a>.</div>
+            @endif
+            @if ($openReports > 0 && ! request()->routeIs('admin.reports.*'))
+                <div role="alert" class="admin-notice admin-notice-error">{{ $openReports === 1 ? 'Hay 1 reporte sin revisar.' : "Hay {$openReports} reportes sin revisar." }} <a class="underline" href="{{ route('admin.reports.index') }}">Ver reportes</a>.</div>
             @endif
             @yield('content')
         </main>

@@ -5,6 +5,7 @@ import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
 import '../../cliente/pedido/order_presentation.dart';
+import '../../shared/chat/order_chat_screen.dart';
 import '../../shared/brand_widgets.dart';
 import 'courier_history_header.dart';
 import '../../../models/order.dart';
@@ -326,6 +327,17 @@ class _HistoryDetail extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      OrderChatScreen(orderId: order.id, isCourier: true),
+                ),
+              ),
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+              label: const Text('Ver chat'),
             ),
             const SizedBox(height: AppSpacing.lg),
             _HistoryCard(

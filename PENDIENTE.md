@@ -185,7 +185,7 @@ Problema original: existían pedidos de prueba que seguían pendientes durante d
 ## Etapa posterior
 
 - [ ] Pagos con tarjeta.
-- [ ] Chat vinculado a pedidos con permisos y privacidad.
+- [x] Chat vinculado a pedidos con permisos y privacidad (2026-12-25). Falta el aviso con la app cerrada: depende de Firebase. Al subirlo, el VPS necesita `migrate` y `npm run build`.
 - [ ] Favoritos: permitir guardar y quitar restaurantes por cuenta, conservar la selección y mostrar la lista de favoritos. El corazón del cierre del menú solo anuncia «Favoritos · Próximamente»; todavía no guarda favoritos.
 - [ ] Reseñas.
 

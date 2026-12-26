@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CourierController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RestaurantController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\RestaurantCategoryController;
@@ -118,6 +119,13 @@ Route::prefix('admin')->group(function (): void {
             ->name('admin.orders.assign');
         Route::post('/pedidos/{order}/liberar', [OrderController::class, 'releaseCourier'])
             ->name('admin.orders.release');
+
+        // ---------------------------- Reportes ----------------------------
+
+        Route::get('/reportes', [ReportController::class, 'index'])
+            ->name('admin.reports.index');
+        Route::post('/reportes/{report}/cerrar', [ReportController::class, 'resolve'])
+            ->name('admin.reports.resolve');
 
         // ---------------------------- Clientes ----------------------------
 

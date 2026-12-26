@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use App\Events\OrderUpdated;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -120,6 +121,35 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(OrderMessage::class);
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(OrderReport::class);
+    }
+
+    /** La conversación con el motorista de ahora; la de uno anterior solo la ve el administrador. */
+    public function chat(): HasMany
+    {
+        return $this->messages()->where('courier_id', $this->courier_id);
+    }
+
+    public function chatIsOpen(): bool
+    {
+        return $this->courier_id !== null && $this->isActive();
+    }
+
+    public function scopeWithUnreadMessages(Builder $query, User $user): void
+    {
+        $query->withCount(['messages as unread_messages' => fn (Builder $messages) => $messages
+            ->whereColumn('order_messages.courier_id', 'orders.courier_id')
+            ->where('sender_id', '!=', $user->id)
+            ->whereNull('read_at')]);
     }
 
     /**

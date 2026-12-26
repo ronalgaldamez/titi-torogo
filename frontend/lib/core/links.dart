@@ -12,6 +12,17 @@ Uri webInfoPage(String document) => Uri.parse(
 );
 
 /// Abre [uri] en la app que corresponda; si no hay ninguna, muestra [failure].
+Future<void> openSupportMail(BuildContext context, {int? orderId}) => openLink(
+  context,
+  Uri(
+    scheme: 'mailto',
+    path: supportEmail,
+    query:
+        'subject=${Uri.encodeComponent(orderId == null ? 'Ayuda con ToroGo' : 'Ayuda con el pedido #$orderId')}',
+  ),
+  failure: 'Escribinos a $supportEmail.',
+);
+
 Future<void> openLink(
   BuildContext context,
   Uri uri, {

@@ -12,6 +12,7 @@ import '../../../core/theme.dart';
 import '../../../core/widgets/torogo_map.dart';
 import '../../../models/order.dart';
 import '../../../models/courier_location.dart';
+import '../../shared/chat/order_chat_screen.dart';
 import 'order_repository.dart';
 import 'order_tracking_content.dart';
 
@@ -38,6 +39,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
   bool _locating = false;
   bool _gpsError = false;
   bool _cancelling = false;
+  bool _chatOpen = false;
   int _orderVersion = 0;
   late Future<Order> _future;
 
@@ -136,7 +138,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
 
   // Consultar por HTTP aplica los permisos actuales, aunque el canal siga abierto.
   void _onLiveUpdate(Map<String, dynamic> payload) {
-    if (payload['order_id'] == widget.orderId) {
+    // Con el chat encima no se recarga por cada mensaje: se hace al volver.
+    if (!_chatOpen && payload['order_id'] == widget.orderId) {
       _reload();
     }
   }
@@ -245,6 +248,19 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     });
   }
 
+  Future<void> _openChat() async {
+    _chatOpen = true;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            OrderChatScreen(orderId: widget.orderId, isCourier: false),
+      ),
+    );
+    _chatOpen = false;
+    // Lo que se leyó en el chat ya no cuenta como nuevo.
+    _reload();
+  }
+
   Future<void> _cancel() async {
     if (_cancelling) {
       return;
@@ -339,6 +355,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     order: order,
     cancelling: _cancelling,
     onCancel: _cancel,
+    onChat: _openChat,
     closedMap: TorogoMap(points: _points(order), fitPoints: true),
   );
 

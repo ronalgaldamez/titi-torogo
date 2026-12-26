@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme.dart';
 import '../../../models/order.dart';
+import '../../shared/brand_widgets.dart';
 import 'order_presentation.dart';
 
 const _caption = TextStyle(fontSize: 13, height: 1.4, color: AppTheme.inkMuted);
@@ -19,6 +20,7 @@ class OrderTrackingContent extends StatelessWidget {
     required this.order,
     required this.cancelling,
     required this.onCancel,
+    required this.onChat,
     required this.closedMap,
     super.key,
   });
@@ -26,6 +28,7 @@ class OrderTrackingContent extends StatelessWidget {
   final Order order;
   final bool cancelling;
   final VoidCallback onCancel;
+  final VoidCallback onChat;
 
   /// Solo se muestra en pedidos cerrados: en los activos el mapa va arriba.
   final Widget closedMap;
@@ -111,7 +114,7 @@ class OrderTrackingContent extends StatelessWidget {
         ],
         if (order.courier case final courier?) ...[
           const SizedBox(height: 20),
-          _CourierCard(courier: courier),
+          _CourierCard(courier: courier, order: order, onChat: onChat),
         ],
         if (deliveryPin != null) ...[
           const SizedBox(height: 14),
@@ -340,8 +343,14 @@ class _StageProgress extends StatelessWidget {
 }
 
 class _CourierCard extends StatelessWidget {
-  const _CourierCard({required this.courier});
+  const _CourierCard({
+    required this.courier,
+    required this.order,
+    required this.onChat,
+  });
   final OrderCourier courier;
+  final Order order;
+  final VoidCallback onChat;
 
   @override
   Widget build(BuildContext context) {
@@ -383,6 +392,25 @@ class _CourierCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 const Text('Tu motorista', style: _caption),
               ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          UnreadBadge(
+            count: order.unreadMessages,
+            child: FilledButton.icon(
+              onPressed: onChat,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.ink,
+                minimumSize: const Size(0, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+              label: Text(order.isActive ? 'Escribir' : 'Ver chat'),
             ),
           ),
         ],

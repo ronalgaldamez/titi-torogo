@@ -83,6 +83,17 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // CHAT: leer y escribir llevan contadores separados, y ninguno gasta el del GPS.
+        RateLimiter::for('chat', function (Request $request) {
+            $writing = $request->isMethod('post');
+
+            return Limit::perMinute($writing ? 20 : 60)
+                ->by(($writing ? 'escribir:' : 'leer:').$request->user()->id)
+                ->response(fn () => response()->json([
+                    'message' => 'Vas muy rápido. Esperá un momento y volvé a intentar.',
+                ], 429));
+        });
+
         // ELIMINAR CUENTA: con nombre propio. «throttle:5,1» comparte el
         // contador con las demás rutas de la sesión, como el GPS del pedido.
         RateLimiter::for('delete-account', function (Request $request) {

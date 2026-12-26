@@ -10,7 +10,7 @@ return [
             'sections' => [
                 'Qué datos utilizamos' => [
                     'Al crear una cuenta se registran tu nombre, correo y contraseña protegida mediante hash. Para pedir también hace falta tu teléfono. Los motoristas tienen información de vehículo y contacto.',
-                    'Para gestionar entregas se guardan direcciones, referencias y coordenadas. Cada pedido conserva una copia de la dirección, los productos, notas, importes, propina, restaurante, motorista asignado y fechas de sus estados. Cambiar tu dirección guardada no modifica pedidos anteriores.',
+                    'Para gestionar entregas se guardan direcciones, referencias y coordenadas. Cada pedido conserva una copia de la dirección, los productos, notas, importes, propina, restaurante, motorista asignado y fechas de sus estados. También se guardan los mensajes entre el cliente y el motorista, y los reportes que hagan. Cambiar tu dirección guardada no modifica pedidos anteriores.',
                     'El funcionamiento del servicio también puede generar información de sesión, dispositivo, dirección IP y registros técnicos. Al escribirnos, tratamos la información que incluyas en tu consulta. No envíes contraseñas ni datos innecesarios.',
                 ],
                 'Para qué se utilizan' => [
@@ -22,12 +22,12 @@ return [
                     'El backend conserva la última posición en caché hasta dos minutos y no crea un historial GPS del recorrido. Al finalizar la entrega deja de estar disponible para su seguimiento. Esto no borra el registro del pedido, su dirección ni necesariamente los registros técnicos o respaldos.',
                 ],
                 'Quién puede acceder y servicios externos' => [
-                    'El acceso se limita según la cuenta y sus funciones: el cliente consulta sus pedidos, el restaurante los de su negocio y el motorista asignado los datos necesarios para la entrega. El personal autorizado del operador administra el servicio. La lista compartida de pedidos disponibles no expone la dirección completa a todos los motoristas. El cliente, el motorista y el restaurante no ven el teléfono de los demás. Solo lo consulta el personal autorizado de ToroGo para atender un problema.',
+                    'El acceso se limita según la cuenta y sus funciones: el cliente consulta sus pedidos, el restaurante los de su negocio y el motorista asignado los datos necesarios para la entrega. El personal autorizado del operador administra el servicio. La lista compartida de pedidos disponibles no expone la dirección completa a todos los motoristas. El cliente, el motorista y el restaurante no ven el teléfono de los demás. Solo lo consulta el personal autorizado de ToroGo para atender un problema. Los mensajes de un pedido los ven el cliente, su motorista y ese personal autorizado cuando hay un reclamo.',
                     'La web carga tipografías de Google Fonts y la app utiliza mapas de OpenStreetMap. Al solicitar estos recursos se establecen conexiones con terceros, que pueden recibir datos técnicos como la dirección IP. Los mensajes enviados al correo de soporte y los códigos para recuperar la contraseña se tramitan mediante el proveedor de correo.',
                     'Pendiente antes del lanzamiento: identificar proveedores de alojamiento, países de tratamiento, encargados y garantías de las transferencias que correspondan. No se afirma que todos los datos permanezcan dentro de El Salvador.',
                 ],
                 'Conservación y seguridad' => [
-                    'La información debe conservarse según la finalidad y las obligaciones aplicables. La última posición GPS tiene el plazo técnico indicado; al eliminar una cuenta se borran sus datos personales y sus pedidos se conservan sin ellos. Para reclamos, registros y respaldos todavía falta definir y aplicar una política completa de retención. No se promete eliminación automática inmediata.',
+                    'La información debe conservarse según la finalidad y las obligaciones aplicables. La última posición GPS tiene el plazo técnico indicado; los mensajes de un pedido se borran a los 90 días, salvo que tengan un reporte sin cerrar; al eliminar una cuenta se borran sus datos personales y sus pedidos se conservan sin ellos. Para reclamos, registros y respaldos todavía falta definir y aplicar una política completa de retención. No se promete eliminación automática inmediata.',
                     'Se utilizan controles de acceso y contraseñas protegidas mediante hash. Antes del lanzamiento deben completarse la configuración de HTTPS, los respaldos y los procedimientos de seguridad. Ningún sistema se presenta como absolutamente seguro.',
                 ],
                 'Tus derechos y solicitudes' => [
@@ -78,7 +78,7 @@ return [
                     'Si tenés un restaurante o repartís con ToroGo, pedilo también por ese correo.',
                 ],
                 'Qué se borra y qué se conserva' => [
-                    'Se borran tu nombre, correo, teléfono y direcciones guardadas. También se quitan la dirección y las notas de tus pedidos anteriores.',
+                    'Se borran tu nombre, correo, teléfono y direcciones guardadas. También se quitan la dirección, las notas y los mensajes de tus pedidos anteriores. Si un pedido tiene un reporte sin cerrar, sus mensajes se conservan hasta resolverlo y se borran a los 90 días de enviados. Los reportes se conservan, sin tu nombre ni tus datos de contacto, para cuidar a los demás usuarios.',
                     'Se conservan los productos, montos y fechas de esos pedidos, sin tus datos, para las cuentas de los negocios. Las copias de respaldo pueden guardar datos anteriores hasta que se reemplacen.',
                 ],
             ],

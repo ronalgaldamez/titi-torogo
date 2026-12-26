@@ -11,7 +11,7 @@ class HelpScreen extends StatelessWidget {
 
   static const _questions = {
     'Mi pedido no llega':
-        'Abrilo en Mis pedidos para ver por dónde va. Si se tarda más de lo normal, escribinos con el número del pedido.',
+        'Abrilo en Mis pedidos para ver por dónde va y escribirle al motorista. Si se tarda más de lo normal, escribinos con el número del pedido.',
     'Quiero cancelar mi pedido':
         'Podés cancelarlo desde el seguimiento mientras el restaurante no lo haya aceptado. Si ya lo aceptó, escribinos.',
     'Llegó incompleto o equivocado':
@@ -54,16 +54,7 @@ class HelpScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
-                  onPressed: () => openLink(
-                    context,
-                    Uri(
-                      scheme: 'mailto',
-                      path: supportEmail,
-                      query:
-                          'subject=${Uri.encodeComponent('Ayuda con ToroGo')}',
-                    ),
-                    failure: 'Escribinos a $supportEmail.',
-                  ),
+                  onPressed: () => openSupportMail(context),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppTheme.brandYellow,
                     foregroundColor: AppTheme.ink,
