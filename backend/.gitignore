@@ -8,6 +8,7 @@
 /.phpunit.cache
 /vendor
 /public/build
+/public/web-app
 /public/hot
 /public/storage
 /storage/*.key

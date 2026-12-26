@@ -7,6 +7,7 @@ import '../../../core/session.dart';
 import '../../../core/theme.dart';
 import '../../../models/address.dart';
 import '../home/home_repository.dart';
+import '../home/place_picker_screen.dart';
 import '../checkout_appearance.dart';
 import 'address_repository.dart';
 
@@ -142,6 +143,7 @@ class _AddressFormScreenState extends State<AddressFormScreen>
   /// Al ABRIR la pantalla se usa asi: solo se mira como esta. El cartel sale
   /// cuando el cliente toca "Actualizar ubicación", que es cuando lo pidio el.
   Future<void> _locate({bool ask = true}) async {
+    final before = _place;
     setState(() => _locating = true);
 
     final Place place = await LocationService().current(ask: ask);
@@ -156,10 +158,11 @@ class _AddressFormScreenState extends State<AddressFormScreen>
 
     if (place.isReal) {
       inZone = await _isInsideZone(place);
+    }
 
-      if (!mounted) {
-        return;
-      }
+    // Mientras el GPS buscaba, marco el punto en el mapa: ese es el que vale.
+    if (!mounted || !identical(before, _place)) {
+      return;
     }
 
     setState(() {
@@ -167,6 +170,23 @@ class _AddressFormScreenState extends State<AddressFormScreen>
       _inZone = inZone;
       _locating = false;
     });
+  }
+
+  Future<void> _pickOnMap() async {
+    final Place? place = await PlacePickerScreen.open(context, _place);
+    if (place == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _place = place;
+      _inZone = null;
+      _locating = false;
+      _error = null;
+    });
+    final bool? inZone = await _isInsideZone(place);
+    if (mounted && identical(place, _place)) {
+      setState(() => _inZone = inZone);
+    }
   }
 
   /// ¿Esa ubicacion cae dentro de la zona de reparto?
@@ -444,6 +464,7 @@ class _AddressFormScreenState extends State<AddressFormScreen>
               inZone: _inZone,
               locating: _locating,
               onRefresh: _locate,
+              onPick: _pickOnMap,
               onOpenSettings: () => LocationService().openSettings(),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -598,6 +619,7 @@ class _LocationCard extends StatelessWidget {
     required this.inZone,
     required this.locating,
     required this.onRefresh,
+    required this.onPick,
     required this.onOpenSettings,
   });
 
@@ -608,6 +630,7 @@ class _LocationCard extends StatelessWidget {
 
   final bool locating;
   final VoidCallback onRefresh;
+  final VoidCallback onPick;
   final VoidCallback onOpenSettings;
 
   /// En cual de los seis estados esta la tarjeta AHORA.
@@ -674,14 +697,13 @@ class _LocationCard extends StatelessWidget {
 
     final String message = switch (state) {
       _LocationState.good =>
-        'Esta dirección usará la ubicación indicada abajo. Si estás creando una nueva, guardala cuando estés en el lugar de entrega.',
+        'Esta dirección usará la ubicación indicada abajo. Si estás creando una nueva, marcá en el mapa la puerta donde la vas a recibir.',
       _LocationState.approximate =>
         'El GPS no consiguió la señal de los satélites, así que el teléfono '
             'contestó con la ubicación de la antena o del wifi '
             '(${place.accuracyText} de error). Alcanza para saber en qué zona '
             'estás, pero NO para guardar la dirección: el motorizado podría '
-            'terminar en otra cuadra. Salí a un lugar abierto y tocá '
-            '"Actualizar ubicación".',
+            'terminar en otra cuadra. Marcá la puerta en el mapa.',
       _LocationState.blocked =>
         'Negaste el permiso, así que Android ya no nos deja volver a '
             'preguntarte. Abrilo a mano en los Ajustes y volvé.',
@@ -694,7 +716,7 @@ class _LocationCard extends StatelessWidget {
       _LocationState.searching || _LocationState.missing =>
         'No podemos guardar la dirección sin tu ubicación: quedaría en '
             'un punto que no es el tuyo, y el motorizado iría a otro lado. '
-            'Activá el GPS y probá de nuevo.',
+            'Marcá el punto en el mapa o activá el GPS.',
     };
 
     return Container(
@@ -760,6 +782,11 @@ class _LocationCard extends StatelessWidget {
               ],
             ),
           const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: onPick,
+            icon: const Icon(Icons.map_outlined),
+            label: const Text('Marcar en el mapa'),
+          ),
           Align(
             alignment: Alignment.centerLeft,
             // Con el permiso bloqueado, "Actualizar" no sirve de nada: Android

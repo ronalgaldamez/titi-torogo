@@ -104,52 +104,69 @@ class TorogoMap extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox(
         height: height,
-        child: FlutterMap(
-          mapController: controller,
-          options: MapOptions(
-            initialCenter: middle.latLng,
-            initialZoom: zoom,
-            initialCameraFit: fitPoints ? fit(points, inset) : null,
-            // Se puede mover y hacer zoom, pero NO girar: un mapa de reparto
-            // torcido no le sirve a nadie, y se gira sin querer con dos dedos.
-            interactionOptions: const InteractionOptions(
-              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-            ),
-          ),
-          children: <Widget>[
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              // Lo pide su politica de uso: asi saben quien pide los mosaicos.
-              userAgentPackageName: 'com.yerbadigital.torogo',
-              maxZoom: 19,
-            ),
-            MarkerLayer(
-              markers: <Marker>[
-                for (final MapPoint point in points)
-                  Marker(
-                    point: point.latLng,
-                    width: 40,
-                    height: 40,
-                    child: _Pin(color: point.color, icon: point.icon),
-                  ),
-              ],
-            ),
-            Align(
-              alignment: Alignment.bottomRight,
-              child: Container(
-                margin: EdgeInsets.only(bottom: inset.bottom),
-                color: Theme.of(context).colorScheme.surface,
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: Text(
-                  'flutter_map · © OpenStreetMap contributors',
-                  textAlign: TextAlign.right,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(fontSize: 10),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final start = MapCamera(
+              crs: const Epsg3857(),
+              center: middle.latLng,
+              zoom: zoom,
+              rotation: 0,
+              nonRotatedSize: box.biggest,
+            );
+            // El encuadre se calcula antes de armar el mapa: con
+            // initialCameraFit pide los mosaicos dos veces y queda gris hasta
+            // que alguien lo mueve.
+            final camera = fitPoints ? fit(points, inset).fit(start) : start;
+            return FlutterMap(
+              mapController: controller,
+              options: MapOptions(
+                initialCenter: camera.center,
+                initialZoom: camera.zoom,
+                // Se puede mover y hacer zoom, pero NO girar: un mapa de reparto
+                // torcido no le sirve a nadie, y se gira sin querer con dos dedos.
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
               ),
-            ),
-          ],
+              children: <Widget>[
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  // Lo pide su politica de uso: asi saben quien pide los mosaicos.
+                  userAgentPackageName: 'com.yerbadigital.torogo',
+                  maxZoom: 19,
+                ),
+                MarkerLayer(
+                  markers: <Marker>[
+                    for (final MapPoint point in points)
+                      Marker(
+                        point: point.latLng,
+                        width: 40,
+                        height: 40,
+                        child: _Pin(color: point.color, icon: point.icon),
+                      ),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.bottomRight,
+                  child: Container(
+                    margin: EdgeInsets.only(bottom: inset.bottom),
+                    color: Theme.of(context).colorScheme.surface,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      'flutter_map · © OpenStreetMap contributors',
+                      textAlign: TextAlign.right,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(fontSize: 10),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

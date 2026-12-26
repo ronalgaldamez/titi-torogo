@@ -8,6 +8,7 @@ import '../../../core/api_client.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/realtime.dart';
 import '../../../core/session.dart';
+import '../../../core/widgets/web_layout.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/torogo_map.dart';
 import '../../../models/order.dart';
@@ -331,7 +332,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
       builder: (context, snapshot) {
         final order = _liveOrder ?? snapshot.data;
         if (order != null && order.isActive) {
-          return Scaffold(body: _active(order));
+          return isWide(context)
+              ? Scaffold(appBar: const WebBar(), body: _wide(order))
+              : Scaffold(body: _active(order));
         }
         return Scaffold(
           appBar: AppBar(
@@ -372,8 +375,40 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
         20,
         24 + MediaQuery.paddingOf(context).bottom,
       ),
-      child: _content(order),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: _content(order),
+        ),
+      ),
     ),
+  );
+
+  /// Computadora: los datos a la izquierda y el mapa ocupa el resto.
+  Widget _wide(Order order) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: _content(order),
+        ),
+      ),
+      Expanded(
+        child: LayoutBuilder(
+          builder: (context, box) => _OrderMap(
+            points: _points(order),
+            courier: _freshLocation,
+            status: _locationStatus(order),
+            height: box.maxHeight,
+            inset: const EdgeInsets.all(36),
+            onRefresh: _reload,
+            showBack: false,
+          ),
+        ),
+      ),
+    ],
   );
 
   Widget _active(Order order) => LayoutBuilder(
@@ -525,7 +560,10 @@ class _OrderMap extends StatefulWidget {
     required this.height,
     required this.inset,
     required this.onRefresh,
+    this.showBack = true,
   });
+
+  final bool showBack;
 
   final List<MapPoint> points;
   final CourierLocation? courier;
@@ -569,11 +607,12 @@ class _OrderMapState extends State<_OrderMap> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _MapButton(
-                    icon: Icons.arrow_back_rounded,
-                    tooltip: 'Volver',
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
+                  if (widget.showBack)
+                    _MapButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: 'Volver',
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
                   Expanded(
                     child: status == null
                         ? const SizedBox.shrink()

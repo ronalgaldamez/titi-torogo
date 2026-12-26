@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -103,12 +104,14 @@ void main() {
       addTearDown(client.close);
       await http.runWithClient(() async {
         await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light(),
-            home: HomeScreen(
-              onLogout: () async {
-                logouts++;
-              },
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: HomeScreen(
+                onLogout: () async {
+                  logouts++;
+                },
+              ),
             ),
           ),
         );
@@ -366,7 +369,7 @@ void main() {
               ).copyWith(textScaler: const TextScaler.linear(2)),
               child: child!,
             ),
-            home: const HomeScreen(),
+            home: const ProviderScope(child: HomeScreen()),
           ),
         );
         await tester.pumpAndSettle();

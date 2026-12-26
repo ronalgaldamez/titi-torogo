@@ -6,6 +6,8 @@ use App\Models\LandingPage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -25,18 +27,12 @@ class LandingPageTest extends TestCase
 
     public function test_public_page_has_defaults_working_links_and_does_not_create_settings_on_read(): void
     {
-        $this->get('/')->assertOk()->assertSee('Lo bueno')->assertSee('Sabores de')
-            ->assertSee(route('web.order'), false)->assertSee('images/landing/pupusas.webp', false)
-            ->assertDontSee('data:image/', false)->assertDontSee('ORDER_EXPERIENCE', false)
-            ->assertSee('De nuestra gente.')->assertSee('Para tus antojos.')
-            ->assertSee('Google Play')->assertSee('App Store')->assertSee('AppGallery')
-            ->assertSee('Descargas aún no disponibles.')->assertDontSee('SABOR LOCAL')
+        $this->get('/')->assertOk()->assertSee('Lo bueno')->assertSee('Tres pasos y a comer')
+            ->assertSee(route('web.order'), false)->assertSee(route('web.order', ['mapa' => 1]), false)
             ->assertSee('images/landing/pupusas-banner.webp', false)
-            ->assertSee('Preferencias de cookies')->assertSee('Términos y condiciones')
-            ->assertSee('no permite cambiar preferencias ni registra consentimiento.')
-            ->assertSee('Desarrollado por Yerba Digital')
-            ->assertSee('mailto:torogoappsv@gmail.com', false);
-        $this->get('/pedir')->assertOk()->assertSee('no permite crear pedidos');
+            ->assertSee('Google Play')->assertSee('Desarrollado por Yerba Digital')
+            ->assertSee('mailto:torogoappsv@gmail.com', false)
+            ->assertDontSee('Restaurantes de la zona');
         $this->assertDatabaseCount('landing_pages', 0);
         $this->get('/web/imagenes/hero')->assertNotFound();
         $this->get('/web/imagenes/invalid')->assertNotFound();
@@ -64,7 +60,7 @@ class LandingPageTest extends TestCase
             ->assertSee('Mientras el motorista mantiene Disponible activado')
             ->assertSee('no ven el teléfono de los demás');
         $this->get('/informacion/terminos')->assertSee('cinco minutos')->assertSee('Tejutla');
-        $this->get('/informacion/cookies')->assertSee('XSRF-TOKEN')->assertSee('no guarda consentimiento');
+        $this->get('/informacion/cookies')->assertSee('XSRF-TOKEN')->assertSee('ni guarda consentimiento');
         // Google Play pide esta página para poder publicar la app.
         $this->get('/informacion/eliminar-cuenta')->assertOk()->assertDontSee('Borrador para revisión')
             ->assertSee('Eliminar mi cuenta')->assertSee('mailto:torogoappsv@gmail.com', false);
@@ -93,12 +89,12 @@ class LandingPageTest extends TestCase
         $this->actingAs(User::factory()->admin()->create());
         $data = $this->data();
         $data['content']['hero_title'] = "De aquí\npara vos";
-        $data['content']['story_intro'] = '<script>alert("test")</script>';
+        $data['content']['story_text'] = '<script>alert("test")</script>';
         $data['content']['contact_email'] = 'equipo@example.com';
         $this->put('/admin/pagina-web', $data)->assertSessionHasNoErrors()->assertRedirect('/admin/pagina-web');
         $this->assertSame("De aquí\npara vos", LandingPage::current()->content['hero_title']);
-        $this->get('/')->assertOk()->assertSee('De aquí')->assertSee(e($data['content']['story_intro']), false)
-            ->assertDontSee($data['content']['story_intro'], false)->assertSee('mailto:equipo@example.com', false);
+        $this->get('/')->assertOk()->assertSee('De aquí')->assertSee(e($data['content']['story_text']), false)
+            ->assertDontSee($data['content']['story_text'], false)->assertSee('mailto:equipo@example.com', false);
         $this->put('/admin/pagina-web', $data)->assertSessionHasNoErrors();
         $this->assertDatabaseCount('landing_pages', 1);
     }
@@ -132,25 +128,25 @@ class LandingPageTest extends TestCase
     {
         Storage::fake('public');
         $this->actingAs(User::factory()->admin()->create());
-        $this->put('/admin/pagina-web', $this->data() + ['images' => ['hero' => $this->image(), 'local' => $this->image('local.png')]])
+        $this->put('/admin/pagina-web', $this->data() + ['images' => ['hero' => $this->image(), 'story' => $this->image('story.png')]])
             ->assertSessionHasNoErrors();
         $images = LandingPage::current()->images;
         Storage::disk('public')->assertExists($images['hero']);
-        Storage::disk('public')->assertExists($images['local']);
+        Storage::disk('public')->assertExists($images['story']);
         $this->get('/web/imagenes/hero')->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->put('/admin/pagina-web', $this->data())->assertSessionHasNoErrors();
         $this->assertSame($images, LandingPage::current()->images);
         $this->put('/admin/pagina-web', $this->data() + ['images' => ['hero' => $this->image('otra.png')]])->assertSessionHasNoErrors();
         $new = LandingPage::current()->images;
         $this->assertNotSame($images['hero'], $new['hero']);
-        $this->assertSame($images['local'], $new['local']);
+        $this->assertSame($images['story'], $new['story']);
         Storage::disk('public')->assertMissing($images['hero']);
         Storage::disk('public')->assertExists($new['hero']);
         $this->put('/admin/pagina-web', $this->data() + ['remove_images' => ['hero' => true]])->assertSessionHasNoErrors();
         $this->assertNull(LandingPage::current()->images['hero']);
         Storage::disk('public')->assertMissing($new['hero']);
-        Storage::disk('public')->assertExists($images['local']);
-        $this->get('/')->assertOk()->assertSee('images/landing/pupusas.webp', false);
+        Storage::disk('public')->assertExists($images['story']);
+        $this->get('/')->assertOk()->assertSee('images/landing/pupusas-banner.webp', false);
     }
 
     public function test_story_image_is_independent_and_can_be_reset_without_changing_hero(): void
@@ -168,5 +164,31 @@ class LandingPageTest extends TestCase
         Storage::disk('public')->assertExists($images['hero']);
         Storage::disk('public')->assertMissing($images['story']);
         $this->get('/')->assertOk()->assertSee('images/landing/cocina-local.webp', false);
+    }
+
+    public function test_landing_shows_only_restaurants_that_can_be_opened(): void
+    {
+        foreach (['Visible' => [true, true], 'Apagado' => [false, true], 'Cerrado' => [true, false]] as $name => [$active, $open]) {
+            DB::table('restaurants')->insert([
+                'user_id' => User::factory()->restaurant()->create()->id, 'name' => $name, 'address' => 'Centro',
+                'phone' => '70000000', 'latitude' => 14.1, 'longitude' => -89.1, 'is_active' => $active, 'is_open' => $open,
+            ]);
+        }
+        $this->get('/')->assertOk()->assertSee('Restaurantes de la zona')->assertSee('Visible')
+            ->assertDontSee('Apagado')->assertDontSee('Cerrado')->assertDontSee('70000000');
+    }
+
+    public function test_order_page_loads_the_newest_web_app_and_warns_when_there_is_none(): void
+    {
+        $public = storage_path('framework/testing/web-'.uniqid());
+        app()->usePublicPath($public);
+        $this->get('/pedir')->assertStatus(503)->assertSee('Volvemos en unos minutos');
+        File::makeDirectory($public.'/web-app/subiendo', recursive: true);
+        $this->get('/pedir')->assertStatus(503);
+        File::makeDirectory($public.'/web-app/20261226-1000');
+        File::makeDirectory($public.'/web-app/20261227-0900');
+        $this->get('/pedir')->assertOk()->assertSee('/web-app/20261227-0900/flutter_bootstrap.js', false)
+            ->assertDontSee('20261226-1000', false);
+        File::deleteDirectory($public);
     }
 }

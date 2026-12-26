@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -148,5 +149,5 @@ void main() {
     expect(provider.width, 192);
     expect(provider.height, 192);
     expect(provider.policy, ResizeImagePolicy.fit);
-  });
+  }, skip: kIsWeb); // En la web la foto va a su tamaño original.
 }

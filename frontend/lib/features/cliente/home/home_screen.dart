@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/location.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/torogo_wordmark.dart';
+import '../../../core/widgets/web_layout.dart';
 import '../../../core/widgets/food_category_icon.dart';
 import '../../../models/delivery_zone.dart';
 import '../../../models/restaurant.dart';
@@ -12,15 +14,31 @@ import '../../../models/food_category.dart';
 import '../pedido/my_orders_screen.dart';
 import '../../shared/account_profile.dart';
 import '../../shared/client_profile_widgets.dart';
+import '../carrito/cart_bar.dart';
+import '../carrito/cart_provider.dart';
 import '../restaurante/restaurant_detail_screen.dart';
+import 'place_picker_screen.dart';
 import 'home_repository.dart';
+import 'widgets/iphone_hint.dart';
 import 'widgets/restaurant_card.dart';
+
+/// Lo que el Inicio recuerda aunque se arme de nuevo (pasa al entrar a la
+/// cuenta).
+class HomeVisit {
+  /// El punto que marco en el mapa: manda sobre el GPS.
+  Place? picked;
+
+  /// Lo que se toco en la portada de la web. Se usa una sola vez.
+  Map<String, String> link = Uri.base.queryParameters;
+}
+
+final homeVisitProvider = Provider((ref) => HomeVisit());
 
 /// El Home del cliente: los restaurantes que SI entregan donde esta.
 ///
 /// No es "los mas cercanos": es la interseccion entre su ubicacion y las
 /// zonas de reparto que dibujamos en Google My Maps.
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({this.onLogout, this.onLogin, super.key});
 
   /// Cerrar sesion. Si viene null, NO se muestra el boton: pasa cuando el
@@ -31,10 +49,10 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback? onLogin;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Donde creemos que esta el cliente.
   ///
   /// Arranca en la ubicacion de respaldo y se reemplaza por la del telefono en
@@ -46,6 +64,8 @@ class _HomeScreenState extends State<HomeScreen> {
   late Future<HomeData> _future;
   int _tab = 0;
   int? _categoryId;
+
+  late final _visit = ref.read(homeVisitProvider);
   bool _onlyOpen = false;
   final TextEditingController _search = TextEditingController();
 
@@ -60,6 +80,14 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _repository = HomeRepository(ApiClient());
     _future = _start();
+    // Lo que se toco en la portada de la web: categoria, restaurante o mapa.
+    final link = _visit.link;
+    _visit.link = const {};
+    _categoryId = int.tryParse(link['categoria'] ?? '');
+    _search.text = link['buscar'] ?? '';
+    if (link.containsKey('mapa')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pickPlace());
+    }
   }
 
   /// Pide la ubicacion y DESPUES carga los restaurantes.
@@ -67,7 +95,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// El orden importa: el Home no pregunta "que restaurantes hay", pregunta
   /// "que puedo entregar DONDE ESTAS". Sin la ubicacion no hay que preguntar.
   Future<HomeData> _start() async {
-    final Place place = await LocationService().current();
+    final Place found = _visit.picked ?? await LocationService().current();
+    // Se vuelve a mirar: pudo marcar el punto mientras el GPS buscaba.
+    final Place place = _visit.picked ?? found;
 
     if (mounted) {
       setState(() => _place = place);
@@ -81,6 +111,13 @@ class _HomeScreenState extends State<HomeScreen> {
       latitude: _place.latitude,
       longitude: _place.longitude,
     );
+  }
+
+  Future<void> _pickPlace() async {
+    final Place? place = await PlacePickerScreen.open(context, _place);
+    if (place == null || !mounted) return;
+    _visit.picked = place;
+    await _reload();
   }
 
   Future<void> _reload() async {
@@ -177,8 +214,35 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Sin cuenta no hay pedidos: Perfil explica como entrar.
+  void _openTab(int index) =>
+      setState(() => _tab = index == 1 && widget.onLogout == null ? 2 : index);
+
+  PreferredSizeWidget _webBar() => WebBar(
+    onHome: () => _openTab(0),
+    middle: _tab == 0
+        ? _SearchField(controller: _search, onChanged: () => setState(() {}))
+        : null,
+    actions: [
+      TextButton(
+        onPressed: () => _openTab(1),
+        child: const Text('Mis pedidos'),
+      ),
+      _CartButton(onLogin: widget.onLogin),
+      if (widget.onLogout == null)
+        FilledButton(onPressed: widget.onLogin, child: const Text('Entrar'))
+      else
+        IconButton.filledTonal(
+          tooltip: 'Perfil',
+          onPressed: () => _openTab(2),
+          icon: const Icon(Icons.person_outline_rounded),
+        ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
+    final wide = isWide(context);
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, result) {
@@ -188,7 +252,9 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       child: Scaffold(
         backgroundColor: Colors.white,
-        appBar: (_tab == 1 || _tab == 2) && widget.onLogout != null
+        appBar: wide
+            ? _webBar()
+            : (_tab == 1 || _tab == 2) && widget.onLogout != null
             ? null
             : AppBar(
                 elevation: 0,
@@ -209,53 +275,61 @@ class _HomeScreenState extends State<HomeScreen> {
                       ]
                     : null,
               ),
-        bottomNavigationBar: NavigationBarTheme(
-          data: NavigationBarThemeData(
-            iconTheme: WidgetStateProperty.resolveWith(
-              (states) => IconThemeData(
-                color: states.contains(WidgetState.selected)
-                    ? AppTheme.ink
-                    : AppTheme.inkMuted,
+        bottomNavigationBar: wide
+            ? null
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_tab == 0) CartBar(onLogin: widget.onLogin),
+                  NavigationBarTheme(
+                    data: NavigationBarThemeData(
+                      iconTheme: WidgetStateProperty.resolveWith(
+                        (states) => IconThemeData(
+                          color: states.contains(WidgetState.selected)
+                              ? AppTheme.ink
+                              : AppTheme.inkMuted,
+                        ),
+                      ),
+                      labelTextStyle: const WidgetStatePropertyAll(
+                        TextStyle(color: AppTheme.ink, fontSize: 12),
+                      ),
+                    ),
+                    child: NavigationBar(
+                      backgroundColor: Colors.white,
+                      indicatorColor: AppTheme.fill,
+                      selectedIndex: _tab,
+                      onDestinationSelected: (index) {
+                        _openTab(index);
+                      },
+                      destinations: const <NavigationDestination>[
+                        NavigationDestination(
+                          icon: Icon(Icons.home_outlined),
+                          selectedIcon: Icon(Icons.home_rounded),
+                          label: 'Inicio',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.receipt_long_outlined),
+                          selectedIcon: Icon(Icons.receipt_long_rounded),
+                          label: 'Pedidos',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.person_outline_rounded),
+                          selectedIcon: Icon(Icons.person_rounded),
+                          label: 'Perfil',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
-            labelTextStyle: const WidgetStatePropertyAll(
-              TextStyle(color: AppTheme.ink, fontSize: 12),
-            ),
-          ),
-          child: NavigationBar(
-            backgroundColor: Colors.white,
-            indicatorColor: AppTheme.fill,
-            selectedIndex: _tab,
-            onDestinationSelected: (index) {
-              // Sin cuenta no hay pedidos: Perfil explica como entrar.
-              setState(
-                () => _tab = index == 1 && widget.onLogout == null ? 2 : index,
-              );
-            },
-            destinations: const <NavigationDestination>[
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'Inicio',
+        body: _tab == 0
+            ? _home()
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: _tab == 1 ? const MyOrdersScreen() : _profile(),
+                ),
               ),
-              NavigationDestination(
-                icon: Icon(Icons.receipt_long_outlined),
-                selectedIcon: Icon(Icons.receipt_long_rounded),
-                label: 'Pedidos',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded),
-                label: 'Perfil',
-              ),
-            ],
-          ),
-        ),
-        body: _tab == 1
-            ? const MyOrdersScreen()
-            : _tab == 2
-            ? _profile()
-            : _home(),
       ),
     );
   }
@@ -280,12 +354,14 @@ class _HomeScreenState extends State<HomeScreen> {
         final HomeData data = snapshot.data!;
 
         if (data.isOutsideCoverage) {
-          return const _MessageState(
+          return _MessageState(
             icon: Icons.location_off_rounded,
             title: 'Todavia no llegamos ahi',
             message:
                 'Estamos empezando en esta zona. '
                 'Pronto vamos a cubrir mas lugares.',
+            action: 'Marcar en el mapa',
+            onRetry: _pickPlace,
           );
         }
 
@@ -318,15 +394,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   .take(5)
                   .toList()
             : const <Restaurant>[];
-        const side = EdgeInsets.symmetric(horizontal: 20);
+        final wide = isWide(context);
+        final side = wide
+            ? pageSides(context)
+            : const EdgeInsets.symmetric(horizontal: 20);
 
         return RefreshIndicator(
           onRefresh: _reload,
           child: ListView(
             key: const PageStorageKey<String>('client-home'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(
-              top: AppSpacing.sm,
+            padding: EdgeInsets.only(
+              top: wide ? 28 : AppSpacing.sm,
               bottom: AppSpacing.xl,
             ),
             children: [
@@ -339,8 +418,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   onCategory: (id) => setState(() => _categoryId = id),
                   search: _search,
                   onSearch: () => setState(() {}),
+                  onPlace: _pickPlace,
+                  showSearch: !wide,
                 ),
               ),
+              if (!wide) Padding(padding: side, child: const IphoneHint()),
               // Si el GPS no dio una ubicacion de verdad (o la dio con error
               // de cuadras), se dice: explica por que la lista puede no ser
               // la que el cliente esperaba.
@@ -351,9 +433,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               if (fastest.length >= 2) ...[
                 const SizedBox(height: 28),
-                const Padding(
+                Padding(
                   padding: side,
-                  child: _Heading('Listos más rápido'),
+                  child: const _Heading('Listos más rápido'),
                 ),
                 const SizedBox(height: 12),
                 // Fila sin altura fija: crece con el texto grande de
@@ -410,14 +492,23 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                 )
               else ...[
-                for (final restaurant in open)
+                if (wide)
                   Padding(
                     padding: side,
-                    child: RestaurantCard(
-                      restaurant: restaurant,
-                      onTap: () => _openRestaurant(restaurant),
+                    child: _RestaurantGrid(
+                      restaurants: open,
+                      onOpen: _openRestaurant,
                     ),
-                  ),
+                  )
+                else
+                  for (final restaurant in open)
+                    Padding(
+                      padding: side,
+                      child: RestaurantCard(
+                        restaurant: restaurant,
+                        onTap: () => _openRestaurant(restaurant),
+                      ),
+                    ),
                 if (closed.isNotEmpty)
                   Container(
                     margin: side.copyWith(top: AppSpacing.md),
@@ -494,10 +585,9 @@ class _LocationNotice extends StatelessWidget {
 
     final String message = place.isApproximate
         ? 'Tu ubicación es aproximada (${place.accuracyText} de error). Si no '
-              'ves tu restaurante, salí a un lugar abierto y deslizá para '
-              'actualizar.'
-        : 'Estamos usando el Mall del Sol como referencia. Activá el GPS '
-              'para ver lo que hay cerca tuyo.';
+              'ves tu restaurante, tocá «Cambiar lugar».'
+        : 'Estamos usando el Mall del Sol como referencia. Tocá «Cambiar '
+              'lugar» y marcá dónde estás.';
 
     return Container(
       width: double.infinity,
@@ -543,7 +633,11 @@ class _Header extends StatelessWidget {
     required this.categories,
     required this.selectedCategory,
     required this.onCategory,
+    required this.onPlace,
+    required this.showSearch,
   });
+  final VoidCallback onPlace;
+  final bool showSearch;
   final DeliveryZone zone;
   final List<FoodCategory> categories;
   final int? selectedCategory;
@@ -580,6 +674,7 @@ class _Header extends StatelessWidget {
                 ],
               ),
             ),
+            TextButton(onPressed: onPlace, child: const Text('Cambiar lugar')),
             IconButton(
               tooltip: 'Tarifas de entrega',
               icon: const Icon(
@@ -604,27 +699,10 @@ class _Header extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: search,
-          onChanged: (_) => onSearch(),
-          textInputAction: TextInputAction.search,
-          onSubmitted: (_) => FocusScope.of(context).unfocus(),
-          decoration: InputDecoration(
-            hintText: 'Buscar restaurantes',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: search.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Borrar búsqueda',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () {
-                      search.clear();
-                      onSearch();
-                    },
-                  ),
-          ),
-        ),
+        if (showSearch) ...[
+          const SizedBox(height: 14),
+          _SearchField(controller: search, onChanged: onSearch),
+        ],
         if (categories.isNotEmpty) ...[
           const SizedBox(height: 24),
           const _Heading('Categorías'),
@@ -662,6 +740,79 @@ class _Header extends StatelessWidget {
       ],
     );
   }
+}
+
+class _SearchField extends StatelessWidget {
+  const _SearchField({required this.controller, required this.onChanged});
+
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    onChanged: (_) => onChanged(),
+    textInputAction: TextInputAction.search,
+    onSubmitted: (_) => FocusScope.of(context).unfocus(),
+    decoration: InputDecoration(
+      hintText: 'Buscar restaurantes',
+      prefixIcon: const Icon(Icons.search_rounded),
+      suffixIcon: controller.text.isEmpty
+          ? null
+          : IconButton(
+              tooltip: 'Borrar búsqueda',
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () {
+                controller.clear();
+                onChanged();
+              },
+            ),
+    ),
+  );
+}
+
+/// El carrito en la barra de la computadora.
+class _CartButton extends ConsumerWidget {
+  const _CartButton({required this.onLogin});
+
+  final VoidCallback? onLogin;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.watch(cartProvider);
+    if (cart.isEmpty) return const SizedBox.shrink();
+    return FilledButton.icon(
+      style: FilledButton.styleFrom(backgroundColor: AppTheme.ink),
+      onPressed: () =>
+          openCheckout(context, canAddMore: false, onLogin: onLogin),
+      icon: const Icon(Icons.shopping_cart_outlined, size: 20),
+      label: Text('${cart.totalUnits} · \$${cart.subtotal}'),
+    );
+  }
+}
+
+/// Los restaurantes en tarjetas, tres por fila (computadora).
+class _RestaurantGrid extends StatelessWidget {
+  const _RestaurantGrid({required this.restaurants, required this.onOpen});
+
+  final List<Restaurant> restaurants;
+  final ValueChanged<Restaurant> onOpen;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Wrap(
+      spacing: 24,
+      runSpacing: 28,
+      children: [
+        for (final restaurant in restaurants)
+          RestaurantFeatureCard(
+            restaurant: restaurant,
+            width: (box.maxWidth - 48) / 3,
+            onTap: () => onOpen(restaurant),
+          ),
+      ],
+    ),
+  );
 }
 
 class _Heading extends StatelessWidget {
@@ -903,8 +1054,10 @@ class _MessageState extends StatelessWidget {
     required this.title,
     required this.message,
     this.onRetry,
+    this.action = 'Reintentar',
   });
 
+  final String action;
   final IconData icon;
   final String title;
   final String message;
@@ -951,8 +1104,12 @@ class _MessageState extends StatelessWidget {
                 const SizedBox(height: AppSpacing.lg),
                 FilledButton.icon(
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Reintentar'),
+                  icon: Icon(
+                    action == 'Reintentar'
+                        ? Icons.refresh_rounded
+                        : Icons.map_outlined,
+                  ),
+                  label: Text(action),
                 ),
               ],
             ],

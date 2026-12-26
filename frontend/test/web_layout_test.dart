@@ -1,0 +1,219 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:torogo/core/theme.dart';
+import 'package:torogo/core/widgets/web_layout.dart';
+import 'package:torogo/features/cliente/carrito/cart_panel.dart';
+import 'package:torogo/features/cliente/home/home_screen.dart';
+import 'package:torogo/features/cliente/home/widgets/iphone_hint.dart';
+
+import 'map_tile.dart';
+
+const _restaurant = {
+  'id': 1,
+  'name': 'Los Tres Cerditos',
+  'food_categories': <dynamic>[],
+  'address': 'Centro',
+  'latitude': 14.1,
+  'longitude': -89.1,
+  'is_open': true,
+  'is_busy': false,
+  'estimated_delivery_minutes': 30,
+  'delivery_fee': '2.00',
+  'distance_km': 0.9,
+};
+
+void main() {
+  testWidgets('El lugar marcado gana al GPS tardío y sigue ahí al entrar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    const gps = MethodChannel('flutter.baseflow.com/geolocator');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final late = Completer<bool>();
+    messenger.setMockMethodCallHandler(gps, (_) => late.future);
+    addTearDown(() => messenger.setMockMethodCallHandler(gps, null));
+    final client = MockClient(
+      (request) async => request.url.host == 'tile.openstreetmap.org'
+          ? mapTile()
+          : http.Response(
+              jsonEncode({
+                'zone': {
+                  'id': 1,
+                  'name': 'Zona de prueba',
+                  'delivery_fee': '2.00',
+                  'courier_fee': '1.50',
+                  'platform_fee': '0.50',
+                },
+                'food_categories': <dynamic>[],
+                'restaurants': [_restaurant],
+              }),
+              200,
+            ),
+    );
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      Widget app(String session) => ProviderScope(
+        overrides: [
+          homeVisitProvider.overrideWith(
+            (ref) => HomeVisit()..link = {'mapa': '1'},
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: HomeScreen(key: ValueKey(session)),
+        ),
+      );
+      await tester.pumpWidget(app('sin cuenta'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Usar este punto'));
+      await tester.pumpAndSettle();
+      late.complete(false);
+      await tester.pumpAndSettle();
+      expect(find.text('Los Tres Cerditos'), findsWidgets);
+      expect(find.textContaining('como referencia'), findsNothing);
+
+      // Entrar a la cuenta arma el Inicio de nuevo.
+      await tester.pumpWidget(app('con cuenta'));
+      await tester.pumpAndSettle();
+      expect(find.text('Usar este punto'), findsNothing);
+      expect(find.textContaining('como referencia'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }, () => client);
+  });
+
+  testWidgets(
+    'En compu, sin cuenta: barra arriba, marcar el lugar y carrito al lado del menú',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      const gps = MethodChannel('flutter.baseflow.com/geolocator');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(gps, (_) async => false);
+      addTearDown(() => messenger.setMockMethodCallHandler(gps, null));
+      var loads = 0;
+      var logins = 0;
+      final client = MockClient((request) async {
+        if (request.url.path.endsWith('/restaurants')) {
+          loads++;
+          return http.Response(
+            jsonEncode({
+              'zone': {
+                'id': 1,
+                'name': 'Zona de prueba',
+                'delivery_fee': '2.00',
+                'courier_fee': '1.50',
+                'platform_fee': '0.50',
+              },
+              'food_categories': <dynamic>[],
+              'restaurants': [_restaurant],
+            }),
+            200,
+          );
+        }
+        if (!request.url.path.endsWith('/restaurants/1')) {
+          return http.Response('', 404);
+        }
+        return http.Response(
+          jsonEncode({
+            'restaurant': _restaurant,
+            'categories': [
+              {
+                'id': 1,
+                'name': 'Pizzas',
+                'sort_order': 1,
+                'products': [
+                  {
+                    'id': 1,
+                    'name': 'Pizza personal',
+                    'price': '4.50',
+                    'regular_price': '4.50',
+                    'is_available': true,
+                    'sort_order': 0,
+                  },
+                ],
+              },
+            ],
+          }),
+          200,
+        );
+      });
+      addTearDown(client.close);
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: HomeScreen(onLogin: () => logins++),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(WebBar), findsOneWidget);
+        expect(find.byType(NavigationBar), findsNothing);
+        await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+        expect(logins, 1);
+
+        await tester.tap(find.text('Cambiar lugar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Usar este punto'));
+        await tester.pumpAndSettle();
+        expect(loads, 2);
+        expect(find.textContaining('como referencia'), findsNothing);
+
+        await tester.tap(find.text('Los Tres Cerditos').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(CartPanel), findsOneWidget);
+        expect(find.text('Elegí un plato y aparece aquí.'), findsOneWidget);
+        await tester.tap(find.byTooltip('Ver Pizza personal y agregar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Agregar al carrito'));
+        await tester.pumpAndSettle();
+        expect(find.text(r'$6.50'), findsOneWidget);
+
+        await tester.tap(find.text('Continuar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Entrar para pedir'));
+        await tester.pumpAndSettle();
+        expect(logins, 2);
+        expect(tester.takeException(), isNull);
+      }, () => client);
+    },
+  );
+
+  testWidgets('En iPhone enseña a dejar la web en el inicio, una sola vez', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    SharedPreferences.setMockInitialValues({});
+    Future<void> show() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: IphoneHint(key: UniqueKey())),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show();
+    expect(find.textContaining('Agregar a inicio'), findsOneWidget);
+    await tester.tap(find.byTooltip('Cerrar aviso'));
+    await show();
+    expect(find.textContaining('Agregar a inicio'), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
+  }, skip: !kIsWeb);
+}

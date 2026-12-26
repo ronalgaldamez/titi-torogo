@@ -1,14 +1,26 @@
-@extends('layouts.public')
-
-@section('content')
-<div id="tl-torogo">
-    <header class="tl-nav"><a href="{{ route('landing') }}" class="tl-logo" aria-label="Volver a ToroGo">toro<span>go</span><b>.</b></a><a class="tl-text-button" href="{{ route('landing') }}">Volver al inicio <x-landing-icon name="arrow-left" /></a></header>
-    <main class="tl-order-pending">
-        <span class="tl-eyebrow">LO BUENO YA VIENE.</span>
-        <h1>Tu próximo antojo.<br><em>También desde la web.</em></h1>
-        <p>Estamos preparando los pedidos desde el navegador. Por ahora, esta página no permite crear pedidos.</p>
-        <p>La app de ToroGo continúa funcionando con su catálogo y seguimiento habituales.</p>
-        <a class="tl-primary" href="{{ route('landing') }}">Conocé ToroGo <x-landing-icon name="arrow-left" /></a>
-    </main>
-</div>
-@endsection
+{{-- La app de pedidos es la misma del teléfono, compilada para el navegador. --}}
+<!doctype html>
+<html lang="es-SV">
+<head>
+    <meta charset="utf-8">
+    <base href="/pedir/">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-title" content="ToroGo">
+    <meta name="mobile-web-app-capable" content="yes">
+    @include('partials.favicon')
+    <link rel="manifest" href="{{ $app }}/manifest.json">
+    <title>Pedir · ToroGo</title>
+    <style>
+        #cargando { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; font: 16px system-ui, sans-serif; color: #5f6672; }
+        #cargando strong { font-size: 40px; letter-spacing: -2px; color: #052d3b; } #cargando b { color: #fc0; font-weight: 800; }
+        flutter-view ~ #cargando, body:has(flutter-view) #cargando { display: none; }
+    </style>
+</head>
+<body>
+    <div id="cargando" role="status"><strong>toro<b>go</b></strong>Cargando los restaurantes…</div>
+    <noscript>Para pedir desde la web, activá JavaScript en tu navegador.</noscript>
+    <script>window.torogoConfig = { entrypointBaseUrl: @json($app.'/'), assetBase: @json($app.'/') };</script>
+    <script src="{{ $app }}/flutter_bootstrap.js" async></script>
+</body>
+</html>

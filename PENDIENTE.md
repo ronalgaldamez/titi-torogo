@@ -161,7 +161,8 @@ Problema original: existían pedidos de prueba que seguían pendientes durante d
 ## Web pública de ToroGo
 
 - [ ] Validar la landing implementada en `titi/feature/web-landing`: diseño público en `/`, textos y dos imágenes editables desde `/admin/pagina-web`, acceso exclusivo de administrador, validación y pruebas de persistencia y archivos. Requiere ejecutar la migración nueva; no es necesario reiniciar ni sembrar la base.
-- [ ] Conectar `/pedir` al catálogo, autenticación, carrito y pedidos existentes. Por ahora la ruta muestra un aviso explícito de que los pedidos web están en preparación; no simula compras reales.
+- [x] Conectar `/pedir`: es la misma app de Flutter compilada para el navegador (`titi/feature/pedir-web`, 26/12/2026). Se puede mirar sin cuenta y marcar el lugar en el mapa. Subirla es un paso aparte del despliegue: ver `DOCUMENTACION.md`.
+- [ ] Probar `/pedir` en un iPhone real, también desde el icono de «Agregar a inicio». En iPhone no llegan avisos con la página cerrada.
 - [ ] Validar correo de contacto configurado en el administrador para negocios y motoristas. Esta etapa abre el correo del visitante, no crea solicitudes ni envía mensajes automáticamente.
 
 ## Restaurante: siguiente revisión

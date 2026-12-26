@@ -23,7 +23,7 @@ return [
                 ],
                 'Quién puede acceder y servicios externos' => [
                     'El acceso se limita según la cuenta y sus funciones: el cliente consulta sus pedidos, el restaurante los de su negocio y el motorista asignado los datos necesarios para la entrega. El personal autorizado del operador administra el servicio. La lista compartida de pedidos disponibles no expone la dirección completa a todos los motoristas. El cliente, el motorista y el restaurante no ven el teléfono de los demás. Solo lo consulta el personal autorizado de ToroGo para atender un problema. Los mensajes de un pedido los ven el cliente, su motorista y ese personal autorizado cuando hay un reclamo.',
-                    'La web carga tipografías de Google Fonts y la app utiliza mapas de OpenStreetMap. Al solicitar estos recursos se establecen conexiones con terceros, que pueden recibir datos técnicos como la dirección IP. Los mensajes enviados al correo de soporte y los códigos para recuperar la contraseña se tramitan mediante el proveedor de correo. Los avisos de la app en Android pasan por Firebase, un servicio de Google: recibe un identificador de la app instalada y el texto del aviso, con el número de pedido, el nombre del restaurante o el monto. El contenido de los chats no va en los avisos. Al cerrar sesión, ese teléfono deja de recibirlos.',
+                    'La página de pedidos carga tipografías y componentes de Google, y la app utiliza mapas de OpenStreetMap. Al solicitar estos recursos se establecen conexiones con terceros, que pueden recibir datos técnicos como la dirección IP. Los mensajes enviados al correo de soporte y los códigos para recuperar la contraseña se tramitan mediante el proveedor de correo. Los avisos de la app en Android pasan por Firebase, un servicio de Google: recibe un identificador de la app instalada y el texto del aviso, con el número de pedido, el nombre del restaurante o el monto. El contenido de los chats no va en los avisos. Al cerrar sesión, ese teléfono deja de recibirlos.',
                     'Pendiente antes del lanzamiento: identificar proveedores de alojamiento, países de tratamiento, encargados y garantías de las transferencias que correspondan. No se afirma que todos los datos permanezcan dentro de El Salvador.',
                 ],
                 'Conservación y seguridad' => [
@@ -42,7 +42,7 @@ return [
             'sections' => [
                 'El servicio y su estado actual' => [
                     'ToroGo conecta clientes, restaurantes y motoristas para tramitar pedidos. Los restaurantes preparan los productos y el motorista asignado realiza la entrega. Esta distribución de funciones no excluye las responsabilidades legales que correspondan.',
-                    'La landing presenta el proyecto. Los pedidos desde el navegador y la publicación de las apps en tiendas están en preparación; esta página no anuncia que ya estén disponibles.',
+                    'Podés pedir desde el navegador con la misma cuenta de la app. La publicación de las apps en tiendas está en preparación.',
                 ],
                 'Dónde entregamos' => [
                     'La cobertura se limita a las zonas activas que incluyan la dirección de entrega en Chalatenango, El Salvador. El mapa inicial del proyecto corresponde a una zona denominada Tejutla. Esto no significa cobertura de todo el municipio ni de todo el departamento. La disponibilidad depende de la dirección y del restaurante.',
@@ -96,13 +96,13 @@ return [
                 ],
                 'Analítica, publicidad y terceros' => [
                     'No se identificaron Google Analytics, Meta Pixel ni Hotjar en el código revisado de la landing. Esto no sustituye la comprobación del navegador y del entorno publicado.',
-                    'La web solicita fuentes de Google Fonts. Estas solicitudes externas pueden comunicar información técnica de conexión y deben revisarse; no se describen automáticamente como cookies publicitarias. La app carga mapas de OpenStreetMap.',
+                    'La página de pedidos solicita fuentes y componentes de Google. Estas solicitudes externas pueden comunicar información técnica de conexión y deben revisarse; no se describen automáticamente como cookies publicitarias. La app carga mapas de OpenStreetMap.',
                 ],
                 'Almacenamiento de la app' => [
-                    'La app utiliza almacenamiento local para sesión, carrito e intentos de pedido. Sus permisos de ubicación se administran desde el dispositivo. Las opciones de cookies de la web no modifican esos permisos ni borran los datos locales de la app.',
+                    'La app y la página de pedidos utilizan almacenamiento local para sesión, carrito e intentos de pedido. Sus permisos de ubicación se administran desde el dispositivo. Las opciones de cookies de la web no modifican esos permisos ni borran los datos locales de la app.',
                 ],
                 'Tus opciones' => [
-                    'Podés administrar las cookies desde tu navegador. Bloquear las necesarias puede impedir funciones de sesión o formularios. El panel de preferencias de ToroGo todavía es informativo: no guarda consentimiento ni permite activar o desactivar categorías.',
+                    'Podés administrar las cookies desde tu navegador. Bloquear las necesarias puede impedir funciones de sesión o formularios. ToroGo no usa cookies publicitarias ni guarda consentimiento.',
                     'Antes de incorporar herramientas opcionales se revisarán los requisitos aplicables y los controles necesarios. No se muestra un botón de aceptación que simule bloquear herramientas que no controla.',
                 ],
                 'Inventario pendiente de verificación' => [

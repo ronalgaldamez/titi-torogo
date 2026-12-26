@@ -113,3 +113,16 @@ La migración `2026_10_25_120000_add_restaurant_cover_and_media_directory` agreg
 El bucket permanece privado. Las URLs de lectura firmadas duran una hora y se renuevan consultando el restaurante. Si una imagen deja de cargar después de ese tiempo, actualizar la pantalla. Los archivos anteriores se eliminan después de confirmar el reemplazo; si falla antes de guardar, se conserva la referencia anterior y se intenta limpiar la subida parcial.
 
 Al agregar `image_picker`, ejecutar `flutter pub get` y detener/volver a ejecutar Flutter; hot reload no registra el plugin nativo nuevo. La selección es desde galería; no pide cámara. Se debe probar la carga en Android con fotos presentes en el emulador. El editor de platos permite guardar una foto con sus datos y una oferta opcional. Antes de probarlo, ejecutar `php artisan migrate` dentro del contenedor app para agregar las columnas de ofertas (sin borrar datos). La oferta usa inicio inclusivo y final exclusivo; al vencer vuelve al precio normal sin scheduler. Los selectores usan hora de El Salvador. El servidor calcula el importe y rechaza pedidos cuyo precio confirmado haya cambiado; el cliente debe actualizar el menú y revisar el carrito.
+
+## Subir la página de pedidos (`/pedir`)
+
+Es la app de `frontend` compilada para el navegador. No va en Git: se compila y se copia a su propia carpeta con fecha en `backend/public/web-app/`. Laravel usa siempre la más nueva; si no hay ninguna, `/pedir` avisa que vuelve en unos minutos.
+
+1. Desde `frontend`, con la llave pública `REVERB_APP_KEY` del `.env` del servidor:
+
+```powershell
+flutter build web --release --base-href /pedir/ --dart-define=API_BASE_URL=https://torogoapp.com/api --dart-define=REVERB_WS_URL=wss://torogoapp.com --dart-define=REVERB_APP_KEY=LLAVE
+```
+
+2. Copiá `build/web` al servidor con otro nombre y renombrala al final a `public/web-app/AAAAMMDD-HHMM`, para que nadie abra una copia a medias.
+3. Dejá la versión anterior un día (hay gente que la tiene abierta) y borrá las más viejas: cada una pesa unos 37 MB.

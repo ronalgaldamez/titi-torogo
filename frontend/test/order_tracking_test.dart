@@ -211,6 +211,55 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('En compu el mapa va al lado y arranca ya encuadrado', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+    final zooms = <String>{};
+    final client = MockClient((request) async {
+      if (request.url.host == 'tile.openstreetmap.org') {
+        zooms.add(request.url.pathSegments.first);
+        return mapTile();
+      }
+      if (request.url.path.endsWith('/location')) {
+        return http.Response(
+          '{"order_id":50,"courier_id":2,"status":"picked_up","location":null}',
+          200,
+        );
+      }
+      return http.Response(
+        jsonEncode({
+          'order': {
+            ...timedOrder('picked_up'),
+            'delivery': {
+              'address': 'Casa',
+              'latitude': 14.2,
+              'longitude': -89.2,
+            },
+          },
+        }),
+        200,
+      );
+    });
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: const OrderTrackingScreen(orderId: 50),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(TorogoMap)).dx, 420);
+      // Dos acercamientos distintos dejaban el mapa gris hasta moverlo.
+      expect(zooms, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+    }, () => client);
+  });
+
   testWidgets(
     'Cliente muestra GPS privado, oculta posiciones antiguas y detiene consultas al finalizar',
     (tester) async {
