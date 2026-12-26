@@ -74,7 +74,7 @@ class DeliveryPinTest extends TestCase
             ->assertJsonMissingPath('orders.0.delivery_pin');
     }
 
-    public function test_personal_phones_never_leave_the_server_with_an_order(): void
+    public function test_phones_are_private_and_only_the_admin_sees_them(): void
     {
         $this->client->forceFill(['phone' => '70123456'])->save();
         $this->courier->forceFill(['phone' => '71234567'])->save();
@@ -93,6 +93,14 @@ class DeliveryPinTest extends TestCase
             Sanctum::actingAs($this->owner);
             $hidden('/api/restaurant/orders?status='.$status->value);
         }
+
+        // El del local tampoco: el detalle se puede ver sin cuenta.
+        $this->getJson('/api/restaurants/'.$this->order->restaurant_id)->assertOk()
+            ->assertJsonPath('restaurant.name', 'Local PIN')->assertDontSee('70000000');
+
+        $this->actingAs(User::factory()->admin()->create(), 'web')
+            ->get(route('admin.orders.show', $this->order))->assertOk()
+            ->assertSee('70123456')->assertSee('71234567');
     }
 
     public function test_assigned_courier_needs_pin_after_pickup_and_retries_preserve_delivery(): void

@@ -28,7 +28,7 @@ class RestaurantResource extends JsonResource
             'food_categories' => RestaurantCategoryResource::collection($this->whenLoaded('categories')),
             'description' => $this->description,
             'address' => $this->address,
-            'phone' => $this->phone,
+            // Sin teléfono: esta lista es pública y muchas cocinas usan su celular personal.
 
             // URLs firmadas: S3 permanece privado. Se renuevan al consultar el local.
             'logo_url' => $this->logo_path

@@ -184,12 +184,7 @@ class _RestaurantDetailScreenState
         title: Text(restaurant.name),
         content: SingleChildScrollView(
           child: Text(
-            [
-              restaurant.address,
-              if (restaurant.phone?.isNotEmpty ?? false)
-                'Teléfono: ${restaurant.phone}',
-              'Pago: efectivo al recibir',
-            ].join('\n\n'),
+            [restaurant.address, 'Pago: efectivo al recibir'].join('\n\n'),
           ),
         ),
         actions: [

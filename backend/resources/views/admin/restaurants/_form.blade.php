@@ -42,7 +42,8 @@
     </div>
 
     <x-field name="address" label="Dirección" :value="$r?->address" required />
-    <x-field name="phone" label="Teléfono" :value="$r?->phone" required />
+    <x-field name="phone" label="Teléfono" :value="$r?->phone" required
+             hint="Privado: solo se ve en este panel." />
 
     <x-field name="latitude" label="Latitud" type="number" step="0.0000001"
              :value="$r?->latitude" required
