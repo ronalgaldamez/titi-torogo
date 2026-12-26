@@ -1,4 +1,4 @@
-package com.ronalgaldamez.torogo
+package com.yerbadigital.torogo
 
 import io.flutter.embedding.android.FlutterActivity
 

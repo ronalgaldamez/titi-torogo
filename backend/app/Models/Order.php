@@ -24,6 +24,8 @@ class Order extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public const CANCELLED_BY_CUSTOMER = 'El cliente canceló el pedido.';
+
     protected $hidden = ['pickup_pin', 'delivery_pin'];
 
     protected static function booted(): void

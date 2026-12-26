@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/api_client.dart';
 import 'core/auth_storage.dart';
+import 'core/push.dart';
 import 'core/theme.dart';
 import 'features/auth/auth_repository.dart';
 import 'features/auth/login_screen.dart';
 import 'features/cliente/home/home_screen.dart';
+import 'features/cliente/pedido/order_tracking_screen.dart';
 import 'features/motorizado/courier_screen.dart';
 import 'features/restaurante/restaurante_shell.dart';
 import 'models/user.dart';
@@ -66,6 +70,9 @@ class _StartupState extends State<_Startup> {
   /// que cerrar y el boton de salir no debe aparecer.
   bool _authenticated = false;
 
+  /// Al volver a la app se reintenta, por si al entrar o salir no habia internet.
+  late final AppLifecycleListener _lifecycle;
+
   /// El valor 'restaurant' es el mismo que manda la API en `user.role`
   /// (UserRole::Restaurant en el backend). Si alla cambia, cambia aqui.
   static const String _restaurantRole = 'restaurant';
@@ -89,13 +96,50 @@ class _StartupState extends State<_Startup> {
   void initState() {
     super.initState();
     ApiClient.onUnauthorized = _sessionExpired;
+    Push.instance.onOpened = _openOrder;
+    _lifecycle = AppLifecycleListener(onResume: _syncPhone);
     _check();
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    Push.instance.onOpened = null;
     ApiClient.onUnauthorized = null;
     super.dispose();
+  }
+
+  void _syncPhone() {
+    unawaited(
+      _authenticated ? Push.instance.register() : Push.instance.unregister(),
+    );
+  }
+
+  /// Tocaron un aviso: el cliente ve su pedido y los otros dos, su lista.
+  void _openOrder(int orderId) {
+    if (!_authenticated) {
+      return;
+    }
+    if (_start != _Start.home) {
+      // Sin cerrar lo que haya encima: podria ser un plato a medio editar.
+      Push.instance.showOrders.value++;
+      return;
+    }
+
+    if (Push.instance.openChat == orderId) {
+      return; // Ya esta leyendo ese chat.
+    }
+
+    final NavigatorState? navigator = _navigatorKey.currentState;
+    String? current;
+    navigator?.popUntil((Route<dynamic> route) {
+      current = route.settings.name;
+      return true; // Solo mira cual esta arriba, no cierra ninguna.
+    });
+    final Route<void> tracking = OrderTrackingScreen.route(orderId);
+    if (current != tracking.settings.name) {
+      navigator?.push(tracking);
+    }
   }
 
   /// El token vencio o el administrador lo revoco: se borra la sesion local
@@ -105,6 +149,7 @@ class _StartupState extends State<_Startup> {
       return;
     }
     _authenticated = false;
+    unawaited(Push.instance.unregister());
     await AuthStorage().clear();
     if (!mounted) {
       return;
@@ -133,6 +178,7 @@ class _StartupState extends State<_Startup> {
       _authenticated = hasSession;
       _start = hasSession ? _startFor(role) : _Start.login;
     });
+    _syncPhone();
   }
 
   /// Cierra la sesion: revoca el token en el backend y borra el local.
@@ -140,6 +186,7 @@ class _StartupState extends State<_Startup> {
     // Antes de llamar a /logout: si el token ya vencio, su 401 no debe
     // mostrar «Tu sesión venció» a quien eligio salir.
     _authenticated = false;
+    unawaited(Push.instance.unregister());
     await AuthRepository(ApiClient(), AuthStorage()).logout();
 
     if (!mounted) {
@@ -176,10 +223,13 @@ class _StartupState extends State<_Startup> {
 
       case _Start.login:
         return LoginScreen(
-          onAuthenticated: (User user) => setState(() {
-            _authenticated = true;
-            _start = _startFor(user.role);
-          }),
+          onAuthenticated: (User user) {
+            setState(() {
+              _authenticated = true;
+              _start = _startFor(user.role);
+            });
+            _syncPhone();
+          },
           onSkip: () => setState(() {
             _authenticated = false;
             _start = _Start.home;

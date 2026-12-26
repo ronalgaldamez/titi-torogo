@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/notifications.dart';
 import '../../../core/theme.dart';
 import '../checkout_appearance.dart';
 import 'order_tracking_screen.dart';
@@ -44,6 +45,13 @@ class _OrderSentScreenState extends State<OrderSentScreen>
     curve: const Interval(0.65, 1, curve: Curves.easeOutCubic),
   );
   bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // El permiso se pide aca: recien ahora hay un pedido del que avisar.
+    Notifications.instance.ensureReady().ignore();
+  }
 
   @override
   void didChangeDependencies() {
@@ -216,10 +224,7 @@ class _OrderSentScreenState extends State<OrderSentScreen>
                       'Ver seguimiento',
                       onPressed: () =>
                           Navigator.of(context).pushReplacement<void, void>(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  OrderTrackingScreen(orderId: widget.orderId),
-                            ),
+                            OrderTrackingScreen.route(widget.orderId),
                           ),
                     ),
                     Align(

@@ -120,7 +120,7 @@ class TorogoMap extends StatelessWidget {
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               // Lo pide su politica de uso: asi saben quien pide los mosaicos.
-              userAgentPackageName: 'com.ronalgaldamez.torogo',
+              userAgentPackageName: 'com.yerbadigital.torogo',
               maxZoom: 19,
             ),
             MarkerLayer(

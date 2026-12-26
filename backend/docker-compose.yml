@@ -98,6 +98,24 @@ services:
     networks:
       - torogo
 
+  # Manda los avisos a los teléfonos. Lee el código al arrancar: después de un
+  # cambio, `docker compose restart queue`.
+  queue:
+    image: torogo/php:8.4
+    container_name: torogo_queue
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: ["php", "artisan", "queue:work"]
+    volumes:
+      - ./:/var/www/html
+      - vendor:/var/www/html/vendor
+    environment:
+      TZ: ${APP_TIMEZONE:-America/El_Salvador}
+    depends_on:
+      - app
+    networks:
+      - torogo
+
   # --------------------------------------------------------------------------
   # NGINX : servidor web. Expone la app en http://localhost:8080
   # --------------------------------------------------------------------------

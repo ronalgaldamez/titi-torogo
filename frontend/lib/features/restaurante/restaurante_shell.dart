@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/push.dart';
 import '../../models/restaurant.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'menu/restaurant_menu_screen.dart';
@@ -25,6 +26,20 @@ class _RestauranteShellState extends State<RestauranteShell> {
 
   /// Lo carga «Mi local» y se muestra también en Pedidos.
   Restaurant? _restaurant;
+
+  @override
+  void initState() {
+    super.initState();
+    Push.instance.showOrders.addListener(_showOrders);
+  }
+
+  @override
+  void dispose() {
+    Push.instance.showOrders.removeListener(_showOrders);
+    super.dispose();
+  }
+
+  void _showOrders() => setState(() => _tab = 0);
 
   @override
   Widget build(BuildContext context) {

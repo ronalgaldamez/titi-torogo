@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use App\Models\Order;
 use App\Models\OrderMessage;
+use App\Support\OrderPush;
 use App\Enums\OrderStatus;
 
 Artisan::command('inspire', function () {
@@ -37,6 +38,9 @@ Artisan::command('chat:prune', function () {
 
 Schedule::command('chat:prune')->daily();
 Schedule::command('orders:expire-pending')->everyTenSeconds()->withoutOverlapping();
+
+Schedule::call(fn () => OrderPush::warnExpiredSessions())
+    ->name('avisar-sesiones-vencidas')->everyFiveMinutes()->withoutOverlapping();
 
 // Borra de la base los tokens de Sanctum vencidos hace mas de un dia.
 Schedule::command('sanctum:prune-expired --hours=24')->daily();

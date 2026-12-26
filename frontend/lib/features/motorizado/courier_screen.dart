@@ -8,6 +8,7 @@ import '../../core/api_client.dart';
 import '../../core/auth_storage.dart';
 import '../../core/location.dart';
 import '../../core/notifications.dart';
+import '../../core/push.dart';
 import '../../core/realtime.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
@@ -113,12 +114,14 @@ class _CourierScreenState extends State<CourierScreen>
         if (mounted) unawaited(_load(silent: true));
       },
     )..addListener(_gpsChanged);
+    Push.instance.showOrders.addListener(_showOrders);
     _start();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    Push.instance.showOrders.removeListener(_showOrders);
     _gps.removeListener(_gpsChanged);
     _gps.dispose();
     _liveSub?.cancel();
@@ -645,6 +648,8 @@ class _CourierScreenState extends State<CourierScreen>
       widget.onLogout?.call();
     }
   }
+
+  void _showOrders() => _selectTab(0);
 
   void _selectTab(int index) {
     setState(() {

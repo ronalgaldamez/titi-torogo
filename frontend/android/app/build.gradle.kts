@@ -7,6 +7,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Avisos con la app cerrada. El archivo es de la cuenta de Firebase y no se sube;
+// sin el, la app compila igual y avisa solo mientras esta abierta.
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val keyProperties = Properties()
 val keyPropertiesFile = rootProject.file("key.properties")
 if (keyPropertiesFile.isFile) {
@@ -18,7 +24,7 @@ val releaseKeyStore = keyProperties.getProperty("storeFile")
 val debugKeyStore = android.signingConfigs.getByName("debug").storeFile
 
 android {
-    namespace = "com.ronalgaldamez.torogo"
+    namespace = "com.yerbadigital.torogo"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -38,7 +44,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.ronalgaldamez.torogo"
+        applicationId = "com.yerbadigital.torogo"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

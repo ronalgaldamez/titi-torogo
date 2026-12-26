@@ -87,6 +87,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // POST y no DELETE: lleva la contraseña en el cuerpo.
     Route::post('/me/delete', [AuthController::class, 'destroy'])
         ->middleware('throttle:delete-account')->name('api.profile.delete');
+    Route::put('/device', [AuthController::class, 'registerDevice'])
+        ->middleware('throttle:30,1')->name('api.device.update');
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
 
     // ---------------------------- Direcciones ----------------------------

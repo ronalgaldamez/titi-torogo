@@ -20,6 +20,17 @@ class CourierAvailability
 
     public static function near(Restaurant $restaurant, int $customerId): bool
     {
+        return self::nearbyIds($restaurant, $customerId) !== [];
+    }
+
+    /**
+     * Los motoristas que hoy podrían tomar un pedido de ese restaurante.
+     *
+     * @return array<int, int>
+     */
+    public static function nearbyIds(Restaurant $restaurant, int $customerId): array
+    {
+        $ids = [];
         $couriers = User::query()
             ->where('role', UserRole::Courier->value)
             ->where('is_active', true)->where('is_available', true)
@@ -38,10 +49,10 @@ class CourierAvailability
                     $restaurant->latitude, $restaurant->longitude,
                     $position['latitude'], $position['longitude'],
                 ) <= self::RADIUS_KM) {
-                return true;
+                $ids[] = $courier->id;
             }
         }
 
-        return false;
+        return $ids;
     }
 }

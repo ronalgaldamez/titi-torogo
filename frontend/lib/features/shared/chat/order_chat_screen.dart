@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/api_client.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/links.dart';
+import '../../../core/push.dart';
 import '../../../core/realtime.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -53,6 +54,7 @@ class _OrderChatScreenState extends State<OrderChatScreen>
   @override
   void initState() {
     super.initState();
+    Push.instance.openChat = widget.orderId;
     WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
     unawaited(_listen());
@@ -65,6 +67,7 @@ class _OrderChatScreenState extends State<OrderChatScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    Push.instance.openChat = null;
     _poll?.cancel();
     _live?.cancel();
     _watch?.close();

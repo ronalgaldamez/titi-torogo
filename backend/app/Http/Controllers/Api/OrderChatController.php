@@ -9,6 +9,7 @@ use App\Http\Requests\StoreOrderReportRequest;
 use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Models\User;
+use App\Support\OrderPush;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +56,10 @@ class OrderChatController extends Controller
                 'body' => $request->validated('body'),
                 'idempotency_key' => $key,
             ]);
-            DB::afterCommit(fn () => OrderChatUpdated::announce($model->id));
+            DB::afterCommit(function () use ($user, $model): void {
+                OrderChatUpdated::announce($model->id);
+                rescue(fn () => OrderPush::message($model, $this->other($user, $model)->id));
+            });
 
             return $model;
         });

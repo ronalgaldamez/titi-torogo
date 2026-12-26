@@ -27,6 +27,12 @@ class OrderTrackingScreen extends StatefulWidget {
 
   final int orderId;
 
+  /// Lleva nombre para no abrir dos veces el mismo pedido al tocar un aviso.
+  static Route<void> route(int orderId) => MaterialPageRoute<void>(
+    settings: RouteSettings(name: 'pedido-$orderId'),
+    builder: (_) => OrderTrackingScreen(orderId: orderId),
+  );
+
   @override
   State<OrderTrackingScreen> createState() => _OrderTrackingScreenState();
 }
