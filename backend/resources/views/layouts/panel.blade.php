@@ -3,6 +3,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if (request()->routeIs('admin.dashboard'))
+        {{-- Se recarga para mostrar la alerta de pedidos sin motorista. Para a las 8 horas: cada recarga mantiene viva la sesión. --}}
+        @php $since = request()->integer('auto') ?: now()->timestamp; @endphp
+        @if (now()->timestamp - $since < 8 * 3600)
+            <meta http-equiv="refresh" content="60;url={{ route('admin.dashboard', ['auto' => $since]) }}">
+        @endif
+    @endif
     <title>@yield('title', 'Panel') · ToroGo</title>
     @include('partials.favicon')
     @vite(['resources/css/app.css'])
@@ -24,6 +31,7 @@
         ];
         $currentSection = collect($sections)->first(fn ($section) => request()->routeIs($section[0]));
         $openReports = \App\Models\OrderReport::whereNull('resolved_at')->count();
+        $withoutCourier = \App\Models\Order::where('courier_wait_step', '>=', 2)->orderBy('courier_wait_since')->pluck('id');
         $backupResult = \App\Models\Backup::whereIn('status', ['succeeded', 'failed'])->latest('id')->first();
     @endphp
     <button type="button" class="admin-menu-shade" data-menu-close aria-label="Cerrar menú" hidden></button>
@@ -64,6 +72,9 @@
             @if ($backupResult?->status === 'failed')
                 <div role="alert" class="admin-notice admin-notice-error">Falló el último respaldo. <a class="underline" href="{{ route('admin.backups.index') }}">Revisar historial y reintentar</a>.</div>
             @endif
+            @foreach ($withoutCourier as $orderId)
+                <div role="alert" class="admin-notice admin-notice-error">El pedido #{{ $orderId }} está listo y sin motorista desde hace más de 5 minutos. <a class="underline" href="{{ route('admin.orders.show', $orderId) }}">Asignar o cancelar</a>.</div>
+            @endforeach
             @if ($openReports > 0 && ! request()->routeIs('admin.reports.*'))
                 <div role="alert" class="admin-notice admin-notice-error">{{ $openReports === 1 ? 'Hay 1 reporte sin revisar.' : "Hay {$openReports} reportes sin revisar." }} <a class="underline" href="{{ route('admin.reports.index') }}">Ver reportes</a>.</div>
             @endif

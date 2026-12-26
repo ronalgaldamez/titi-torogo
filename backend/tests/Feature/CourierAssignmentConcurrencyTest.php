@@ -6,6 +6,8 @@ use App\Events\CouriersUpdated;
 use App\Events\OrderUpdated;
 use App\Models\Order;
 use App\Models\User;
+use App\Support\CourierAvailability;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
@@ -57,7 +59,42 @@ class CourierAssignmentConcurrencyTest extends TestCase
             'dos tomas' => ['take', 'take'],
             'toma y administrador' => ['take', 'admin'],
             'dos asignaciones administrativas' => ['admin', 'admin'],
+            'dos clientes y un solo motorista' => ['order', 'order'],
         ];
+    }
+
+    /** Dos carritos listos para confirmar y un solo motorista libre cerca. */
+    private function twoClients(User $courier, int $restaurant): array
+    {
+        DB::table('orders')->delete();
+        DB::table('restaurants')->update(['is_open' => true]);
+        $courier->forceFill(['is_available' => true])->save();
+        Cache::put(CourierAvailability::key($courier->id), [
+            'latitude' => 14.1, 'longitude' => -89.1,
+            'captured_at' => now()->toISOString(), 'received_at' => now()->toISOString(),
+        ], 300);
+        DB::table('delivery_zones')->insert([
+            'name' => 'Zona', 'polygon' => json_encode(['type' => 'Polygon',
+                'coordinates' => [[[-90, 14], [-89, 14], [-89, 15], [-90, 15], [-90, 14]]]]),
+            'courier_fee' => '1.50', 'platform_fee' => '0.50', 'is_active' => true,
+        ]);
+        $product = DB::table('products')->insertGetId([
+            'restaurant_id' => $restaurant, 'name' => 'Plato', 'price' => '4.00', 'is_available' => true,
+        ]);
+
+        return array_map(function (int $number) use ($restaurant, $product): array {
+            $client = User::factory()->create();
+
+            return ['client' => $client, 'order' => [
+                'restaurant_id' => $restaurant,
+                'address_id' => DB::table('addresses')->insertGetId([
+                    'user_id' => $client->id, 'label' => 'Casa', 'address' => 'Casa',
+                    'latitude' => 14.2, 'longitude' => -89.2,
+                ]),
+                'expected_delivery_fee' => '2.00', 'items' => [['product_id' => $product, 'quantity' => 1]],
+                'idempotency_key' => "concurrent-order-{$number}",
+            ]];
+        }, [1, 2]);
     }
 
     #[DataProvider('assignmentPairs')]
@@ -82,6 +119,7 @@ class CourierAssignmentConcurrencyTest extends TestCase
                 'idempotency_key' => 'concurrent-'.$number,
             ]);
         }
+        $payloads = $first === 'order' ? $this->twoClients($courier, $restaurant) : [];
         // Se abren conexiones nuevas después del fork; no se comparte un socket PDO.
         DB::disconnect('pgsql');
         $workers = [];
@@ -104,6 +142,9 @@ class CourierAssignmentConcurrencyTest extends TestCase
                         if ($action === 'take') {
                             Sanctum::actingAs($courier);
                             $status = $this->postJson('/api/courier/orders/'.$orders[$index].'/take')->status();
+                        } elseif ($action === 'order') {
+                            Sanctum::actingAs($payloads[$index]['client']);
+                            $status = $this->postJson('/api/orders', $payloads[$index]['order'])->status();
                         } else {
                             $this->actingAs($admin, 'web')->post(
                                 '/admin/pedidos/'.$orders[$index].'/motorizado',
@@ -155,8 +196,8 @@ class CourierAssignmentConcurrencyTest extends TestCase
             }
             sort($statuses);
             $this->assertSame(2, $blocked, 'Ambas solicitudes deben competir por el bloqueo del motorista.');
-            $this->assertSame([200, 422], $statuses);
-            $this->assertSame(1, Order::where('courier_id', $courier->id)->count());
+            $this->assertSame([$first === 'order' ? 201 : 200, 422], $statuses);
+            $this->assertSame(1, $first === 'order' ? Order::count() : Order::where('courier_id', $courier->id)->count());
         } finally {
             foreach ($workers as $worker) {
                 fclose($worker['pipe']);

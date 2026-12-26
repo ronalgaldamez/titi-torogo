@@ -37,6 +37,7 @@ class OrderTipTest extends TestCase
             ->assertJsonPath('order.subtotal', '3.00')->assertJsonPath('order.total', '5.00');
         $this->travel(1)->minutes();
         $this->postJson('/api/orders', $payload)->assertOk()->assertJsonPath('order.total', '5.00');
+        \App\Models\Order::query()->update(['status' => 'delivered']); // El único motorista queda libre.
         $payload['idempotency_key'] = 'offer-after-expiration';
         $this->postJson('/api/orders', $payload)->assertUnprocessable()->assertJsonValidationErrors('items');
         $this->assertDatabaseCount('orders', 1);
@@ -208,6 +209,7 @@ class OrderTipTest extends TestCase
             ->assertJsonPath('order.tip_amount', '0.00')->assertJsonPath('order.total', '6.00');
         $payload = $this->payload;
         $payload['idempotency_key'] = 'tip-max-order';
+        \App\Models\Order::query()->update(['status' => 'delivered']); // El único motorista queda libre.
         $this->postJson('/api/orders', $payload + ['tip_amount' => '100.00'])->assertCreated()
             ->assertJsonPath('order.total', '106.00');
     }

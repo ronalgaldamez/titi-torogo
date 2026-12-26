@@ -102,6 +102,13 @@ class CourierAvailabilityTest extends TestCase
     {
         $this->presence();
         $first = $this->postJson('/api/orders', $this->payload)->assertCreated()->json('order.id');
+        $another = array_replace($this->payload, ['idempotency_key' => 'availability-too-many']);
+        // Un cliente no aparta más motoristas mientras el restaurante no le responda.
+        $this->postJson('/api/orders', $another)->assertUnprocessable()->assertJsonValidationErrors('pending_order');
+        DB::table('orders')->where('id', $first)->update(['status' => 'accepted']);
+        // Con un solo motorista libre no entra otro pedido mientras el primero lo espera.
+        $this->postJson('/api/orders', $another)->assertUnprocessable()->assertJsonValidationErrors('courier');
+        DB::table('orders')->where('id', $first)->update(['created_at' => now()->subHours(3)]); // Olvidado: ya no lo ocupa.
         $secondPayload = array_replace($this->payload, ['idempotency_key' => 'availability-second-order']);
         $second = $this->postJson('/api/orders', $secondPayload)->assertCreated()->json('order.id');
         DB::table('orders')->whereIn('id', [$first, $second])->update(['status' => 'ready']);

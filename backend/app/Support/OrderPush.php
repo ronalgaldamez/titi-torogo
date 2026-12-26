@@ -58,6 +58,26 @@ class OrderPush
         }
     }
 
+    /** La comida está lista y nadie la ha tomado: ver Order::COURIER_WAIT_SECONDS. */
+    public static function courierWait(Order $order): void
+    {
+        if (! config('services.fcm.credentials')) {
+            return;
+        }
+
+        if ($order->courier_wait_step === 1) {
+            self::notify(
+                CourierAvailability::nearbyIds($order->restaurant, $order->user_id), $order, self::COURIER,
+                "Sigue disponible el pedido #{$order->id}", "{$order->restaurant->name} · \${$order->total}", 300, true,
+            );
+        } elseif ($order->courier_wait_step === 2) {
+            self::notify(
+                [$order->user_id], $order, self::CLIENT,
+                'Seguimos buscando motorista', 'Tu comida está lista. Si en 5 minutos nadie la toma, podés cancelar.', 300, true,
+            );
+        }
+    }
+
     /** Un mensaje nuevo del chat. Lo que dice no viaja: se vería con el teléfono bloqueado. */
     public static function message(Order $order, int $recipientId): void
     {
@@ -89,15 +109,21 @@ class OrderPush
             return;
         }
 
-        // Lo canceló el administrador: se avisa también a quien lo cocina o lo lleva.
-        if ($order->status === OrderStatus::Cancelled && $order->cancellation_reason === null) {
+        // Ya estaba aceptado: se avisa también a quien lo cocina o lo lleva.
+        $late = $order->cancellation_reason === Order::CANCELLED_WITHOUT_COURIER;
+        if ($order->status === OrderStatus::Cancelled && ($late || $order->cancellation_reason === null)) {
             $title = "Se canceló el pedido #{$order->id}";
             if ($previousStatus !== OrderStatus::PickedUp->value) {
-                self::notify([$order->restaurant->user_id], $order, self::RESTAURANT, $title, 'No lo preparés.', 1800, true);
+                $what = $previousStatus === OrderStatus::Ready->value ? 'Ya no hay que entregarlo.' : 'No lo preparés.';
+                self::notify([$order->restaurant->user_id], $order, self::RESTAURANT, $title, $what, 1800, true);
             }
             if ($order->courier_id !== null) {
                 self::notify([$order->courier_id], $order, self::COURIER, $title, "Era de {$name}. No sigás la entrega.", 1800, true);
             }
+        }
+
+        if ($late) {
+            return; // Lo canceló el cliente.
         }
 
         $message = match ($order->status) {

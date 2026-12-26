@@ -30,6 +30,18 @@ Artisan::command('orders:expire-pending', function () {
     $this->info("Pedidos vencidos: {$expired}");
 })->purpose('Cancelar pedidos nuevos sin respuesta del restaurante');
 
+Artisan::command('orders:courier-wait', function () {
+    $advanced = 0;
+    $query = Order::query()->where('courier_wait_since', '<=', now()->subSeconds(Order::COURIER_WAIT_SECONDS[0]))
+        ->where('courier_wait_step', '<', count(Order::COURIER_WAIT_SECONDS));
+    foreach ($query->pluck('id') as $id) {
+        $advanced += (int) DB::transaction(
+            fn () => (bool) Order::query()->lockForUpdate()->find($id)?->advanceCourierWait(),
+        );
+    }
+    $this->info("Avisos de espera: {$advanced}");
+})->purpose('Avisar de los pedidos listos que nadie ha tomado');
+
 Artisan::command('chat:prune', function () {
     $deleted = OrderMessage::query()->erasable()
         ->where('created_at', '<', now()->subDays(OrderMessage::RETENTION_DAYS))->delete();
@@ -38,6 +50,7 @@ Artisan::command('chat:prune', function () {
 
 Schedule::command('chat:prune')->daily();
 Schedule::command('orders:expire-pending')->everyTenSeconds()->withoutOverlapping();
+Schedule::command('orders:courier-wait')->everyTenSeconds()->withoutOverlapping();
 
 Schedule::call(fn () => OrderPush::warnExpiredSessions())
     ->name('avisar-sesiones-vencidas')->everyFiveMinutes()->withoutOverlapping();

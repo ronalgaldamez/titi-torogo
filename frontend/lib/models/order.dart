@@ -109,6 +109,7 @@ class Order {
     this.deliveryPin,
     this.deliveryPinRequired = false,
     this.unreadMessages = 0,
+    this.courierWaitStep = 0,
   });
 
   final int id;
@@ -155,6 +156,13 @@ class Order {
   final String? deliveryPin;
   final bool deliveryPinRequired;
   final int unreadMessages;
+
+  /// Cuánto lleva la comida lista sin motorista, según el servidor.
+  final int courierWaitStep;
+
+  bool get isLookingForCourier => courierWaitStep >= 2;
+  bool get canBeCancelledByCustomer =>
+      (status == 'pending' && acceptedAt == null) || courierWaitStep >= 3;
 
   String? get acceptanceDeadlineLabel {
     final date = acceptanceExpiresAt;
@@ -248,6 +256,7 @@ class Order {
       deliveryPin: json['delivery_pin'] as String?,
       deliveryPinRequired: json['delivery_pin_required'] == true,
       unreadMessages: json['unread_messages'] as int? ?? 0,
+      courierWaitStep: json['courier_wait_step'] as int? ?? 0,
       distanceKm: (json['distance_km'] as num?)?.toDouble(),
     );
   }

@@ -277,10 +277,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
         context: context,
         builder: (context) => AlertDialog(
           title: Text('¿Cancelar el pedido #${widget.orderId}?'),
-          content: const Text(
-            'Podés cancelar mientras el restaurante no lo haya aceptado. '
-            'Si se cancela, no tenés que pagar.',
-          ),
+          content: const Text('Si lo cancelás, no tenés que pagar.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),

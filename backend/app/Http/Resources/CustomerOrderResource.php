@@ -11,6 +11,8 @@ class CustomerOrderResource extends OrderResource
     {
         return [
             ...parent::toArray($request),
+            // 2 = seguimos buscando motorista. 3 = el cliente ya puede cancelar.
+            'courier_wait_step' => $this->courier_wait_step ?? 0,
             'delivery_pin' => $this->when(
                 $this->status->isActive()
                     && $request->user()?->id === $this->user_id
