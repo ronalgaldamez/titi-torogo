@@ -11,6 +11,7 @@ use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Http\Resources\AvailableOrderResource;
 use App\Http\Resources\OrderResource;
 use App\Http\Resources\UserResource;
+use App\Models\CashSettlement;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\CourierAvailability;
@@ -109,6 +110,7 @@ class CourierOrderController extends Controller
             'date' => $start->toDateString(),
             'deliveries' => (int) $totals->deliveries,
             'earnings' => Money::add((string) $totals->earnings),
+            'cash_to_deliver' => CashSettlement::owedBy($request->user()),
         ]);
     }
 

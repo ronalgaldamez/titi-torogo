@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\CashController;
 use App\Http\Controllers\Admin\CourierController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -126,6 +127,15 @@ Route::prefix('admin')->group(function (): void {
             ->name('admin.reports.index');
         Route::post('/reportes/{report}/cerrar', [ReportController::class, 'resolve'])
             ->name('admin.reports.resolve');
+
+        // ---------------------------- Efectivo ----------------------------
+
+        Route::get('/efectivo', [CashController::class, 'index'])
+            ->name('admin.cash.index');
+        Route::post('/efectivo/motorizados/{courier}', [CashController::class, 'receive'])
+            ->name('admin.cash.receive');
+        Route::post('/efectivo/restaurantes/{restaurant}', [CashController::class, 'pay'])
+            ->withTrashed()->name('admin.cash.pay');
 
         // ---------------------------- Clientes ----------------------------
 
