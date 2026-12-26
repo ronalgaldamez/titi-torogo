@@ -44,6 +44,23 @@ class OrderTipTest extends TestCase
         $this->postJson('/api/orders', $payload)->assertCreated()->assertJsonPath('order.total', '6.00');
     }
 
+    public function test_ordering_needs_a_phone_and_an_active_order_keeps_it(): void
+    {
+        $user = auth()->user();
+        $user->forceFill(['phone' => null])->save();
+        $this->postJson('/api/orders', $this->payload)->assertUnprocessable()->assertJsonValidationErrors('phone');
+        $this->assertDatabaseCount('orders', 0);
+
+        $this->patchJson('/api/me', ['name' => 'Ana', 'phone' => '7000 1234'])->assertOk();
+        $this->postJson('/api/orders', $this->payload)->assertCreated();
+        $this->patchJson('/api/me', ['name' => 'Ana', 'phone' => null])
+            ->assertUnprocessable()->assertJsonValidationErrors('phone');
+
+        // Un reintento recupera su pedido aunque la cuenta ya no tenga teléfono.
+        $user->forceFill(['phone' => null])->save();
+        $this->postJson('/api/orders', $this->payload)->assertOk();
+    }
+
     public function test_new_order_has_five_minutes_and_retry_does_not_extend_deadline(): void
     {
         $this->freezeTime();

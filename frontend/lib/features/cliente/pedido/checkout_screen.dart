@@ -10,6 +10,8 @@ import '../../../core/widgets/torogo_map.dart';
 import '../../../models/address.dart';
 import '../../../models/order.dart';
 import '../../../models/product.dart';
+import '../../../models/user.dart';
+import '../../shared/client_personal_info_sheet.dart';
 import '../carrito/cart.dart';
 import '../carrito/cart_provider.dart';
 import '../checkout_appearance.dart';
@@ -388,6 +390,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
+  /// El servidor no acepta pedidos sin teléfono: lo pide aquí mismo y, al
+  /// guardarlo, manda el pedido.
+  Future<void> _askPhone() async {
+    // El botón sigue apagado hasta abrir la hoja: otro toque abriría dos.
+    setState(() => _sending = true);
+    try {
+      final api = await _session.client();
+      final user = User.fromJson(await api.get('/me'));
+      if (!mounted) return;
+      setState(() => _sending = false);
+      final saved = await ClientPersonalInfoSheet.show(
+        context,
+        user,
+        forOrder: true,
+      );
+      if (mounted && saved != null) await _confirm();
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = error.message;
+      });
+    }
+  }
+
   Future<void> _confirm() async {
     final Cart cart = _cart;
     final Address? address = _address;
@@ -518,7 +545,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           error is ApiException &&
           error.statusCode == 422 &&
           address != null) {
-        if (error.validationFields.contains('expected_address_version')) {
+        if (error.validationFields.contains('phone')) {
+          await _askPhone();
+        } else if (error.validationFields.contains(
+          'expected_address_version',
+        )) {
           await _reloadAddresses();
         } else {
           await _resolveFee(

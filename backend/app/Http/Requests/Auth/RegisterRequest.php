@@ -29,7 +29,8 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            // El mismo mínimo que UpdateProfileRequest.
+            'name' => ['required', 'string', 'min:2', 'max:255'],
 
             // Rule::unique evita que dos personas usen el mismo correo.
             // Compara contra la tabla users completa, asi que un correo ya
@@ -53,6 +54,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             'name.required' => 'El nombre es obligatorio.',
+            'name.min' => 'El nombre debe tener al menos 2 caracteres.',
             'name.max' => 'El nombre es demasiado largo.',
 
             'email.required' => 'El correo es obligatorio.',

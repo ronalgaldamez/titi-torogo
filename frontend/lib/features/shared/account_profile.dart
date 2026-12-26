@@ -170,17 +170,7 @@ class _AccountProfileState extends State<AccountProfile> {
 
   Future<void> _showPersonalInfo(User user) async {
     if (user.role == 'client') {
-      final updated = await showModalBottomSheet<User>(
-        context: context,
-        isScrollControlled: true,
-        isDismissible: false,
-        enableDrag: false,
-        backgroundColor: Colors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        builder: (_) => ClientPersonalInfoSheet(user: user),
-      );
+      final updated = await ClientPersonalInfoSheet.show(context, user);
       if (mounted && updated != null) {
         setState(() {
           _user = Future.value(updated);

@@ -79,7 +79,10 @@ void main() {
 
       await submit();
       expect(requests, 0);
-      expect(find.text('Escribí tu nombre.'), findsOneWidget);
+      expect(
+        find.text('Escribí tu nombre, con al menos 2 letras.'),
+        findsOneWidget,
+      );
       await enter(0, '  Ronal  ');
       await enter(1, 'nuevo@example.com');
       await enter(2, 'corta');

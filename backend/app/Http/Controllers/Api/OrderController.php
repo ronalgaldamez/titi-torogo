@@ -128,6 +128,14 @@ class OrderController extends Controller
             return $this->ok($existing);
         }
 
+        // Sin teléfono el motorista no tiene a quién llamar. La app abre la
+        // hoja para escribirlo cuando ve el error en 'phone'.
+        if (blank($user->phone)) {
+            throw ValidationException::withMessages([
+                'phone' => 'Agregá tu teléfono en tu perfil para que el motorista pueda llamarte.',
+            ]);
+        }
+
         // La direccion tiene que ser del cliente que esta pidiendo. Con
         // findOrFail sobre la relacion, la de otro usuario da 404 y no se
         // filtra si existe.

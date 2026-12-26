@@ -9,7 +9,7 @@ return [
             'description' => 'Cómo se utilizan los datos personales en ToroGo y cómo contactarnos.',
             'sections' => [
                 'Qué datos utilizamos' => [
-                    'Al crear una cuenta se registran tu nombre, correo y contraseña protegida mediante hash. También se utiliza tu teléfono si lo proporcionás. Los motoristas tienen información de vehículo y contacto.',
+                    'Al crear una cuenta se registran tu nombre, correo y contraseña protegida mediante hash. Para pedir también hace falta tu teléfono. Los motoristas tienen información de vehículo y contacto.',
                     'Para gestionar entregas se guardan direcciones, referencias y coordenadas. Cada pedido conserva una copia de la dirección, los productos, notas, importes, propina, restaurante, motorista asignado y fechas de sus estados. Cambiar tu dirección guardada no modifica pedidos anteriores.',
                     'El funcionamiento del servicio también puede generar información de sesión, dispositivo, dirección IP y registros técnicos. Al escribirnos, tratamos la información que incluyas en tu consulta. No envíes contraseñas ni datos innecesarios.',
                 ],
