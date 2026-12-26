@@ -122,6 +122,29 @@ void main() {
     expect(find.textContaining('70123456'), findsNothing);
   });
 
+  testWidgets('Sin motorista avisa primero y después deja cancelar', (
+    tester,
+  ) async {
+    final cancel = find.text('Cancelar pedido');
+    final looking = find.text('Seguimos buscando motorista');
+    for (final (step, told, cancellable) in [
+      (1, false, false),
+      (2, true, false),
+      (3, true, true),
+    ]) {
+      await tester.pumpWidget(
+        trackingContent({...timedOrder('ready'), 'courier_wait_step': step}),
+      );
+      await tester.pumpAndSettle();
+      expect(looking, told ? findsOneWidget : findsNothing);
+      expect(cancel, cancellable ? findsOneWidget : findsNothing);
+      expect(
+        find.textContaining('Ya no podés cancelarlo'),
+        told ? findsNothing : findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('El estado usa su propia hora y no inventa una fecha faltante', (
     tester,
   ) async {

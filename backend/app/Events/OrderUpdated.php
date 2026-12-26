@@ -63,6 +63,13 @@ class OrderUpdated implements ShouldBroadcastNow
         }
     }
 
+    /** El pedido sigue igual, pero su espera de motorista dio un paso. */
+    public static function courierWait(Order $order): void
+    {
+        rescue(fn () => self::dispatch($order, $order->status->value));
+        rescue(fn () => OrderPush::courierWait($order));
+    }
+
     /**
      * Los canales por los que sale este aviso.
      *

@@ -94,11 +94,12 @@ docker compose -f backend/docker-compose.yml exec -e CONCURRENCY_DB_DATABASE=tor
 predeterminado local es `torogo`). La prueba crea un esquema temporal exclusivo,
 ejecuta allí las migraciones y lo elimina al terminar; no cambia el esquema
 público ni sus pedidos. No ejecutar contra producción. Requiere PostgreSQL y
-`pcntl`, incluidos en el contenedor de PHP. Sin la variable, estas tres pruebas
+`pcntl`, incluidos en el contenedor de PHP. Sin la variable, estas pruebas
 se omiten en la suite normal de SQLite.
 
 Se ejecutan dos procesos con conexiones independientes para dos tomas, toma
-contra asignación administrativa y dos asignaciones administrativas. Se verifica
+contra asignación administrativa, dos asignaciones administrativas y dos clientes
+que piden con un solo motorista libre. Se verifica
 que ambos esperen el bloqueo del motorista y que solo una asignación se complete.
 
 ## Límites por validar

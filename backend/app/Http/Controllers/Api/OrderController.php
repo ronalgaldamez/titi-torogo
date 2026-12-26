@@ -47,7 +47,7 @@ class OrderController extends Controller
                 ->exists(), 409, 'Ese intento se recuperó sin enviar. Confirmá el carrito nuevamente.');
 
             return $this->storeLocked($request);
-        });
+        }, 2); // Dos motoristas que piden a la vez pueden bloquearse entre sí.
 
         if ($response->getStatusCode() === 201) {
             $order = $request->user()->orders()
@@ -91,18 +91,22 @@ class OrderController extends Controller
                 return $this->ok($model);
             }
 
-            if ($model->status !== OrderStatus::Pending || $model->accepted_at !== null) {
+            $late = $model->courierIsLate();
+            if (! $late && ($model->status !== OrderStatus::Pending || $model->accepted_at !== null)) {
                 return response()->json([
-                    'message' => 'Solo podés cancelar antes de que el restaurante acepte el pedido.',
+                    'message' => $model->courier_id === null
+                        ? 'Solo podés cancelar antes de que el restaurante acepte el pedido.'
+                        : 'Ya hay un motorista para tu pedido, por eso no se puede cancelar.',
                     'order' => new CustomerOrderResource($model->load(['items', 'restaurant', 'courier'])),
                 ], 409);
             }
 
+            $previous = $model->status->value;
             $model->moveTo(OrderStatus::Cancelled);
-            $model->cancellation_reason = Order::CANCELLED_BY_CUSTOMER;
+            $model->cancellation_reason = $late ? Order::CANCELLED_WITHOUT_COURIER : Order::CANCELLED_BY_CUSTOMER;
             $model->save();
 
-            DB::afterCommit(fn () => OrderUpdated::announce($model, OrderStatus::Pending->value));
+            DB::afterCommit(fn () => OrderUpdated::announce($model, $previous));
 
             return $this->ok($model);
         });
@@ -135,6 +139,15 @@ class OrderController extends Controller
             ]);
         }
 
+        // Cada pedido aparta a un motorista libre: sin este límite, una sola
+        // persona podría dejar a toda la zona sin poder pedir.
+        if ($user->orders()->where('status', OrderStatus::Pending->value)
+            ->where('acceptance_expires_at', '>', now())->exists()) {
+            throw ValidationException::withMessages([
+                'pending_order' => 'Ya tenés un pedido esperando respuesta. Cuando el restaurante lo acepte, podés hacer otro.',
+            ]);
+        }
+
         // La direccion tiene que ser del cliente que esta pidiendo. Con
         // findOrFail sobre la relacion, la de otro usuario da 404 y no se
         // filtra si existe.
@@ -163,7 +176,7 @@ class OrderController extends Controller
             ]);
         }
 
-        if (! CourierAvailability::near($restaurant, $user->id)) {
+        if (! CourierAvailability::hasRoom($restaurant, $user->id)) {
             throw ValidationException::withMessages([
                 'courier' => 'Por ahora no hay motoristas disponibles. Tu carrito sigue guardado; intentá en unos minutos.',
             ]);

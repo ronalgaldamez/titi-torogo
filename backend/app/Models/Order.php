@@ -26,6 +26,15 @@ class Order extends Model
 
     public const CANCELLED_BY_CUSTOMER = 'El cliente canceló el pedido.';
 
+    public const CANCELLED_WITHOUT_COURIER = 'No encontramos motorista a tiempo.';
+
+    /**
+     * Lo que se espera a un motorista con la comida lista: a los 2½ minutos se
+     * insiste a los motoristas, a los 5 se avisa al cliente y al panel, y a los
+     * 10 el cliente ya puede cancelar.
+     */
+    public const COURIER_WAIT_SECONDS = [150, 300, 600];
+
     protected $hidden = ['pickup_pin', 'delivery_pin'];
 
     protected static function booted(): void
@@ -35,6 +44,16 @@ class Order extends Model
             do {
                 $order->delivery_pin = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             } while ($order->delivery_pin === $order->pickup_pin);
+        });
+
+        // La espera arranca al quedar listo sin motorista, y de nuevo si se lo quitan.
+        static::saving(function (Order $order): void {
+            if ($order->status !== OrderStatus::Ready || $order->courier_id !== null) {
+                $order->courier_wait_since = null;
+                $order->courier_wait_step = 0;
+            } else {
+                $order->courier_wait_since ??= now();
+            }
         });
     }
 
@@ -83,6 +102,7 @@ class Order extends Model
 
             'accepted_at' => 'datetime',
             'acceptance_expires_at' => 'datetime',
+            'courier_wait_since' => 'datetime',
             'ready_at' => 'datetime',
             'picked_up_at' => 'datetime',
             'delivered_at' => 'datetime',
@@ -160,6 +180,28 @@ class Order extends Model
     public function isActive(): bool
     {
         return $this->status->isActive();
+    }
+
+    /** Da el siguiente aviso de la espera, si ya toca. El llamador mantiene lockForUpdate en una transacción. */
+    public function advanceCourierWait(): bool
+    {
+        $seconds = self::COURIER_WAIT_SECONDS[$this->courier_wait_step ?? 0] ?? null;
+        if ($seconds === null || $this->courier_wait_since === null
+            || $this->courier_wait_since->gt(now()->subSeconds($seconds))) {
+            return false;
+        }
+
+        $this->courier_wait_step++;
+        $this->save();
+        DB::afterCommit(fn () => OrderUpdated::courierWait($this));
+
+        return true;
+    }
+
+    /** Listo, sin motorista y con toda la espera cumplida. */
+    public function courierIsLate(): bool
+    {
+        return $this->courier_wait_step >= count(self::COURIER_WAIT_SECONDS);
     }
 
     /** El llamador debe mantener lockForUpdate dentro de una transacción. */

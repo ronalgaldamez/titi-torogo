@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\OrderStatus;
 use App\Enums\UserRole;
+use App\Models\Order;
 use App\Models\Restaurant;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -18,9 +19,35 @@ class CourierAvailability
         return "courier-presence:{$userId}";
     }
 
-    public static function near(Restaurant $restaurant, int $customerId): bool
+    /**
+     * ¿Alcanza un motorista para un pedido más de ese restaurante?
+     *
+     * Cada pedido sin motorista ya cuenta con uno de los libres. Se llama dentro
+     * de la transacción que crea el pedido: el candado sobre los motoristas evita
+     * que dos clientes a la vez cuenten con el mismo.
+     */
+    public static function hasRoom(Restaurant $restaurant, int $customerId): bool
     {
-        return self::nearbyIds($restaurant, $customerId) !== [];
+        User::query()->whereKey(self::nearbyIds($restaurant, $customerId))->orderBy('id')->lockForUpdate()->get(['id']);
+
+        $free = self::nearbyIds($restaurant, $customerId);
+        if ($free === []) {
+            return false;
+        }
+
+        // shortcut: cuenta los pedidos de los locales a 5 km, sin emparejar cada uno con su motorista; revisar al abrir otra ciudad cercana.
+        $waiting = Order::query()->with('restaurant')->whereNull('courier_id')
+            ->whereNotIn('status', OrderStatus::finalValues())
+            // Uno que el local olvidó cerrar no debe ocupar a un motorista para siempre.
+            ->where('created_at', '>', now()->subHours(3))
+            ->get()
+            ->filter(fn (Order $order) => $order->restaurant !== null && Geometry::distanceKm(
+                $restaurant->latitude, $restaurant->longitude,
+                $order->restaurant->latitude, $order->restaurant->longitude,
+            ) <= self::RADIUS_KM)
+            ->count();
+
+        return $waiting < count($free);
     }
 
     /**

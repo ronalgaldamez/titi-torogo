@@ -6,9 +6,9 @@ Solo Android. Sin configurar Firebase todo funciona igual, pero la app avisa sol
 
 | Quién | Cuándo |
 | --- | --- |
-| Restaurante | Entra un pedido nuevo. Caduca a los 5 minutos, igual que el pedido. También si el administrador cancela uno que no ha salido. |
-| Motorista | Hay un pedido listo cerca (misma regla que `CourierAvailability`), o el administrador le asigna, le quita o le cancela uno. |
-| Cliente | Aceptado, en camino, rechazado, cancelado o vencido. No si lo canceló él. |
+| Restaurante | Entra un pedido nuevo. Caduca a los 5 minutos, igual que el pedido. También si se cancela uno ya aceptado que no ha salido. |
+| Motorista | Hay un pedido listo cerca (misma regla que `CourierAvailability`), se repite si en 2½ minutos nadie lo toma, o el administrador le asigna, le quita o le cancela uno. |
+| Cliente | Lleva 5 minutos listo sin motorista (`Order::COURIER_WAIT_SECONDS`), aceptado, en camino, rechazado, cancelado o vencido. No si lo canceló él. |
 | Cliente y motorista | Les escriben en el chat del pedido. El aviso no muestra el texto. |
 
 `OrderUpdated::announce` → `App\Support\OrderPush` decide a quién → un trabajo `App\Jobs\SendPush` por teléfono en la cola.

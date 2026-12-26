@@ -105,7 +105,25 @@ class OrderTrackingContent extends StatelessWidget {
             ),
           ),
         ],
-        if (order.status == 'pending' && order.acceptedAt == null) ...[
+        if (order.isLookingForCourier) ...[
+          const SizedBox(height: 18),
+          _Box(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Seguimos buscando motorista', style: _rowTitle),
+                const SizedBox(height: 4),
+                Text(
+                  order.canBeCancelledByCustomer
+                      ? 'Está tardando más de lo normal. Podés seguir esperando o cancelar sin pagar.'
+                      : 'Tu comida está lista. Si nadie la toma pronto, vas a poder cancelar sin pagar.',
+                  style: const TextStyle(fontSize: 14, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (order.canBeCancelledByCustomer) ...[
           const SizedBox(height: 18),
           OutlinedButton(
             onPressed: cancelling ? null : onCancel,
@@ -224,7 +242,9 @@ class OrderTrackingContent extends StatelessWidget {
           subtitle: 'La hora de cada paso',
           children: [_Timeline(order: order)],
         ),
-        if (order.isActive && order.status != 'pending') ...[
+        if (order.isActive &&
+            order.status != 'pending' &&
+            !order.isLookingForCourier) ...[
           const Divider(),
           const SizedBox(height: 16),
           const Text(
