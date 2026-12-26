@@ -67,9 +67,9 @@ Registradas el 07/11/2026 a solicitud de Ronald. Antes de implementar, revisar l
 - [x] Pedido sin motorista (2026-12-26): se acepta un pedido por cada motorista libre a 5 km. Con la comida lista y sin motorista, a los 2½ minutos se insiste a los motoristas, a los 5 se avisa al cliente y al tablero, y a los 10 el cliente puede cancelar. Nunca se cancela solo. Falta acordar con los restaurantes quién paga la comida ya hecha.
 - [x] PIN de recogida implementado y probado manualmente por Ronald en `codex/pin-recogida`: seis dígitos por pedido nuevo, cifrados en la base y visibles únicamente al restaurante propio cuando está listo. El motorista asignado debe ingresarlos al recoger; cinco fallos por pedido en una ventana de cinco minutos, con espera indicada por el servidor. Se conservan los reintentos sin duplicar avisos ni horas. Los pedidos anteriores, sin PIN, terminan con el flujo previo. Revisar Git y despliegue antes de publicar. Ver `backend/PICKUP_PIN.md`.
 - [x] Implementar el PIN distinto para la entrega del cliente, incluida la excepción autorizada por el administrador.
-- [ ] Definir liquidaciones de efectivo: registrar cuánto cobró el motorista, cuánto corresponde al restaurante, a ToroGo y al propio motorista, lo entregado y el saldo pendiente. Conservar el desglose original de cada pedido y evitar registros duplicados. El PIN acredita pasos del pedido, no demuestra que se haya liquidado el dinero.
+- [x] Entregas de efectivo (2026-12-26): el motorista entrega a ToroGo todo menos su tarifa y la propina, y ToroGo le paga al restaurante. Se registra en el panel, en «Efectivo»; el motorista ve en su app cuánto le falta entregar. Se entrega el total, no una parte, y no se puede deshacer. Falta que Ronald lo pruebe.
 
-La recogida y su prueba manual ya están aprobadas. Las liquidaciones de efectivo siguen por acordar.
+La recogida y su prueba manual ya están aprobadas. Las entregas de efectivo están programadas y falta probarlas.
 
 ## Prioridad: respaldos de producción desde el administrador
 

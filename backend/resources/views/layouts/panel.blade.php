@@ -20,6 +20,7 @@
         $sections = [
             ['admin.dashboard', 'Tablero', 'dashboard'],
             ['admin.orders.*', 'Pedidos', 'orders'],
+            ['admin.cash.*', 'Efectivo', 'cash'],
             ['admin.reports.*', 'Reportes', 'shield'],
             ['admin.restaurants.*', 'Restaurantes', 'store'],
             ['admin.couriers.*', 'Motorizados', 'bike'],

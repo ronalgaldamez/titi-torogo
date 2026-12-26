@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/code_boxes.dart';
 import '../../core/widgets/torogo_map.dart';
@@ -190,6 +191,18 @@ class CourierStatusCard extends StatelessWidget {
             ),
           ],
         ),
+        if (summary?['cash_to_deliver'] case final String cash
+            when Money.toCents(cash) > 0) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Tenés que entregar \$$cash a ToroGo',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const Text(
+            'Es el efectivo que cobraste, sin tu ganancia ni tu propina.',
+            style: brandPanelCaption,
+          ),
+        ],
       ],
     );
   }

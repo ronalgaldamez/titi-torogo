@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Events\CouriersUpdated;
 use App\Events\OrderUpdated;
+use App\Models\CashSettlement;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\CourierAvailability;
@@ -60,6 +61,7 @@ class CourierAssignmentConcurrencyTest extends TestCase
             'toma y administrador' => ['take', 'admin'],
             'dos asignaciones administrativas' => ['admin', 'admin'],
             'dos clientes y un solo motorista' => ['order', 'order'],
+            'dos clics al recibir el efectivo' => ['cash', 'cash'],
         ];
     }
 
@@ -120,6 +122,9 @@ class CourierAssignmentConcurrencyTest extends TestCase
             ]);
         }
         $payloads = $first === 'order' ? $this->twoClients($courier, $restaurant) : [];
+        if ($first === 'cash') {
+            DB::table('orders')->update(['status' => 'delivered', 'courier_id' => $courier->id]);
+        }
         // Se abren conexiones nuevas después del fork; no se comparte un socket PDO.
         DB::disconnect('pgsql');
         $workers = [];
@@ -146,10 +151,10 @@ class CourierAssignmentConcurrencyTest extends TestCase
                             Sanctum::actingAs($payloads[$index]['client']);
                             $status = $this->postJson('/api/orders', $payloads[$index]['order'])->status();
                         } else {
-                            $this->actingAs($admin, 'web')->post(
-                                '/admin/pedidos/'.$orders[$index].'/motorizado',
-                                ['courier_id' => $courier->id],
-                            )->assertRedirect();
+                            [$url, $data] = $action === 'cash'
+                                ? ['/admin/efectivo/motorizados/'.$courier->id, ['amount' => '9.00']]
+                                : ['/admin/pedidos/'.$orders[$index].'/motorizado', ['courier_id' => $courier->id]];
+                            $this->actingAs($admin, 'web')->post($url, $data)->assertRedirect();
                             $status = session()->has('error') ? 422 : 200;
                         }
                         fwrite($pipes[1], json_encode(['status' => $status])."\n");
@@ -169,6 +174,7 @@ class CourierAssignmentConcurrencyTest extends TestCase
             DB::beginTransaction();
             try {
                 User::query()->whereKey($courier->id)->lockForUpdate()->firstOrFail();
+                Order::query()->lockForUpdate()->get();
                 foreach ($workers as $worker) {
                     fwrite($worker['pipe'], "start\n");
                 }
@@ -195,9 +201,13 @@ class CourierAssignmentConcurrencyTest extends TestCase
                 $statuses[] = $result['status'];
             }
             sort($statuses);
-            $this->assertSame(2, $blocked, 'Ambas solicitudes deben competir por el bloqueo del motorista.');
+            $this->assertSame(2, $blocked, 'Ambas solicitudes deben competir por el mismo bloqueo.');
             $this->assertSame([$first === 'order' ? 201 : 200, 422], $statuses);
-            $this->assertSame(1, $first === 'order' ? Order::count() : Order::where('courier_id', $courier->id)->count());
+            $this->assertSame(1, match ($first) {
+                'order' => Order::count(),
+                'cash' => CashSettlement::count(),
+                default => Order::where('courier_id', $courier->id)->count(),
+            });
         } finally {
             foreach ($workers as $worker) {
                 fclose($worker['pipe']);

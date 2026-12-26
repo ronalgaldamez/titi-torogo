@@ -48,12 +48,14 @@ class CourierSummaryTest extends TestCase
         Sanctum::actingAs($courier);
         $this->getJson('/api/courier/summary')->assertOk()->assertExactJson([
             'date' => '2026-10-07', 'deliveries' => 2, 'earnings' => '4.30',
+            // El efectivo no es solo el de hoy: cuenta todo lo que no ha entregado.
+            'cash_to_deliver' => '100.70',
         ]);
         $this->travel(1)->days();
         $this->getJson('/api/courier/summary')->assertOk()->assertJsonPath('deliveries', 1);
         Sanctum::actingAs(User::factory()->courier()->create());
         $this->getJson('/api/courier/summary')->assertOk()->assertExactJson([
-            'date' => '2026-10-08', 'deliveries' => 0, 'earnings' => '0.00',
+            'date' => '2026-10-08', 'deliveries' => 0, 'earnings' => '0.00', 'cash_to_deliver' => '0.00',
         ]);
     }
 

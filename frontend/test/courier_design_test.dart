@@ -90,7 +90,7 @@ void main() {
         }
         if (request.url.path.endsWith('/courier/summary')) {
           return http.Response(
-            '{"date":"2026-11-07","earnings":"3.30","deliveries":2}',
+            '{"date":"2026-11-07","earnings":"3.30","deliveries":2,"cash_to_deliver":"8.50"}',
             200,
           );
         }
@@ -141,6 +141,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('No disponible'), findsOneWidget);
         expect(find.text(r'$3.30'), findsOneWidget);
+        expect(find.text(r'Tenés que entregar $8.50 a ToroGo'), findsOneWidget);
         await tapVisible(find.byType(Switch));
         expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
         rejectAvailability = false;

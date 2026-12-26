@@ -26,7 +26,7 @@ class AdminDesignTest extends TestCase
     {
         $this->actingAs(User::factory()->admin()->create());
 
-        foreach (['dashboard', 'orders.index', 'restaurants.index', 'couriers.index', 'customers.index', 'categories.index', 'backups.index', 'settings.index', 'landing.edit', 'restaurants.create', 'couriers.create', 'categories.create'] as $route) {
+        foreach (['dashboard', 'orders.index', 'restaurants.index', 'couriers.index', 'customers.index', 'categories.index', 'backups.index', 'settings.index', 'landing.edit', 'cash.index', 'restaurants.create', 'couriers.create', 'categories.create'] as $route) {
             $this->get(route('admin.'.$route))->assertOk()
                 ->assertSee('id="admin-sidebar"', false)
                 ->assertSee('id="admin-confirmation"', false)
