@@ -95,6 +95,7 @@ Después de probar, fusionar el PR y ejecutar `git pull --ff-only origin main`:
 cd /var/www/torogo/backend
 pg_dump --version
 pg_restore --version
+composer install --no-dev --optimize-autoloader &&
 php artisan migrate --force &&
 php artisan config:cache &&
 php artisan route:cache &&

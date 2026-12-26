@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // Ruta completa a la llave privada de Firebase. Vacía = no se manda ningún aviso.
+    'fcm' => [
+        'credentials' => env('FCM_CREDENTIALS'),
+    ],
+
 ];

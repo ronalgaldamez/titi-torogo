@@ -113,12 +113,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
   /// Abre el seguimiento y, al volver, recarga: el pedido pudo haber avanzado
   /// mientras el cliente lo miraba.
   Future<void> _openTracking(Order order) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (BuildContext context) =>
-            OrderTrackingScreen(orderId: order.id),
-      ),
-    );
+    await Navigator.of(context).push(OrderTrackingScreen.route(order.id));
 
     if (!mounted) {
       return;

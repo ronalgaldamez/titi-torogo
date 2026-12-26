@@ -54,5 +54,8 @@ app.*.map.json
 # https://mixkit.co/free-sound-effects/notification/
 # y guardalo como android/app/src/main/res/raw/restaurante.wav
 /android/app/src/main/res/raw/*.wav
+
+# Datos del proyecto de Firebase (avisos con la app cerrada). Se baja de la consola.
+/android/app/google-services.json
 emulador-log.txt
 emulador-log.txt

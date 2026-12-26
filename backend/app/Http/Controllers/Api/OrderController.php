@@ -99,7 +99,7 @@ class OrderController extends Controller
             }
 
             $model->moveTo(OrderStatus::Cancelled);
-            $model->cancellation_reason = 'El cliente canceló el pedido.';
+            $model->cancellation_reason = Order::CANCELLED_BY_CUSTOMER;
             $model->save();
 
             DB::afterCommit(fn () => OrderUpdated::announce($model, OrderStatus::Pending->value));

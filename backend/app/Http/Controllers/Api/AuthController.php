@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\DeleteAccountRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\PasswordCodeRequest;
+use App\Http\Requests\Auth\RegisterDeviceRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\UpdateProfileRequest;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Autenticacion de la API movil.
@@ -210,6 +212,24 @@ class AuthController extends Controller
         }
 
         return response()->json(['message' => 'Tu cuenta se eliminó.']);
+    }
+
+    /**
+     * PUT /api/device
+     *
+     * Guarda en ESTA sesión el teléfono al que se le avisa con la app cerrada.
+     */
+    public function registerDevice(RegisterDeviceRequest $request): JsonResponse
+    {
+        $session = $request->user()->currentAccessToken();
+        $fid = $request->validated('fid');
+
+        // Un teléfono es de una sola sesión: si cambió de cuenta, la anterior ya no avisa ahí.
+        PersonalAccessToken::query()->where('fid', $fid)->whereKeyNot($session->id)
+            ->update(['fid' => null]);
+        $session->forceFill(['fid' => $fid])->save();
+
+        return response()->json(['message' => 'Teléfono registrado.']);
     }
 
     /**

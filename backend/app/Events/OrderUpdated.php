@@ -4,6 +4,7 @@ namespace App\Events;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Support\OrderPush;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -53,6 +54,7 @@ class OrderUpdated implements ShouldBroadcastNow
     {
         // El pedido ya está guardado cuando se publica el aviso.
         rescue(fn () => self::dispatch($order, $previousStatus));
+        rescue(fn () => OrderPush::send($order, $previousStatus));
 
         if ($order->status === OrderStatus::Ready
             || $previousStatus === OrderStatus::Ready->value

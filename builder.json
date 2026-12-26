@@ -10,7 +10,7 @@
   "bitrise": {},
   "ios": {
     "path": "frontend/ios",
-    "bundleId": "com.ronalgaldamez.torogo",
+    "bundleId": "com.yerbadigital.torogo",
     "scheme": "Runner",
     "configuration": "Debug",
     "signing": false
