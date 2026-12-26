@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/phone.dart';
 import '../../../core/theme.dart';
 import '../../../models/order.dart';
 import 'order_presentation.dart';
@@ -346,7 +345,6 @@ class _CourierCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final phone = courier.phone;
     final initials = courier.name
         .trim()
         .split(RegExp(r'\s+'))
@@ -387,24 +385,6 @@ class _CourierCard extends StatelessWidget {
               ],
             ),
           ),
-          if (phone != null && phone.isNotEmpty) ...[
-            const SizedBox(width: 12),
-            FilledButton.icon(
-              onPressed: () => callPhone(context, phone),
-              icon: const Icon(Icons.call_rounded, size: 18),
-              label: const Text('Llamar'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.ink,
-                minimumSize: const Size(48, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: const StadiumBorder(),
-                textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

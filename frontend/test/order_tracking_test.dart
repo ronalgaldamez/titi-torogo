@@ -106,42 +106,19 @@ void main() {
     expect(find.text('PIN copiado'), findsOneWidget);
   });
 
-  testWidgets('Llamar abre el marcador y, si no puede, muestra el número', (
+  testWidgets('Muestra al motorista sin su número ni botón de llamar', (
     tester,
   ) async {
-    const channel = MethodChannel('plugins.flutter.io/url_launcher');
-    final messenger = tester.binding.defaultBinaryMessenger;
-    final opened = <String>[];
-    var works = true;
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      opened.add((call.arguments as Map)['url'] as String);
-      return works;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    Map<String, dynamic> withCourier(String? phone) => {
-      ...timedOrder('picked_up'),
-      'courier': {'id': 2, 'name': 'Carlos Mejía', 'phone': phone},
-    };
-
-    await tester.pumpWidget(trackingContent(withCourier(null)));
+    await tester.pumpWidget(
+      trackingContent({
+        ...timedOrder('picked_up'),
+        'courier': {'id': 2, 'name': 'Carlos Mejía', 'phone': '70123456'},
+      }),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Carlos Mejía'), findsOneWidget);
     expect(find.text('Llamar'), findsNothing);
-
-    await tester.pumpWidget(trackingContent(withCourier('+503 7012-3456')));
-    await tester.ensureVisible(find.text('Llamar'));
-    await tester.tap(find.text('Llamar'));
-    await tester.pumpAndSettle();
-    expect(opened, ['tel:+50370123456']);
-    expect(find.byType(SnackBar), findsNothing);
-
-    works = false;
-    await tester.tap(find.text('Llamar'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('+503 7012-3456'), findsOneWidget);
-    // Deja que el aviso se cierre solo, sin temporizadores pendientes.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+    expect(find.textContaining('70123456'), findsNothing);
   });
 
   testWidgets('El estado usa su propia hora y no inventa una fecha faltante', (

@@ -136,7 +136,7 @@ class _ClientPersonalInfoSheetState extends State<ClientPersonalInfoSheet> {
                 labelText: 'Teléfono',
                 hintText: 'Ej. 7123 4567',
                 helperText:
-                    'Lo necesitás para pedir. Tu motorista podrá llamarte solo durante tu pedido.',
+                    'Lo necesitás para pedir. Es privado: no lo ven el motorista ni el restaurante.',
               ),
               autofillHints: const [AutofillHints.telephoneNumber],
               keyboardType: TextInputType.phone,

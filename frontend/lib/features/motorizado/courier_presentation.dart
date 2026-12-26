@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/phone.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/code_boxes.dart';
 import '../../core/widgets/torogo_map.dart';
@@ -342,7 +341,6 @@ class CourierDelivery extends StatelessWidget {
     final delivering = order.status == 'picked_up';
     final delivery = order.delivery!;
     final reference = delivery.reference;
-    final phone = order.customerPhone;
     return Stack(
       children: [
         TorogoMap(
@@ -434,24 +432,6 @@ class CourierDelivery extends StatelessWidget {
                   minimumSize: const Size.fromHeight(54),
                 ),
               ),
-              if (phone != null && phone.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () => callPhone(context, phone),
-                  icon: const Icon(Icons.call_outlined, size: 21),
-                  label: const Text('Llamar al cliente'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(54),
-                  ),
-                ),
-              ] else if (delivering) ...[
-                const SizedBox(height: 10),
-                const Text(
-                  'Este cliente no dejó teléfono.',
-                  textAlign: TextAlign.center,
-                  style: _caption,
-                ),
-              ],
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),

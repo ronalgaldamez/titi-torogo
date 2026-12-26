@@ -35,7 +35,7 @@ class UpdateProfileRequest extends FormRequest
             'name' => ['required', 'string', 'min:2', 'max:255'],
             'phone' => [
                 'present',
-                // El motorista de un pedido en curso lo necesita para llamar.
+                // Un pedido en curso siempre tiene el teléfono de quien lo hizo.
                 Rule::requiredIf(fn () => $this->user()->orders()
                     ->whereNotIn('status', OrderStatus::finalValues())->exists()),
                 'nullable', 'string', 'max:30', 'regex:/^(?:\+503)?[267][0-9]{7}$/',
