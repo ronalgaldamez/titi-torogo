@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\OrderStatus;
+use App\Models\OrderMessage;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -33,6 +34,8 @@ class AccountEraser
                 'delivery_longitude' => 0,
                 'notes' => null,
             ]);
+            OrderMessage::query()->erasable()
+                ->whereIn('order_id', $user->orders()->withTrashed()->select('id'))->delete();
             $user->addresses()->withTrashed()->forceDelete();
             DB::table('abandoned_order_attempts')->where('user_id', $user->id)->delete();
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();

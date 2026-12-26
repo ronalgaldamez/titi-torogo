@@ -98,7 +98,11 @@ class OrderController extends Controller
      */
     public function show(Order $order): View
     {
-        $order->load(['items', 'restaurant', 'courier', 'user', 'address']);
+        $order->load([
+            'items', 'restaurant', 'courier', 'user', 'address',
+            'reports.reporter:id,name',
+            'messages' => fn ($query) => $query->with('sender:id,name')->orderBy('id'),
+        ]);
 
         return view('admin.orders.show', [
             'order' => $order,

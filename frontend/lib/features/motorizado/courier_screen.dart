@@ -13,6 +13,7 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../shared/client_profile_widgets.dart';
 import '../shared/brand_widgets.dart';
+import '../shared/chat/order_chat_screen.dart';
 import 'courier_presentation.dart';
 import '../../models/order.dart';
 import 'courier_profile.dart';
@@ -91,6 +92,11 @@ class _CourierScreenState extends State<CourierScreen>
   /// abrir.
   RealtimeWatch? _watch;
 
+  int? _watchedOrder;
+  bool _chatOpen = false;
+  RealtimeWatch? _orderWatch;
+  StreamSubscription<Map<String, dynamic>>? _orderSub;
+
   StreamSubscription<Map<String, dynamic>>? _liveSub;
   StreamSubscription<bool>? _connectedSub;
 
@@ -122,6 +128,8 @@ class _CourierScreenState extends State<CourierScreen>
     // al canal de los disponibles y el backend seguiria mandando eventos a una
     // pantalla que ya nadie esta mirando.
     _watch?.close();
+    _orderSub?.cancel();
+    _orderWatch?.close();
 
     super.dispose();
   }
@@ -240,6 +248,7 @@ class _CourierScreenState extends State<CourierScreen>
         _error = null;
       });
       _syncGps();
+      unawaited(_watchCurrentOrder());
     } on ApiException catch (error) {
       if (!mounted || version != _loadVersion) {
         return;
@@ -310,6 +319,40 @@ class _CourierScreenState extends State<CourierScreen>
 
     _watch = watch;
     _liveSub = watch.messages.listen(_onLiveMessage);
+  }
+
+  /// Los mensajes del cliente solo llegan por el canal de su pedido.
+  Future<void> _watchCurrentOrder() async {
+    final int? id = _mine.isEmpty ? null : _mine.first.id;
+    if (id == _watchedOrder) return;
+    _watchedOrder = id;
+    unawaited(_orderSub?.cancel());
+    unawaited(_orderWatch?.close());
+    _orderSub = null;
+    _orderWatch = null;
+    if (id == null) return;
+    try {
+      final RealtimeWatch watch = await Realtime.instance.watchOrder(id);
+      if (!mounted || _watchedOrder != id) return await watch.close();
+      _orderWatch = watch;
+      // Con el chat encima no se recarga por cada mensaje: se hace al volver.
+      _orderSub = watch.messages.listen((_) {
+        if (!_chatOpen) _load(silent: true);
+      });
+    } catch (error) {
+      debugPrint('Tiempo real: no se pudo escuchar el pedido ($error)');
+    }
+  }
+
+  Future<void> _openChat(Order order) async {
+    _chatOpen = true;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderChatScreen(orderId: order.id, isCourier: true),
+      ),
+    );
+    _chatOpen = false;
+    if (mounted) await _load(silent: true);
   }
 
   /// Llego un aviso sobre los pedidos disponibles.
@@ -781,6 +824,7 @@ class _CourierScreenState extends State<CourierScreen>
             CourierDelivery(
               order: order,
               onNavigate: _busy ? null : () => _navigate(order),
+              onChat: () => _openChat(order),
               controls: order != _mine.first
                   ? null
                   : Row(

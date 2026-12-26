@@ -325,11 +325,13 @@ class CourierDelivery extends StatelessWidget {
   const CourierDelivery({
     required this.order,
     required this.onNavigate,
+    required this.onChat,
     required this.controls,
     super.key,
   });
   final Order order;
   final VoidCallback? onNavigate;
+  final VoidCallback onChat;
 
   /// GPS y actualizar, sobre el mapa.
   final Widget? controls;
@@ -430,6 +432,18 @@ class CourierDelivery extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppTheme.ink,
                   minimumSize: const Size.fromHeight(54),
+                ),
+              ),
+              const SizedBox(height: 10),
+              UnreadBadge(
+                count: order.unreadMessages,
+                child: OutlinedButton.icon(
+                  onPressed: onChat,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+                  label: const Text('Escribir al cliente'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),

@@ -300,6 +300,7 @@ class OrderController extends Controller
         // si ese pedido existe.
         $model = $request->user()->orders()
             ->with(['items', 'restaurant', 'courier'])
+            ->withUnreadMessages($request->user())
             ->findOrFail($order);
 
         return response()->json([

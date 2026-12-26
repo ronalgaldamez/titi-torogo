@@ -74,6 +74,9 @@ class OrderResource extends JsonResource
                 ],
             ),
 
+            // Solo donde hay un botón de chat: ver Order::withUnreadMessages.
+            'unread_messages' => $this->when(isset($this->unread_messages), fn () => $this->unread_messages),
+
             // El desglose, tal como el cliente lo vio en el checkout.
             'subtotal' => $this->subtotal,
             'delivery_fee' => $this->delivery_fee,

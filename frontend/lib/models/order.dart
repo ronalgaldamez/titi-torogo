@@ -108,6 +108,7 @@ class Order {
     this.pickupPinRequired = false,
     this.deliveryPin,
     this.deliveryPinRequired = false,
+    this.unreadMessages = 0,
   });
 
   final int id;
@@ -153,6 +154,7 @@ class Order {
   final bool pickupPinRequired;
   final String? deliveryPin;
   final bool deliveryPinRequired;
+  final int unreadMessages;
 
   String? get acceptanceDeadlineLabel {
     final date = acceptanceExpiresAt;
@@ -245,6 +247,7 @@ class Order {
       pickupPinRequired: json['pickup_pin_required'] == true,
       deliveryPin: json['delivery_pin'] as String?,
       deliveryPinRequired: json['delivery_pin_required'] == true,
+      unreadMessages: json['unread_messages'] as int? ?? 0,
       distanceKm: (json['distance_km'] as num?)?.toDouble(),
     );
   }

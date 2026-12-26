@@ -122,6 +122,7 @@ class CourierOrderController extends Controller
     {
         $query = $request->user()->courierOrders()
             ->with(['items', 'restaurant'])
+            ->withUnreadMessages($request->user())
             ->latest();
 
         $requested = $request->query('status');

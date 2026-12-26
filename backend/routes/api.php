@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CourierOrderController;
 use App\Http\Controllers\Api\CourierLocationController;
 use App\Http\Controllers\Api\MenuController;
+use App\Http\Controllers\Api\OrderChatController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\RestaurantController;
 use App\Http\Controllers\Api\RestaurantOrderController;
@@ -143,6 +144,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/orders/{order}/location', [CourierLocationController::class, 'show'])
         ->middleware('throttle:30,1');
+
+    // El chat del pedido, para el cliente y su motorista.
+    Route::middleware('throttle:chat')->group(function () {
+        Route::get('/orders/{order}/messages', [OrderChatController::class, 'index']);
+        Route::post('/orders/{order}/messages', [OrderChatController::class, 'store']);
+        Route::post('/orders/{order}/report', [OrderChatController::class, 'report']);
+    });
 });
 
 // ------------------------ Panel del restaurante ------------------------

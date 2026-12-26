@@ -129,6 +129,8 @@
                     @endif
                 </ol>
             </div>
+
+            @include('admin.orders.chat')
         </div>
 
         {{-- ------------------------- A quien y donde ------------------------- --}}
