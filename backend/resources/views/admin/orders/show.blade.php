@@ -139,7 +139,12 @@
                 <div class="mt-3 space-y-2 text-sm">
                     <div>
                         <div class="text-xs font-semibold text-navy/50">Cliente</div>
-                        <div class="text-navy">{{ $order->user?->name ?? '—' }}</div>
+                        <div class="text-navy">
+                            {{ $order->user?->name ?? '—' }}
+                            @if ($order->user?->phone)
+                                <span class="text-navy/50">· {{ $order->user->phone }}</span>
+                            @endif
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs font-semibold text-navy/50">Dirección</div>

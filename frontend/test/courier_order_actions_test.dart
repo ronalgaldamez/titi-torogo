@@ -33,7 +33,6 @@ void main() {
       );
       int mutations = 0;
       String pickupStatus = 'ready';
-      String? phone;
       Map<String, dynamic> order(int id, String status) => {
         'id': id,
         'status': status,
@@ -62,7 +61,7 @@ void main() {
         'platform_fee': '0.50',
         'total': '6.00',
         'payment_method': 'cash',
-        'customer_phone': phone,
+        'customer_phone': '70123456',
       };
       final client = MockClient((request) async {
         if (request.url.host == 'tile.openstreetmap.org') {
@@ -231,7 +230,7 @@ void main() {
         expect(pickupStatus, 'delivered');
         expect(mutations, 3);
 
-        // Queda solo el #22: sin teléfono no hay botón; con teléfono, sí.
+        // Aunque el servidor mandara el número, la app no lo muestra.
         tester
             .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
             .clearSnackBars();
@@ -239,34 +238,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('Llamar al cliente'), findsNothing);
-        expect(find.text('Este cliente no dejó teléfono.'), findsOneWidget);
-        const launcher = MethodChannel('plugins.flutter.io/url_launcher');
-        final opened = <String>[];
-        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          launcher,
-          (call) async {
-            opened.add((call.arguments as Map)['url'] as String);
-            return true;
-          },
-        );
-        addTearDown(
-          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-            launcher,
-            null,
-          ),
-        );
-        phone = '70123456';
-        await tester.ensureVisible(find.byTooltip('Actualizar'));
-        await tester.pump();
-        await tester.tap(find.byTooltip('Actualizar'));
-        for (int i = 0; i < 10; i++) {
-          await tester.pump(const Duration(milliseconds: 10));
-        }
-        await tester.ensureVisible(find.text('Llamar al cliente'));
-        await tester.pump();
-        await tester.tap(find.text('Llamar al cliente'));
-        await tester.pump();
-        expect(opened, ['tel:70123456']);
+        expect(find.textContaining('70123456'), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);

@@ -62,7 +62,7 @@ class LandingPageTest extends TestCase
         }
         $this->get('/informacion/privacidad')->assertSee('Ubicación para disponibilidad y entregas')
             ->assertSee('Mientras el motorista mantiene Disponible activado')
-            ->assertSee('pueden ver el teléfono del otro');
+            ->assertSee('no ven el teléfono de los demás');
         $this->get('/informacion/terminos')->assertSee('cinco minutos')->assertSee('Tejutla');
         $this->get('/informacion/cookies')->assertSee('XSRF-TOKEN')->assertSee('no guarda consentimiento');
         // Google Play pide esta página para poder publicar la app.

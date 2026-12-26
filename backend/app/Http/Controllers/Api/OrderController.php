@@ -128,11 +128,10 @@ class OrderController extends Controller
             return $this->ok($existing);
         }
 
-        // Sin teléfono el motorista no tiene a quién llamar. La app abre la
-        // hoja para escribirlo cuando ve el error en 'phone'.
+        // La app abre la hoja para escribirlo cuando ve el error en 'phone'.
         if (blank($user->phone)) {
             throw ValidationException::withMessages([
-                'phone' => 'Agregá tu teléfono en tu perfil para que el motorista pueda llamarte.',
+                'phone' => 'Agregá tu teléfono en tu perfil para poder pedir.',
             ]);
         }
 

@@ -21,7 +21,6 @@ class Restaurant {
     this.estimatedPrepMaxMinutes,
     this.deliveryFee,
     this.description,
-    this.phone,
     this.logoUrl,
     this.coverUrl,
     this.distanceKm,
@@ -33,7 +32,6 @@ class Restaurant {
   final String name;
   final String? description;
   final String address;
-  final String? phone;
 
   /// URL firmada del logo. Llega null mientras el restaurante no suba uno.
   final String? logoUrl;
@@ -80,7 +78,6 @@ class Restaurant {
       name: json['name'] as String,
       description: json['description'] as String?,
       address: json['address'] as String,
-      phone: json['phone'] as String?,
       logoUrl: json['logo_url'] as String?,
       coverUrl: json['cover_url'] as String?,
       latitude: (json['latitude'] as num).toDouble(),

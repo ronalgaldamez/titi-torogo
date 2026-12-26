@@ -17,7 +17,6 @@ void main() {
       'name': 'Los Tres Cerditos',
       'description': 'Carnes, parrilladas y tipicos.',
       'address': 'Mall del Sol, km 51 carretera Troncal del Norte, Tejutla',
-      'phone': '+503 2300 1001',
       'logo_url': null,
       'latitude': 14.101203787387021,
       'longitude': -89.15061654556241,

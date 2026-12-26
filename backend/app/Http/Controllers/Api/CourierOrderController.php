@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateAvailabilityRequest;
 use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Http\Resources\AvailableOrderResource;
-use App\Http\Resources\CourierOrderResource;
 use App\Http\Resources\OrderResource;
 use App\Http\Resources\UserResource;
 use App\Models\Order;
@@ -122,7 +121,7 @@ class CourierOrderController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = $request->user()->courierOrders()
-            ->with(['items', 'restaurant', 'user'])
+            ->with(['items', 'restaurant'])
             ->latest();
 
         $requested = $request->query('status');
@@ -142,7 +141,7 @@ class CourierOrderController extends Controller
         }
 
         return response()->json([
-            'orders' => CourierOrderResource::collection($query->get()),
+            'orders' => OrderResource::collection($query->get()),
         ]);
     }
 

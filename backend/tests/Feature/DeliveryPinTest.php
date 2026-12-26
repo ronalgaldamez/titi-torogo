@@ -74,58 +74,33 @@ class DeliveryPinTest extends TestCase
             ->assertJsonMissingPath('orders.0.delivery_pin');
     }
 
-    public function test_courier_phone_is_visible_only_to_the_customer_of_an_active_order(): void
+    public function test_phones_are_private_and_only_the_admin_sees_them(): void
     {
-        $this->courier->phone = '7012-3456';
-        $this->courier->save();
-        $url = '/api/orders/'.$this->order->id;
+        $this->client->forceFill(['phone' => '70123456'])->save();
+        $this->courier->forceFill(['phone' => '71234567'])->save();
+        $hidden = fn (string $url) => $this->getJson($url)->assertOk()
+            ->assertSee('"id":'.$this->order->id, false)
+            ->assertDontSee('70123456')->assertDontSee('71234567');
 
-        Sanctum::actingAs($this->client);
-        $this->getJson($url)->assertOk()->assertJsonPath('order.courier.phone', '7012-3456');
-        Sanctum::actingAs(User::factory()->create());
-        $this->getJson($url)->assertNotFound();
-        Sanctum::actingAs($this->owner);
-        $this->getJson('/api/restaurant/orders')->assertOk()->assertJsonCount(1, 'orders')
-            ->assertJsonMissingPath('orders.0.courier.phone');
+        foreach ([OrderStatus::PickedUp, OrderStatus::Delivered] as $status) {
+            $this->order->status = $status;
+            $this->order->delivered_at = $status === OrderStatus::Delivered ? now() : null;
+            $this->order->save();
+            Sanctum::actingAs($this->client);
+            $hidden('/api/orders/'.$this->order->id);
+            Sanctum::actingAs($this->courier);
+            $hidden('/api/courier/orders?status='.$status->value);
+            Sanctum::actingAs($this->owner);
+            $hidden('/api/restaurant/orders?status='.$status->value);
+        }
 
-        $this->order->status = OrderStatus::Delivered;
-        $this->order->save();
-        Sanctum::actingAs($this->client);
-        $this->getJson($url)->assertOk()
-            ->assertJsonPath('order.courier.name', $this->courier->name)
-            ->assertJsonPath('order.courier.phone', null);
-        $this->getJson('/api/orders?scope=history')->assertOk()
-            ->assertJsonPath('orders.0.courier.phone', null);
-    }
+        // El del local tampoco: el detalle se puede ver sin cuenta.
+        $this->getJson('/api/restaurants/'.$this->order->restaurant_id)->assertOk()
+            ->assertJsonPath('restaurant.name', 'Local PIN')->assertDontSee('70000000');
 
-    public function test_customer_phone_is_visible_only_to_the_assigned_courier_of_an_active_order(): void
-    {
-        $this->client->phone = '70123456';
-        $this->client->save();
-
-        Sanctum::actingAs($this->courier);
-        $this->getJson('/api/courier/orders')->assertOk()->assertJsonPath('orders.0.customer_phone', '70123456');
-        Sanctum::actingAs(User::factory()->courier()->create());
-        $this->getJson('/api/courier/orders')->assertOk()->assertJsonCount(0, 'orders');
-        Sanctum::actingAs($this->owner);
-        $this->getJson('/api/restaurant/orders')->assertOk()->assertJsonCount(1, 'orders')
-            ->assertJsonMissingPath('orders.0.customer_phone');
-
-        // Sin asignar: aparece como disponible, pero sin el teléfono.
-        $this->order->courier_id = null;
-        $this->order->save();
-        Sanctum::actingAs($this->courier);
-        $this->getJson('/api/courier/orders/available?latitude=14.1&longitude=-89.1')->assertOk()
-            ->assertJsonCount(1, 'orders')->assertJsonMissingPath('orders.0.customer_phone');
-
-        $this->order->courier_id = $this->courier->id;
-        $this->order->status = OrderStatus::Delivered;
-        $this->order->delivered_at = now();
-        $this->order->save();
-        $this->getJson('/api/courier/orders?status=delivered')->assertOk()
-            ->assertJsonCount(1, 'orders')->assertJsonPath('orders.0.customer_phone', null);
-        $this->getJson('/api/courier/history')->assertOk()
-            ->assertJsonCount(1, 'orders')->assertJsonMissingPath('orders.0.customer_phone');
+        $this->actingAs(User::factory()->admin()->create(), 'web')
+            ->get(route('admin.orders.show', $this->order))->assertOk()
+            ->assertSee('70123456')->assertSee('71234567');
     }
 
     public function test_assigned_courier_needs_pin_after_pickup_and_retries_preserve_delivery(): void

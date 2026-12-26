@@ -11,7 +11,7 @@ class HelpScreen extends StatelessWidget {
 
   static const _questions = {
     'Mi pedido no llega':
-        'Abrilo en Mis pedidos para ver por dónde va. Si ya lo lleva un motorista, tocá «Llamar».',
+        'Abrilo en Mis pedidos para ver por dónde va. Si se tarda más de lo normal, escribinos con el número del pedido.',
     'Quiero cancelar mi pedido':
         'Podés cancelarlo desde el seguimiento mientras el restaurante no lo haya aceptado. Si ya lo aceptó, escribinos.',
     'Llegó incompleto o equivocado':

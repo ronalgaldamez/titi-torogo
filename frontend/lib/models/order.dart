@@ -62,20 +62,13 @@ class OrderDelivery {
 
 /// El motorizado, cuando ya tomo el pedido.
 class OrderCourier {
-  const OrderCourier({required this.id, required this.name, this.phone});
+  const OrderCourier({required this.id, required this.name});
 
   final int id;
   final String name;
 
-  /// Solo lo recibe el cliente, y solo mientras el pedido está activo.
-  final String? phone;
-
   factory OrderCourier.fromJson(Map<String, dynamic> json) {
-    return OrderCourier(
-      id: json['id'] as int,
-      name: json['name'] as String,
-      phone: json['phone'] as String?,
-    );
+    return OrderCourier(id: json['id'] as int, name: json['name'] as String);
   }
 }
 
@@ -101,7 +94,6 @@ class Order {
     required this.paymentMethod,
     this.tipAmount = '0.00',
     this.courier,
-    this.customerPhone,
     this.notes,
     this.createdAt,
     this.acceptedAt,
@@ -135,8 +127,6 @@ class Order {
   final OrderDelivery? delivery;
   final OrderCourier? courier;
 
-  /// Solo lo recibe el motorista asignado, y solo mientras el pedido está activo.
-  final String? customerPhone;
   final List<OrderItem> items;
 
   final String subtotal;
@@ -231,7 +221,6 @@ class Order {
       courier: rawCourier is Map<String, dynamic>
           ? OrderCourier.fromJson(rawCourier)
           : null,
-      customerPhone: json['customer_phone'] as String?,
       items: rawItems
           .cast<Map<String, dynamic>>()
           .map(OrderItem.fromJson)
