@@ -9,9 +9,32 @@ import '../../models/user.dart';
 import '../auth/auth_repository.dart';
 
 class ClientPersonalInfoSheet extends StatefulWidget {
-  const ClientPersonalInfoSheet({required this.user, super.key});
+  const ClientPersonalInfoSheet({
+    required this.user,
+    this.forOrder = false,
+    super.key,
+  });
 
   final User user;
+
+  /// Solo pide el teléfono, y es obligatorio: lo abre el checkout.
+  final bool forOrder;
+
+  static Future<User?> show(
+    BuildContext context,
+    User user, {
+    bool forOrder = false,
+  }) => showModalBottomSheet<User>(
+    context: context,
+    isScrollControlled: true,
+    isDismissible: false,
+    enableDrag: false,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (_) => ClientPersonalInfoSheet(user: user, forOrder: forOrder),
+  );
 
   @override
   State<ClientPersonalInfoSheet> createState() =>
@@ -80,37 +103,40 @@ class _ClientPersonalInfoSheetState extends State<ClientPersonalInfoSheet> {
       child: Form(
         key: _form,
         child: ProfileSheet(
-          title: 'Editar perfil',
+          title: widget.forOrder ? 'Agregá tu teléfono' : 'Editar perfil',
           onClose: _saving ? null : () => Navigator.pop(context),
           children: [
-            TextFormField(
-              controller: _name,
-              enabled: !_saving,
-              decoration: decoration.copyWith(labelText: 'Nombre'),
-              autofillHints: const [AutofillHints.name],
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-              maxLength: 255,
-              validator: (value) {
-                final name = value?.trim() ?? '';
-                if (name.isEmpty) {
-                  return 'Escribí tu nombre.';
-                }
-                if (name.runes.length < 2) {
-                  return 'El nombre debe tener al menos 2 caracteres.';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
+            if (!widget.forOrder) ...[
+              TextFormField(
+                controller: _name,
+                enabled: !_saving,
+                decoration: decoration.copyWith(labelText: 'Nombre'),
+                autofillHints: const [AutofillHints.name],
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                maxLength: 255,
+                validator: (value) {
+                  final name = value?.trim() ?? '';
+                  if (name.isEmpty) {
+                    return 'Escribí tu nombre.';
+                  }
+                  if (name.runes.length < 2) {
+                    return 'El nombre debe tener al menos 2 caracteres.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
             TextFormField(
               controller: _phone,
               enabled: !_saving,
+              autofocus: widget.forOrder,
               decoration: decoration.copyWith(
-                labelText: 'Teléfono (opcional)',
+                labelText: 'Teléfono',
                 hintText: 'Ej. 7123 4567',
                 helperText:
-                    '8 dígitos o +503. Tu motorista podrá llamarte solo durante tu pedido.',
+                    'Lo necesitás para pedir. Tu motorista podrá llamarte solo durante tu pedido.',
               ),
               autofillHints: const [AutofillHints.telephoneNumber],
               keyboardType: TextInputType.phone,
@@ -119,28 +145,30 @@ class _ClientPersonalInfoSheetState extends State<ClientPersonalInfoSheet> {
               onFieldSubmitted: (_) => _save(),
               validator: (value) {
                 final phone = (value ?? '').replaceAll(RegExp(r'[\s-]+'), '');
-                if (phone.isNotEmpty &&
+                if ((widget.forOrder || phone.isNotEmpty) &&
                     !RegExp(r'^(?:\+503)?[267][0-9]{7}$').hasMatch(phone)) {
                   return 'Usá 8 dígitos que comiencen con 2, 6 o 7.';
                 }
                 return null;
               },
             ),
-            const SizedBox(height: 16),
-            TextFormField(
-              initialValue: widget.user.email,
-              readOnly: true,
-              style: const TextStyle(color: AppTheme.inkMuted),
-              decoration: decoration.copyWith(
-                labelText: 'Correo electrónico',
-                helperText: 'El correo no se puede cambiar desde el perfil.',
-                suffixIcon: const Icon(
-                  Icons.lock_outline_rounded,
-                  size: 18,
-                  color: AppTheme.inkMuted,
+            if (!widget.forOrder) ...[
+              const SizedBox(height: 16),
+              TextFormField(
+                initialValue: widget.user.email,
+                readOnly: true,
+                style: const TextStyle(color: AppTheme.inkMuted),
+                decoration: decoration.copyWith(
+                  labelText: 'Correo electrónico',
+                  helperText: 'El correo no se puede cambiar desde el perfil.',
+                  suffixIcon: const Icon(
+                    Icons.lock_outline_rounded,
+                    size: 18,
+                    color: AppTheme.inkMuted,
+                  ),
                 ),
               ),
-            ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 10),
               Semantics(
@@ -156,15 +184,19 @@ class _ClientPersonalInfoSheetState extends State<ClientPersonalInfoSheet> {
             ],
             const SizedBox(height: 29),
             ProfilePrimaryButton(
-              label: _saving ? 'Guardando…' : 'Guardar cambios',
+              label: _saving
+                  ? 'Guardando…'
+                  : widget.forOrder
+                  ? 'Guardar y pedir'
+                  : 'Guardar cambios',
               onPressed: _saving ? null : _save,
             ),
             const SizedBox(height: 12),
             TextButton(
               onPressed: _saving ? null : () => Navigator.pop(context),
-              child: const Text(
-                'Volver al perfil',
-                style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
+              child: Text(
+                widget.forOrder ? 'Volver al pedido' : 'Volver al perfil',
+                style: const TextStyle(fontSize: 14, color: AppTheme.inkMuted),
               ),
             ),
           ],

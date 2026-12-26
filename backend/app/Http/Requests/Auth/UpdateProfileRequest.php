@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Enums\OrderStatus;
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateProfileRequest extends FormRequest
 {
@@ -31,7 +33,13 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:2', 'max:255'],
-            'phone' => ['present', 'nullable', 'string', 'max:30', 'regex:/^(?:\+503)?[267][0-9]{7}$/'],
+            'phone' => [
+                'present',
+                // El motorista de un pedido en curso lo necesita para llamar.
+                Rule::requiredIf(fn () => $this->user()->orders()
+                    ->whereNotIn('status', OrderStatus::finalValues())->exists()),
+                'nullable', 'string', 'max:30', 'regex:/^(?:\+503)?[267][0-9]{7}$/',
+            ],
             'email' => ['prohibited'],
             'password' => ['prohibited'],
             'role' => ['prohibited'],
@@ -45,6 +53,7 @@ class UpdateProfileRequest extends FormRequest
             'name.required' => 'Escribí tu nombre.',
             'name.min' => 'El nombre debe tener al menos 2 caracteres.',
             'name.max' => 'El nombre no puede superar 255 caracteres.',
+            'phone.required' => 'No podés quitar el teléfono mientras tenés un pedido en curso.',
             'phone.regex' => 'Usá un teléfono de El Salvador de 8 dígitos, que comience con 2, 6 o 7.',
             'phone.string' => 'El teléfono debe enviarse como texto.',
             'phone.max' => 'El teléfono es demasiado largo.',

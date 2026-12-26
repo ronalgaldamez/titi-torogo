@@ -274,8 +274,9 @@ class _LoginScreenState extends State<LoginScreen> {
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.name],
             maxLength: 255,
-            validator: (value) =>
-                (value ?? '').trim().isEmpty ? 'Escribí tu nombre.' : null,
+            validator: (value) => (value ?? '').trim().runes.length < 2
+                ? 'Escribí tu nombre, con al menos 2 letras.'
+                : null,
           ),
           const SizedBox(height: 12),
           _emailField(),

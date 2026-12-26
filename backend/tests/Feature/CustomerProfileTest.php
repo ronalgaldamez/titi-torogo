@@ -13,6 +13,14 @@ class CustomerProfileTest extends TestCase
 {
     use DatabaseMigrations;
 
+    public function test_register_asks_for_the_same_minimum_name_as_the_profile(): void
+    {
+        $data = ['email' => 'ana@example.com', 'password' => 'clave-1234', 'password_confirmation' => 'clave-1234'];
+        $this->postJson('/api/register', ['name' => 'A'] + $data)
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->postJson('/api/register', ['name' => 'An'] + $data)->assertCreated();
+    }
+
     public function test_customer_updates_only_own_name_and_phone_and_me_keeps_the_changes(): void
     {
         $user = User::factory()->create();
