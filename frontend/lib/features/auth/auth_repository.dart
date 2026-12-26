@@ -63,6 +63,34 @@ class AuthRepository {
     return _saveSession(json);
   }
 
+  /// Pide el código. La API contesta igual exista o no la cuenta.
+  Future<void> sendPasswordCode(String email) =>
+      _api.post('/password/code', body: {'email': email});
+
+  /// Cambia la contraseña con el código y deja la sesión abierta.
+  Future<AuthResult> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) async {
+    final json = await _api.post(
+      '/password/reset',
+      body: {
+        'email': email,
+        'code': code,
+        'password': password,
+        'device_name': 'app-movil',
+      },
+    );
+    return _saveSession(json);
+  }
+
+  /// Elimina la cuenta de esta sesión y borra la sesión del teléfono.
+  Future<void> deleteAccount(String password) async {
+    await _api.post('/me/delete', body: {'password': password});
+    await _storage.clear();
+  }
+
   Future<AuthResult> _saveSession(Map<String, dynamic> json) async {
     final User user = User.fromJson(json['user'] as Map<String, dynamic>);
 

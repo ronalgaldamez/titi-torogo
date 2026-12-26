@@ -65,6 +65,9 @@ class LandingPageTest extends TestCase
             ->assertSee('pueden ver el teléfono del otro');
         $this->get('/informacion/terminos')->assertSee('cinco minutos')->assertSee('Tejutla');
         $this->get('/informacion/cookies')->assertSee('XSRF-TOKEN')->assertSee('no guarda consentimiento');
+        // Google Play pide esta página para poder publicar la app.
+        $this->get('/informacion/eliminar-cuenta')->assertOk()->assertDontSee('Borrador para revisión')
+            ->assertSee('Eliminar mi cuenta')->assertSee('mailto:torogoappsv@gmail.com', false);
         $this->get('/informacion/invalido')->assertNotFound();
         $this->assertDatabaseCount('landing_pages', 0);
     }

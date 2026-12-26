@@ -142,38 +142,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (confirmed && mounted) await widget.onLogout?.call();
   }
 
-  void _comingSoon(String feature) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(feature, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.sm),
-              const Text(
-                'Próximamente. Esta función todavía no está disponible.',
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Entendido'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _profile() {
     if (widget.onLogout != null) {
       return AccountProfile(
         onLogout: _confirmLogout,
+        onDeleted: widget.onLogout,
         onOrders: () => setState(() => _tab = 1),
       );
     }
@@ -228,11 +201,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     : const Text('Perfil'),
                 actions: _tab == 0
                     ? <Widget>[
-                        IconButton(
-                          onPressed: () => _comingSoon('Notificaciones'),
-                          tooltip: 'Notificaciones · Próximamente',
-                          icon: const Icon(Icons.notifications_none_rounded),
-                        ),
                         IconButton(
                           onPressed: _reload,
                           tooltip: 'Actualizar',

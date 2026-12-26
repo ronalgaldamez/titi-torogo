@@ -6,7 +6,9 @@ import '../../core/auth_storage.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/torogo_wordmark.dart';
 import '../../models/user.dart';
+import 'auth_field.dart';
 import 'auth_repository.dart';
+import 'recover_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -31,7 +33,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _confirmation = TextEditingController();
   late final AuthRepository _repository;
   bool _loading = false;
-  bool _showPassword = false;
   bool _registering = false;
   String? _error;
 
@@ -100,7 +101,6 @@ class _LoginScreenState extends State<LoginScreen> {
       _formKey = GlobalKey<FormState>();
       _registering = !_registering;
       _error = null;
-      _showPassword = false;
       _password.clear();
       _confirmation.clear();
     });
@@ -197,6 +197,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         _emailField(),
                         const SizedBox(height: 12),
                         _passwordField(),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _loading ? null : _recover,
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFFB53A22),
+                              minimumSize: const Size(64, 48),
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: const Text('¿Olvidaste tu contraseña?'),
+                          ),
+                        ),
                         ..._errorAndSubmit('Entrar'),
                         const SizedBox(height: 12),
                         OutlinedButton(
@@ -265,7 +277,7 @@ class _LoginScreenState extends State<LoginScreen> {
             style: TextStyle(color: AppTheme.inkMuted, fontSize: 15),
           ),
           const SizedBox(height: 20),
-          _Field(
+          AuthField(
             controller: _name,
             label: 'Tu nombre',
             hint: '¿Cómo te llamás?',
@@ -282,16 +294,13 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 12),
           _passwordField(),
           const SizedBox(height: 12),
-          _Field(
+          AuthField.password(
             controller: _confirmation,
             label: 'Repetí la contraseña',
             hint: 'Una vez más',
             enabled: !_loading,
-            obscure: !_showPassword,
-            autofillHints: const [AutofillHints.newPassword],
-            textInputAction: TextInputAction.done,
+            isNew: true,
             onSubmitted: (_) => _submit(),
-            suffix: _passwordToggle(),
             validator: (value) {
               if ((value ?? '').isEmpty) {
                 return 'Repetí tu contraseña.';
@@ -333,76 +342,37 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 
-  Widget _emailField() => _Field(
-    controller: _email,
-    label: 'Correo electrónico',
-    hint: 'tu@correo.com',
-    enabled: !_loading,
-    maxLength: 255,
-    keyboardType: TextInputType.emailAddress,
-    textInputAction: TextInputAction.next,
-    autofillHints: const [AutofillHints.email],
-    validator: (value) {
-      final email = (value ?? '').trim();
-      if (email.isEmpty) {
-        return 'Escribí tu correo.';
-      }
-      if (!email.contains('@') || !email.contains('.')) {
-        return 'Ese correo no parece válido.';
-      }
-      return null;
-    },
-  );
+  Widget _emailField() =>
+      AuthField.email(controller: _email, enabled: !_loading);
 
-  Widget _passwordField() => _Field(
+  Widget _passwordField() => AuthField.password(
     controller: _password,
-    label: 'Contraseña',
-    hint: 'Tu contraseña',
     helper: _registering ? 'Al menos 8 caracteres' : null,
     enabled: !_loading,
-    obscure: !_showPassword,
+    isNew: _registering,
     textInputAction: _registering ? TextInputAction.next : TextInputAction.done,
-    autofillHints: [
-      _registering ? AutofillHints.newPassword : AutofillHints.password,
-    ],
     onSubmitted: _registering ? null : (_) => _submit(),
-    suffix: _passwordToggle(),
-    validator: (value) {
-      if ((value ?? '').isEmpty) {
-        return 'Escribí tu contraseña.';
-      }
-      if (_registering && value!.runes.length < 8) {
-        return 'Usá al menos 8 caracteres.';
-      }
-      return null;
-    },
   );
 
-  Widget _passwordToggle() => IconButton(
-    onPressed: _loading
-        ? null
-        : () => setState(() => _showPassword = !_showPassword),
-    tooltip: _showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña',
-    icon: Icon(
-      _showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-      color: AppTheme.inkMuted,
-      size: 22,
-    ),
-  );
+  Future<void> _recover() async {
+    final user = await Navigator.push<User>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecoverPasswordScreen(
+          repository: _repository,
+          email: _email.text.trim(),
+        ),
+      ),
+    );
+    if (user != null && mounted) {
+      widget.onAuthenticated(user);
+    }
+  }
 
   List<Widget> _errorAndSubmit(String label) => [
     if (_error case final error?) ...[
       const SizedBox(height: 14),
-      Semantics(
-        liveRegion: true,
-        child: Text(
-          error,
-          style: const TextStyle(
-            color: AppTheme.coralDeep,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
+      AuthError(error),
     ],
     const SizedBox(height: 18),
     FilledButton(
@@ -410,76 +380,6 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Text(_loading ? 'Un momento…' : label),
     ),
   ];
-}
-
-class _Field extends StatelessWidget {
-  const _Field({
-    required this.controller,
-    required this.label,
-    required this.hint,
-    required this.enabled,
-    required this.validator,
-    this.suffix,
-    this.helper,
-    this.obscure = false,
-    this.keyboardType,
-    this.textInputAction,
-    this.autofillHints,
-    this.onSubmitted,
-    this.maxLength,
-  });
-  final TextEditingController controller;
-  final String label;
-  final String hint;
-  final String? helper;
-  final bool enabled;
-  final bool obscure;
-  final FormFieldValidator<String> validator;
-  final TextInputType? keyboardType;
-  final TextInputAction? textInputAction;
-  final List<String>? autofillHints;
-  final Widget? suffix;
-  final ValueChanged<String>? onSubmitted;
-  final int? maxLength;
-
-  @override
-  Widget build(BuildContext context) => TextFormField(
-    controller: controller,
-    enabled: enabled,
-    obscureText: obscure,
-    keyboardType: keyboardType,
-    textInputAction: textInputAction,
-    autofillHints: autofillHints,
-    onFieldSubmitted: onSubmitted,
-    validator: validator,
-    maxLength: maxLength,
-    autocorrect: false,
-    enableSuggestions: !obscure,
-    style: const TextStyle(color: AppTheme.ink, fontSize: 16),
-    // UnderlineInputBorder deja la etiqueta dentro del cuadro, no en su borde.
-    decoration: InputDecoration(
-      counterText: '',
-      labelText: label,
-      hintText: hint,
-      helperText: helper,
-      errorMaxLines: 3,
-      floatingLabelBehavior: FloatingLabelBehavior.always,
-      suffixIcon: suffix,
-      border: _border(BorderSide.none),
-      enabledBorder: _border(BorderSide.none),
-      disabledBorder: _border(BorderSide.none),
-      focusedBorder: _border(const BorderSide(color: AppTheme.ink, width: 2)),
-      errorBorder: _border(const BorderSide(color: AppTheme.coralDeep)),
-      focusedErrorBorder: _border(
-        const BorderSide(color: AppTheme.coralDeep, width: 2),
-      ),
-    ),
-  );
-
-  static InputBorder _border(BorderSide side) => UnderlineInputBorder(
-    borderRadius: const BorderRadius.all(Radius.circular(14)),
-    borderSide: side,
-  );
 }
 
 /// Las alas del torogoz, con los mismos trazos del icono de la app.

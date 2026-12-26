@@ -23,16 +23,16 @@ return [
                 ],
                 'Quién puede acceder y servicios externos' => [
                     'El acceso se limita según la cuenta y sus funciones: el cliente consulta sus pedidos, el restaurante los de su negocio y el motorista asignado los datos necesarios para la entrega. El personal autorizado del operador administra el servicio. La lista compartida de pedidos disponibles no expone la dirección completa a todos los motoristas. Desde que un motorista toma el pedido y hasta que se cierra, el cliente y ese motorista pueden ver el teléfono del otro, si está registrado, para llamarse.',
-                    'La web carga tipografías de Google Fonts y la app utiliza mapas de OpenStreetMap. Al solicitar estos recursos se establecen conexiones con terceros, que pueden recibir datos técnicos como la dirección IP. Los mensajes enviados al correo de soporte se tramitan mediante el proveedor de correo.',
+                    'La web carga tipografías de Google Fonts y la app utiliza mapas de OpenStreetMap. Al solicitar estos recursos se establecen conexiones con terceros, que pueden recibir datos técnicos como la dirección IP. Los mensajes enviados al correo de soporte y los códigos para recuperar la contraseña se tramitan mediante el proveedor de correo.',
                     'Pendiente antes del lanzamiento: identificar proveedores de alojamiento, países de tratamiento, encargados y garantías de las transferencias que correspondan. No se afirma que todos los datos permanezcan dentro de El Salvador.',
                 ],
                 'Conservación y seguridad' => [
-                    'La información debe conservarse según la finalidad y las obligaciones aplicables. La última posición GPS tiene el plazo técnico indicado; para cuentas, pedidos, reclamos, registros y respaldos todavía falta definir y aplicar una política completa de retención. No se promete eliminación automática inmediata.',
+                    'La información debe conservarse según la finalidad y las obligaciones aplicables. La última posición GPS tiene el plazo técnico indicado; al eliminar una cuenta se borran sus datos personales y sus pedidos se conservan sin ellos. Para reclamos, registros y respaldos todavía falta definir y aplicar una política completa de retención. No se promete eliminación automática inmediata.',
                     'Se utilizan controles de acceso y contraseñas protegidas mediante hash. Antes del lanzamiento deben completarse la configuración de HTTPS, los respaldos y los procedimientos de seguridad. Ningún sistema se presenta como absolutamente seguro.',
                 ],
                 'Tus derechos y solicitudes' => [
                     'Podés solicitar acceso, rectificación, cancelación, oposición, portabilidad, olvido o limitación de tus datos, según corresponda. Escribí al contacto de esta página, indicá la cuenta y explicá tu solicitud. Te orientaremos sobre los requisitos y la comprobación de identidad necesaria; no envíes tu contraseña.',
-                    'El texto legal consultado prevé respuesta a solicitudes de derechos en veinte días hábiles, con prórroga justificada de hasta otros veinte. Las obligaciones de conservación pueden limitar la eliminación de ciertos registros y deben explicarse. La baja de cuenta y el procedimiento operativo completo están pendientes de finalizar.',
+                    'El texto legal consultado prevé respuesta a solicitudes de derechos en veinte días hábiles, con prórroga justificada de hasta otros veinte. Las obligaciones de conservación pueden limitar la eliminación de ciertos registros y deben explicarse. El cliente puede eliminar su cuenta desde la app o pedirlo por correo, como explica la página «Eliminar cuenta».',
                 ],
             ],
         ],
@@ -62,6 +62,24 @@ return [
                 ],
                 'Puntos pendientes antes del lanzamiento' => [
                     'Completar domicilio de atención, condiciones de contratación, restricciones de edad y productos regulados, horarios y procedimiento de incidentes. Este borrador no autoriza la venta de productos regulados ni certifica cumplimiento legal.',
+                ],
+            ],
+        ],
+        'eliminar-cuenta' => [
+            'title' => 'Eliminar tu cuenta',
+            'description' => 'Cómo eliminar tu cuenta de ToroGo y qué pasa con tus datos.',
+            'sections' => [
+                'Desde la app' => [
+                    'Entrá a ToroGo, abrí Perfil y tocá «Eliminar mi cuenta». Escribí tu contraseña para confirmar. Se elimina en ese momento y no se puede deshacer.',
+                    'Si tenés un pedido en curso, primero esperá a que termine.',
+                ],
+                'Sin la app' => [
+                    'Escribinos al correo de esta página, desde el mismo correo de tu cuenta, con el asunto «Eliminar mi cuenta». No necesitás instalar la app y no te vamos a pedir tu contraseña.',
+                    'Si tenés un restaurante o repartís con ToroGo, pedilo también por ese correo.',
+                ],
+                'Qué se borra y qué se conserva' => [
+                    'Se borran tu nombre, correo, teléfono y direcciones guardadas. También se quitan la dirección y las notas de tus pedidos anteriores.',
+                    'Se conservan los productos, montos y fechas de esos pedidos, sin tus datos, para las cuentas de los negocios. Las copias de respaldo pueden guardar datos anteriores hasta que se reemplacen.',
                 ],
             ],
         ],
