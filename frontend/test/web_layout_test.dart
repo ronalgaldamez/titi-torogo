@@ -9,7 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:torogo/core/location.dart';
 import 'package:torogo/core/theme.dart';
+import 'package:torogo/core/widgets/torogo_map.dart';
 import 'package:torogo/core/widgets/web_layout.dart';
 import 'package:torogo/features/cliente/carrito/cart_panel.dart';
 import 'package:torogo/features/cliente/home/home_screen.dart';
@@ -194,6 +196,82 @@ void main() {
       }, () => client);
     },
   );
+
+  testWidgets('En compu, fuera de la zona: el mapa muestra hasta dónde llega', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    const gps = MethodChannel('flutter.baseflow.com/geolocator');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(gps, (_) async => false);
+    addTearDown(() => messenger.setMockMethodCallHandler(gps, null));
+    final client = MockClient(
+      (request) async => request.url.host == 'tile.openstreetmap.org'
+          ? mapTile()
+          : http.Response(
+              jsonEncode({
+                'zone': null,
+                'restaurants': <dynamic>[],
+                'coverage': [
+                  [
+                    [-89.2, 14.1],
+                    [-89.1, 14.1],
+                    [-89.1, 14.2],
+                    [-89.2, 14.1],
+                  ],
+                ],
+              }),
+              200,
+            ),
+    );
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      Future<void> show(Place place) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            key: ValueKey(place),
+            overrides: [
+              homeVisitProvider.overrideWith(
+                (ref) => HomeVisit()..picked = place,
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const HomeScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // Metapán: caben los dos puntos.
+      await show(const Place(latitude: 14.33, longitude: -89.45, isReal: true));
+      expect(find.text('Todavía no llegamos ahí'), findsOneWidget);
+      final map = tester.getRect(find.byType(TorogoMap));
+      for (final label in ['Tu punto', 'Aquí sí entregamos']) {
+        expect(map.contains(tester.getCenter(find.text(label))), isTrue);
+      }
+
+      // Los Ángeles: solo la zona, para que se siga viendo.
+      await show(const Place(latitude: 34, longitude: -118, isReal: true));
+      expect(find.text('Tu punto'), findsNothing);
+      expect(find.text('Aquí sí entregamos'), findsOneWidget);
+
+      await tester.tap(find.text('Marcar en el mapa'));
+      await tester.pumpAndSettle();
+      // Abre en la zona, no donde está la persona.
+      expect(
+        tester.widget<TorogoMap>(find.byType(TorogoMap)).center?.latitude,
+        closeTo(14.15, .001),
+      );
+      await tester.tap(find.text('Usar este punto'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }, () => client);
+  });
 
   testWidgets('En iPhone enseña a dejar la web en el inicio, una sola vez', (
     tester,

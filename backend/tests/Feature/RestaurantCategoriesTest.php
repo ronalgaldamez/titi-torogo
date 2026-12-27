@@ -116,6 +116,14 @@ class RestaurantCategoriesTest extends TestCase
                 'coordinates' => [[[-90, 14], [-89, 14], [-89, 15], [-90, 15], [-90, 14]]]]),
             'courier_fee' => '1.50', 'platform_fee' => '0.50', 'is_active' => true,
         ]);
+        // Afuera se manda hasta dónde se entrega, y solo de las zonas activas.
+        DB::table('delivery_zones')->insert([
+            'name' => 'Apagada', 'polygon' => json_encode(['type' => 'Polygon',
+                'coordinates' => [[[-80, 1], [-79, 1], [-79, 2], [-80, 1]]]]),
+            'courier_fee' => '1.50', 'platform_fee' => '0.50', 'is_active' => false,
+        ]);
+        $this->getJson('/api/restaurants?latitude=10&longitude=-80')->assertOk()
+            ->assertJsonPath('zone', null)->assertJsonCount(1, 'coverage')->assertJsonPath('coverage.0.1', [-89, 14]);
         $response = $this->getJson('/api/restaurants?latitude=14.2&longitude=-89.2')->assertOk()
             ->assertJsonCount(2, 'restaurants')->assertJsonCount(4, 'food_categories')
             ->assertJsonPath('food_categories.0.id', $categories[1]->id);

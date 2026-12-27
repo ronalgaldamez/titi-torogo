@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart' show LatLngBounds;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/location.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/torogo_map.dart';
 import '../../../core/widgets/torogo_wordmark.dart';
 import '../../../core/widgets/web_layout.dart';
 import '../../../core/widgets/food_category_icon.dart';
@@ -113,8 +116,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Future<void> _pickPlace() async {
-    final Place? place = await PlacePickerScreen.open(context, _place);
+  Future<void> _pickPlace([Place? start]) async {
+    final Place? place = await PlacePickerScreen.open(context, start ?? _place);
     if (place == null || !mounted) return;
     _visit.picked = place;
     await _reload();
@@ -354,14 +357,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         final HomeData data = snapshot.data!;
 
         if (data.isOutsideCoverage) {
+          // El mapa abre en la zona: desde afuera habria que arrastrarlo lejos.
+          Future<void> pickInZone() {
+            if (data.coverage.isEmpty) return _pickPlace();
+            final zone = LatLngBounds.fromPoints(data.coverage.first).center;
+            return _pickPlace(
+              Place(
+                latitude: zone.latitude,
+                longitude: zone.longitude,
+                isReal: false,
+              ),
+            );
+          }
+
+          if (isWide(context) && data.coverage.isNotEmpty) {
+            return _OutsideZone(
+              place: _place,
+              picked: _visit.picked != null,
+              coverage: data.coverage,
+              onPick: pickInZone,
+            );
+          }
           return _MessageState(
             icon: Icons.location_off_rounded,
-            title: 'Todavia no llegamos ahi',
+            title: 'Todavía no llegamos ahí',
             message:
                 'Estamos empezando en esta zona. '
-                'Pronto vamos a cubrir mas lugares.',
+                'Pronto vamos a cubrir más lugares.',
             action: 'Marcar en el mapa',
-            onRetry: _pickPlace,
+            onRetry: pickInZone,
           );
         }
 
@@ -1048,6 +1072,113 @@ class _SkeletonBlock extends StatelessWidget {
 }
 
 /// Pantalla completa de error o de aviso, con boton para reintentar.
+/// En computadora, fuera de la zona: el mapa muestra hasta dónde se entrega.
+class _OutsideZone extends StatelessWidget {
+  const _OutsideZone({
+    required this.place,
+    required this.picked,
+    required this.coverage,
+    required this.onPick,
+  });
+
+  final Place place;
+  final bool picked;
+  final List<List<LatLng>> coverage;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final here = LatLng(place.latitude, place.longitude);
+    // Al pie de cada zona, para que el letrero no la tape.
+    final zones = [
+      for (final area in coverage)
+        LatLng(
+          LatLngBounds.fromPoints(area).south,
+          LatLngBounds.fromPoints(area).center.longitude,
+        ),
+    ];
+    // Desde muy lejos, juntar los dos en el mapa dejaria la zona invisible.
+    final near = zones.any(
+      (zone) => const Distance().as(LengthUnit.Kilometer, here, zone) < 250,
+    );
+    return Padding(
+      padding: pageSides(context) + const EdgeInsets.symmetric(vertical: 24),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 380,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Todavía no llegamos ahí',
+                    style: TextStyle(
+                      color: AppTheme.ink,
+                      fontSize: 36,
+                      height: 1.15,
+                      letterSpacing: -.9,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Por ahora entregamos en la zona marcada en el mapa. '
+                    'Si tu pedido va para allá, marcá el lugar.',
+                    style: TextStyle(
+                      color: AppTheme.inkMuted,
+                      fontSize: 16,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: onPick,
+                      icon: const Icon(Icons.map_outlined),
+                      label: const Text('Marcar en el mapa'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 48),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => TorogoMap(
+                height: box.maxHeight,
+                radius: 26,
+                fitPoints: true,
+                areas: coverage,
+                points: [
+                  if (near)
+                    MapPoint(
+                      latitude: here.latitude,
+                      longitude: here.longitude,
+                      icon: Icons.person_rounded,
+                      color: AppTheme.navy,
+                      label: picked ? 'Tu punto' : 'Estás aquí',
+                    ),
+                  for (final zone in zones)
+                    MapPoint(
+                      latitude: zone.latitude,
+                      longitude: zone.longitude,
+                      icon: Icons.two_wheeler_rounded,
+                      color: AppTheme.coralDeep,
+                      label: 'Aquí sí entregamos',
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MessageState extends StatelessWidget {
   const _MessageState({
     required this.icon,

@@ -245,7 +245,7 @@ void main() {
         outside = true;
         await tester.tap(find.text('Reintentar'));
         await tester.pumpAndSettle();
-        expect(find.text('Todavia no llegamos ahi'), findsOneWidget);
+        expect(find.text('Todavía no llegamos ahí'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
     },

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../core/widgets/web_layout.dart';
 
 /// Los campos de texto de «Entrar», «Crear cuenta» y lo que pida la contraseña.
 class AuthField extends StatefulWidget {
@@ -96,7 +97,48 @@ class _AuthFieldState extends State<AuthField> {
   bool _visible = false;
 
   @override
-  Widget build(BuildContext context) => TextFormField(
+  Widget build(BuildContext context) {
+    if (!isWide(context)) return _field();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            widget.label,
+            style: const TextStyle(
+              color: AppTheme.ink,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Stack(
+          children: [
+            // El lector de pantalla lee la etiqueta junto con el campo.
+            MergeSemantics(
+              child: Semantics(label: widget.label, child: _field(wide: true)),
+            ),
+            if (widget.obscure) Positioned(top: 2, right: 4, child: _eye()),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _eye() => IconButton(
+    onPressed: widget.enabled
+        ? () => setState(() => _visible = !_visible)
+        : null,
+    tooltip: _visible ? 'Ocultar contraseña' : 'Mostrar contraseña',
+    icon: Icon(
+      _visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+      color: AppTheme.inkMuted,
+      size: 22,
+    ),
+  );
+
+  Widget _field({bool wide = false}) => TextFormField(
     controller: widget.controller,
     enabled: widget.enabled,
     obscureText: widget.obscure && !_visible,
@@ -112,41 +154,40 @@ class _AuthFieldState extends State<AuthField> {
     // UnderlineInputBorder deja la etiqueta dentro del cuadro, no en su borde.
     decoration: InputDecoration(
       counterText: '',
-      labelText: widget.label,
+      labelText: wide ? null : widget.label,
       hintText: widget.hint,
       helperText: widget.helper,
       errorMaxLines: 3,
       floatingLabelBehavior: FloatingLabelBehavior.always,
-      suffixIcon: widget.obscure
-          ? IconButton(
-              onPressed: widget.enabled
-                  ? () => setState(() => _visible = !_visible)
-                  : null,
-              tooltip: _visible ? 'Ocultar contraseña' : 'Mostrar contraseña',
-              icon: Icon(
-                _visible
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                color: AppTheme.inkMuted,
-                size: 22,
-              ),
-            )
+      suffixIcon: widget.obscure && !wide ? _eye() : null,
+      filled: wide ? false : null,
+      contentPadding: wide
+          ? EdgeInsets.fromLTRB(15, 16, widget.obscure ? 52 : 15, 16)
           : null,
-      border: _border(BorderSide.none),
-      enabledBorder: _border(BorderSide.none),
-      disabledBorder: _border(BorderSide.none),
-      focusedBorder: _border(const BorderSide(color: AppTheme.ink, width: 2)),
-      errorBorder: _border(const BorderSide(color: AppTheme.coralDeep)),
+      border: _border(wide, _quiet(wide)),
+      enabledBorder: _border(wide, _quiet(wide)),
+      disabledBorder: _border(wide, _quiet(wide)),
+      focusedBorder: _border(
+        wide,
+        const BorderSide(color: AppTheme.ink, width: 2),
+      ),
+      errorBorder: _border(wide, const BorderSide(color: AppTheme.coralDeep)),
       focusedErrorBorder: _border(
+        wide,
         const BorderSide(color: AppTheme.coralDeep, width: 2),
       ),
     ),
   );
 
-  static InputBorder _border(BorderSide side) => UnderlineInputBorder(
-    borderRadius: const BorderRadius.all(Radius.circular(14)),
-    borderSide: side,
-  );
+  static BorderSide _quiet(bool wide) =>
+      wide ? const BorderSide(color: Color(0xFF8B919B)) : BorderSide.none;
+
+  static InputBorder _border(bool wide, BorderSide side) {
+    const radius = BorderRadius.all(Radius.circular(14));
+    return wide
+        ? OutlineInputBorder(borderRadius: radius, borderSide: side)
+        : UnderlineInputBorder(borderRadius: radius, borderSide: side);
+  }
 }
 
 /// El error de la API, anunciado por el lector de pantalla.

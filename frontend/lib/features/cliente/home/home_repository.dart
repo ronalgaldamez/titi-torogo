@@ -1,3 +1,5 @@
+import 'package:latlong2/latlong.dart';
+
 import '../../../core/api_client.dart';
 import '../../../models/delivery_zone.dart';
 import '../../../models/restaurant.dart';
@@ -9,6 +11,7 @@ class HomeData {
     required this.zone,
     required this.restaurants,
     this.categories = const [],
+    this.coverage = const [],
   });
 
   final List<FoodCategory> categories;
@@ -17,6 +20,9 @@ class HomeData {
   final DeliveryZone? zone;
 
   final List<Restaurant> restaurants;
+
+  /// Los contornos de las zonas de reparto. Solo llegan estando afuera.
+  final List<List<LatLng>> coverage;
 
   bool get isOutsideCoverage => zone == null;
 }
@@ -48,6 +54,17 @@ class HomeRepository {
       categories: (json['food_categories'] as List<dynamic>? ?? [])
           .map((value) => FoodCategory.fromJson(value as Map<String, dynamic>))
           .toList(),
+      coverage: [
+        for (final ring in json['coverage'] as List<dynamic>? ?? const [])
+          [
+            // GeoJSON pone primero la longitud.
+            for (final point in ring as List<dynamic>)
+              LatLng(
+                ((point as List<dynamic>)[1] as num).toDouble(),
+                (point[0] as num).toDouble(),
+              ),
+          ],
+      ],
       zone: zoneJson == null
           ? null
           : DeliveryZone.fromJson(zoneJson as Map<String, dynamic>),

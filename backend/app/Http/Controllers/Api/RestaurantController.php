@@ -46,6 +46,10 @@ class RestaurantController extends Controller
             return response()->json([
                 'zone' => null,
                 'restaurants' => [],
+                // Los contornos [longitud, latitud], para mostrar en un mapa hasta donde se entrega.
+                'coverage' => DeliveryZone::query()->where('is_active', true)->get()
+                    ->map(fn (DeliveryZone $zone): array => $zone->polygon['coordinates'][0] ?? [])
+                    ->filter()->values(),
             ]);
         }
 

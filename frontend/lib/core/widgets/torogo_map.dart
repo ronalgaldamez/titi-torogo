@@ -11,6 +11,7 @@ class MapPoint {
     required this.longitude,
     required this.icon,
     required this.color,
+    this.label,
   });
 
   final double latitude;
@@ -22,6 +23,9 @@ class MapPoint {
   /// El color del globito. Cada punto tiene el suyo para distinguirlos de un
   /// vistazo: el restaurante, la casa del cliente, el motorizado.
   final Color color;
+
+  /// Un letrero corto debajo del globito.
+  final String? label;
 
   LatLng get latLng => LatLng(latitude, longitude);
 }
@@ -50,6 +54,7 @@ class MapPoint {
 class TorogoMap extends StatelessWidget {
   const TorogoMap({
     required this.points,
+    this.areas = const [],
     this.center,
     this.zoom = 15,
     this.height = 220,
@@ -62,6 +67,9 @@ class TorogoMap extends StatelessWidget {
 
   /// Los puntos a pintar, en cualquier orden.
   final List<MapPoint> points;
+
+  /// Contornos para sombrear, como la zona de reparto. Entran en [fitPoints].
+  final List<List<LatLng>> areas;
 
   /// Donde arranca la camara. Si no se pasa, se usa el primer punto.
   final MapPoint? center;
@@ -83,10 +91,18 @@ class TorogoMap extends StatelessWidget {
   static CameraFit fit(
     List<MapPoint> points, [
     EdgeInsets inset = EdgeInsets.zero,
+    List<List<LatLng>> areas = const [],
   ]) => CameraFit.coordinates(
-    coordinates: [for (final point in points) point.latLng],
-    padding: const EdgeInsets.all(40) + inset,
-    minZoom: 11,
+    coordinates: [
+      for (final point in points) point.latLng,
+      for (final area in areas) ...area,
+    ],
+    padding:
+        (points.any((point) => point.label != null)
+            ? const EdgeInsets.symmetric(horizontal: 100, vertical: 72)
+            : const EdgeInsets.all(40)) +
+        inset,
+    minZoom: areas.isEmpty ? 11 : 6,
     maxZoom: 16,
   );
 
@@ -116,7 +132,9 @@ class TorogoMap extends StatelessWidget {
             // El encuadre se calcula antes de armar el mapa: con
             // initialCameraFit pide los mosaicos dos veces y queda gris hasta
             // que alguien lo mueve.
-            final camera = fitPoints ? fit(points, inset).fit(start) : start;
+            final camera = fitPoints
+                ? fit(points, inset, areas).fit(start)
+                : start;
             return FlutterMap(
               mapController: controller,
               options: MapOptions(
@@ -135,14 +153,26 @@ class TorogoMap extends StatelessWidget {
                   userAgentPackageName: 'com.yerbadigital.torogo',
                   maxZoom: 19,
                 ),
+                if (areas.isNotEmpty)
+                  PolygonLayer(
+                    polygons: [
+                      for (final area in areas)
+                        Polygon(
+                          points: area,
+                          color: AppTheme.coral.withValues(alpha: .15),
+                          borderColor: AppTheme.coralDeep,
+                          borderStrokeWidth: 3,
+                        ),
+                    ],
+                  ),
                 MarkerLayer(
                   markers: <Marker>[
                     for (final MapPoint point in points)
                       Marker(
                         point: point.latLng,
-                        width: 40,
-                        height: 40,
-                        child: _Pin(color: point.color, icon: point.icon),
+                        width: point.label == null ? 40 : 180,
+                        height: point.label == null ? 40 : 104,
+                        child: _Pin(point),
                       ),
                   ],
                 ),
@@ -178,13 +208,47 @@ class TorogoMap extends StatelessWidget {
 /// El blanco y la sombra son a proposito: sobre una foto de mapa (que tiene
 /// calles claras y oscuras), un icono de color sin fondo se pierde.
 class _Pin extends StatelessWidget {
-  const _Pin({required this.color, required this.icon});
+  const _Pin(this.point);
 
-  final Color color;
-  final IconData icon;
+  final MapPoint point;
 
   @override
   Widget build(BuildContext context) {
+    final label = point.label;
+    if (label == null) return _dot();
+    // El espacio de arriba iguala al letrero: así el globito queda en su punto.
+    return Column(
+      children: [
+        const SizedBox(height: 32),
+        SizedBox.square(dimension: 40, child: _dot()),
+        const SizedBox(height: 4),
+        Container(
+          constraints: const BoxConstraints(maxHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: const [
+              BoxShadow(color: Color(0x33000000), blurRadius: 6),
+            ],
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: AppTheme.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _dot() {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -199,8 +263,8 @@ class _Pin extends StatelessWidget {
         ],
       ),
       child: Container(
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        child: Icon(icon, size: 20, color: Colors.white),
+        decoration: BoxDecoration(color: point.color, shape: BoxShape.circle),
+        child: Icon(point.icon, size: 20, color: Colors.white),
       ),
     );
   }
