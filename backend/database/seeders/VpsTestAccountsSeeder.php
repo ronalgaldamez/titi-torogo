@@ -51,7 +51,7 @@ class VpsTestAccountsSeeder extends Seeder
                     $restaurant->user_id = $user->id;
                     $restaurant->name = $name;
                     $restaurant->description = 'Local de pruebas de ToroGo.';
-                    $restaurant->address = 'Mall del Sol, Tejutla, Chalatenango';
+                    $restaurant->address = 'Tejutla, Chalatenango';
                     $restaurant->phone = '';
                     $restaurant->latitude = 14.101203787387021;
                     $restaurant->longitude = -89.15061654556241;
