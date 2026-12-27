@@ -5,6 +5,7 @@ import '../../core/api_client.dart';
 import '../../core/auth_storage.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/torogo_wordmark.dart';
+import '../../core/widgets/web_layout.dart';
 import '../../models/user.dart';
 import 'auth_field.dart';
 import 'auth_repository.dart';
@@ -125,13 +126,144 @@ class _LoginScreenState extends State<LoginScreen> {
           systemNavigationBarColor: Colors.white,
           systemNavigationBarIconBrightness: Brightness.dark,
         ),
-        child: Scaffold(
-          backgroundColor: _registering ? Colors.white : AppTheme.brandNavy,
-          body: _registering ? _registerPage() : _loginPage(),
-        ),
+        child: isWide(context)
+            ? _webPage()
+            : Scaffold(
+                backgroundColor: _registering
+                    ? Colors.white
+                    : AppTheme.brandNavy,
+                body: _registering ? _registerPage() : _loginPage(),
+              ),
       ),
     );
   }
+
+  /// En computadora: la foto a un lado y el formulario al otro.
+  Widget _webPage() => Scaffold(
+    backgroundColor: Colors.white,
+    appBar: WebBar(
+      onHome: _loading ? () {} : widget.onSkip,
+      actions: [
+        TextButton(
+          onPressed: _loading ? null : widget.onSkip,
+          child: const Text('Ver restaurantes sin cuenta'),
+        ),
+      ],
+    ),
+    body: Padding(
+      padding: pageSides(context) + const EdgeInsets.symmetric(vertical: 24),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: _photo()),
+          const SizedBox(width: 32),
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: _registering ? 520 : 440,
+                  ),
+                  child: _form(
+                    _registering
+                        ? _registerFields(wide: true)
+                        : _loginFields(wide: true),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _photo() => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(26),
+      image: const DecorationImage(
+        image: AssetImage('assets/entrar-pupusas.webp'),
+        fit: BoxFit.cover,
+      ),
+    ),
+    child: Container(
+      padding: const EdgeInsets.all(36),
+      alignment: Alignment.bottomLeft,
+      // Más oscuro abajo, donde va el texto.
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: [.35, .75],
+          colors: [Color(0x000F0A06), Color(0xCC0F0A06)],
+        ),
+      ),
+      // Se encoge si no cabe: una tablet baja con el teclado abierto.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _registering
+                  ? 'Tu comida,\nhasta la puerta.'
+                  : 'Pedí cerca.\nComé rico.',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 44,
+                height: 1.1,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1.4,
+              ),
+            ),
+            if (_registering)
+              for (final (icon, text) in const [
+                (Icons.storefront_outlined, 'Pedí a los negocios de tu zona'),
+                (Icons.place_outlined, 'Seguí tu pedido en el mapa'),
+                (Icons.payments_outlined, 'Pagá en efectivo al recibir'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, color: AppTheme.brandYellow, size: 22),
+                      const SizedBox(width: 12),
+                      Text(
+                        text,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _title(String text, double size) => Text(
+    text,
+    style: TextStyle(
+      fontSize: size,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -size / 40,
+    ),
+  );
+
+  Widget _subtitle(String text) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Text(
+      text,
+      style: const TextStyle(color: AppTheme.inkMuted, fontSize: 15),
+    ),
+  );
 
   Widget _loginPage() => SafeArea(
     bottom: false,
@@ -184,52 +316,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: _centered(
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 26, 20, 16),
-                      child: _form([
-                        const Text(
-                          'Entrá a tu cuenta',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -.4,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _emailField(),
-                        const SizedBox(height: 12),
-                        _passwordField(),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: _loading ? null : _recover,
-                            style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFFB53A22),
-                              minimumSize: const Size(64, 48),
-                              padding: EdgeInsets.zero,
-                            ),
-                            child: const Text('¿Olvidaste tu contraseña?'),
-                          ),
-                        ),
-                        ..._errorAndSubmit('Entrar'),
-                        const SizedBox(height: 12),
-                        OutlinedButton(
-                          onPressed: _loading ? null : _switchMode,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(64, 52),
-                          ),
-                          child: const Text('Crear cuenta nueva'),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton.icon(
-                          onPressed: _loading ? null : widget.onSkip,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppTheme.inkMuted,
-                            minimumSize: const Size(64, 48),
-                          ),
-                          iconAlignment: IconAlignment.end,
-                          icon: const Icon(Icons.chevron_right, size: 20),
-                          label: const Text('Ver restaurantes sin cuenta'),
-                        ),
-                      ]),
+                      child: _form(_loginFields()),
                     ),
                   ),
                 ),
@@ -263,65 +350,112 @@ class _LoginScreenState extends State<LoginScreen> {
             ],
           ),
           const SizedBox(height: 28),
-          const Text(
-            'Creá tu cuenta',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -.7,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Para pedir y seguir tu comida hasta la puerta.',
-            style: TextStyle(color: AppTheme.inkMuted, fontSize: 15),
-          ),
-          const SizedBox(height: 20),
-          AuthField(
-            controller: _name,
-            label: 'Tu nombre',
-            hint: '¿Cómo te llamás?',
-            enabled: !_loading,
-            keyboardType: TextInputType.name,
-            textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.name],
-            maxLength: 255,
-            validator: (value) => (value ?? '').trim().runes.length < 2
-                ? 'Escribí tu nombre, con al menos 2 letras.'
-                : null,
-          ),
-          const SizedBox(height: 12),
-          _emailField(),
-          const SizedBox(height: 12),
-          _passwordField(),
-          const SizedBox(height: 12),
-          AuthField.password(
-            controller: _confirmation,
-            label: 'Repetí la contraseña',
-            hint: 'Una vez más',
-            enabled: !_loading,
-            isNew: true,
-            onSubmitted: (_) => _submit(),
-            validator: (value) {
-              if ((value ?? '').isEmpty) {
-                return 'Repetí tu contraseña.';
-              }
-              return value != _password.text
-                  ? 'Las contraseñas no coinciden.'
-                  : null;
-            },
-          ),
-          ..._errorAndSubmit('Crear mi cuenta'),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: _loading ? null : _switchMode,
-            style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-            child: const Text('¿Ya tenés cuenta? Entrá'),
-          ),
+          ..._registerFields(),
         ]),
       ),
     ),
   );
+
+  List<Widget> _loginFields({bool wide = false}) => [
+    _title('Entrá a tu cuenta', wide ? 32 : 22),
+    if (wide) _subtitle('Para pedir y seguir tu comida hasta la puerta.'),
+    SizedBox(height: wide ? 24 : 16),
+    _emailField(),
+    const SizedBox(height: 12),
+    _passwordField(),
+    Align(
+      alignment: Alignment.centerRight,
+      child: TextButton(
+        onPressed: _loading ? null : _recover,
+        style: TextButton.styleFrom(
+          foregroundColor: const Color(0xFFB53A22),
+          minimumSize: const Size(64, 48),
+          padding: EdgeInsets.zero,
+        ),
+        child: const Text('¿Olvidaste tu contraseña?'),
+      ),
+    ),
+    ..._errorAndSubmit('Entrar'),
+    const SizedBox(height: 12),
+    OutlinedButton(
+      onPressed: _loading ? null : _switchMode,
+      style: OutlinedButton.styleFrom(minimumSize: const Size(64, 52)),
+      child: const Text('Crear cuenta nueva'),
+    ),
+    // En computadora ese enlace está en la barra de arriba.
+    if (!wide) ...[
+      const SizedBox(height: 8),
+      TextButton.icon(
+        onPressed: _loading ? null : widget.onSkip,
+        style: TextButton.styleFrom(
+          foregroundColor: AppTheme.inkMuted,
+          minimumSize: const Size(64, 48),
+        ),
+        iconAlignment: IconAlignment.end,
+        icon: const Icon(Icons.chevron_right, size: 20),
+        label: const Text('Ver restaurantes sin cuenta'),
+      ),
+    ],
+  ];
+
+  List<Widget> _registerFields({bool wide = false}) {
+    final confirmation = AuthField.password(
+      controller: _confirmation,
+      label: 'Repetí la contraseña',
+      hint: 'Una vez más',
+      enabled: !_loading,
+      isNew: true,
+      onSubmitted: (_) => _submit(),
+      validator: (value) {
+        if ((value ?? '').isEmpty) {
+          return 'Repetí tu contraseña.';
+        }
+        return value != _password.text ? 'Las contraseñas no coinciden.' : null;
+      },
+    );
+    return [
+      _title('Creá tu cuenta', wide ? 32 : 28),
+      _subtitle('Para pedir y seguir tu comida hasta la puerta.'),
+      const SizedBox(height: 20),
+      AuthField(
+        controller: _name,
+        label: 'Tu nombre',
+        hint: '¿Cómo te llamás?',
+        enabled: !_loading,
+        keyboardType: TextInputType.name,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.name],
+        maxLength: 255,
+        validator: (value) => (value ?? '').trim().runes.length < 2
+            ? 'Escribí tu nombre, con al menos 2 letras.'
+            : null,
+      ),
+      const SizedBox(height: 12),
+      _emailField(),
+      const SizedBox(height: 12),
+      if (wide)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 16,
+          children: [
+            Expanded(child: _passwordField()),
+            Expanded(child: confirmation),
+          ],
+        )
+      else ...[
+        _passwordField(),
+        const SizedBox(height: 12),
+        confirmation,
+      ],
+      ..._errorAndSubmit('Crear mi cuenta'),
+      const SizedBox(height: 12),
+      TextButton(
+        onPressed: _loading ? null : _switchMode,
+        style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+        child: const Text('¿Ya tenés cuenta? Entrá'),
+      ),
+    ];
+  }
 
   Widget _centered(Widget child) => Align(
     alignment: Alignment.topCenter,

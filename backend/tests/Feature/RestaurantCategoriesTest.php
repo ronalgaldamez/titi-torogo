@@ -116,8 +116,11 @@ class RestaurantCategoriesTest extends TestCase
                 'coordinates' => [[[-90, 14], [-89, 14], [-89, 15], [-90, 15], [-90, 14]]]]),
             'courier_fee' => '1.50', 'platform_fee' => '0.50', 'is_active' => true,
         ]);
+        // Afuera no se manda nada más: el contorno de la zona es privado.
+        $this->getJson('/api/restaurants?latitude=10&longitude=-80')->assertOk()
+            ->assertExactJson(['zone' => null, 'restaurants' => []]);
         $response = $this->getJson('/api/restaurants?latitude=14.2&longitude=-89.2')->assertOk()
-            ->assertJsonCount(2, 'restaurants')->assertJsonCount(4, 'food_categories')
+            ->assertDontSee('coordinates')->assertJsonCount(2, 'restaurants')->assertJsonCount(4, 'food_categories')
             ->assertJsonPath('food_categories.0.id', $categories[1]->id);
         $rows = collect($response->json('restaurants'))->keyBy('id');
         $this->assertSame([$categories[1]->id], array_column($rows[$local->id]['food_categories'], 'id'));

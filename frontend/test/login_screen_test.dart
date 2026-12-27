@@ -9,11 +9,84 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torogo/core/api_client.dart';
 import 'package:torogo/core/auth_storage.dart';
 import 'package:torogo/core/theme.dart';
+import 'package:torogo/core/widgets/web_layout.dart';
 import 'package:torogo/features/auth/auth_repository.dart';
 import 'package:torogo/features/auth/login_screen.dart';
 import 'package:torogo/models/user.dart';
 
 void main() {
+  testWidgets(
+    'En compu: foto al lado, campos con nombre y contraseñas juntas',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(1366, 650);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final semantics = tester.ensureSemantics();
+      var skipped = 0;
+      Map<String, dynamic>? sent;
+      final client = MockClient((request) async {
+        sent = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(jsonEncode({'message': 'Probá otra vez.'}), 422);
+      });
+      addTearDown(client.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: LoginScreen(
+            repository: AuthRepository(
+              ApiClient(client: client),
+              AuthStorage(),
+            ),
+            onAuthenticated: (_) {},
+            onSkip: () => skipped++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(WebBar), findsOneWidget);
+      await tester.tap(find.text('Ver restaurantes sin cuenta'));
+      expect(skipped, 1);
+      expect(
+        tester.getTopLeft(find.byType(TextFormField).first).dx,
+        greaterThan(683),
+      );
+      // Sin esto, el lector de pantalla diría solo «cuadro de texto».
+      final email = tester.getSemantics(find.byType(EditableText).first);
+      expect(email, isSemantics(isTextField: true));
+      expect(email.label, contains('Correo electrónico'));
+
+      await tester.ensureVisible(find.text('Crear cuenta nueva'));
+      await tester.tap(find.text('Crear cuenta nueva'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      expect(
+        tester.getTopLeft(fields.at(2)).dy,
+        tester.getTopLeft(fields.at(3)).dy,
+      );
+      await tester.enterText(fields.at(0), 'Ronal');
+      await tester.enterText(fields.at(1), 'nuevo@example.com');
+      await tester.enterText(fields.at(2), 'clave1234');
+      await tester.enterText(fields.at(3), 'clave1234');
+      await tester.tap(find.byTooltip('Mostrar contraseña').first);
+      await tester.pump();
+      expect(find.byTooltip('Ocultar contraseña'), findsOneWidget);
+      await tester.ensureVisible(find.text('Crear mi cuenta'));
+      await tester.tap(find.text('Crear mi cuenta'));
+      await tester.pumpAndSettle();
+      expect(sent?['password_confirmation'], 'clave1234');
+      expect(find.text('Probá otra vez.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Tablet baja con el teclado abierto: el texto de la foto se encoge.
+      tester.view.physicalSize = const Size(1024, 600);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    },
+  );
+
   testWidgets(
     'Registro valida, conserva datos tras error y guarda la sesión sin duplicar envíos',
     (tester) async {
