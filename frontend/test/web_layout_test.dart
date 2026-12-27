@@ -80,6 +80,12 @@ void main() {
       await tester.pumpWidget(app('sin cuenta'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
+      // Nadie eligió el Mall del Sol: no se puede usar sin mover el mapa.
+      expect(find.text('Usar este punto'), findsNothing);
+      await tester.tap(find.text('Primero mové el mapa'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.drag(find.byType(TorogoMap), const Offset(80, 0));
+      await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text('Usar este punto'));
       await tester.pumpAndSettle();
       late.complete(false);
@@ -171,6 +177,8 @@ void main() {
         expect(logins, 1);
 
         await tester.tap(find.text('Cambiar lugar'));
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(TorogoMap), const Offset(80, 0));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Usar este punto'));
         await tester.pumpAndSettle();

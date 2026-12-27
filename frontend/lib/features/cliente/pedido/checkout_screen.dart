@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/auth_storage.dart';
+import '../../../core/location.dart';
 import '../../../core/money.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -60,6 +61,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String? _deliveryFee;
   bool _feeReady = false;
   int _feeVersion = 0;
+
+  /// Dónde está la persona, para avisarle si la dirección le queda lejos. Se
+  /// busca al abrir, para no hacerla esperar al pedir.
+  final Future<Place> _here = LocationService().current(ask: false);
+
+  /// La dirección lejana que ya confirmó: no se le pregunta otra vez.
+  Address? _farConfirmed;
 
   bool _loading = true;
   bool _sending = false;
@@ -416,6 +424,50 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       });
     }
   }
+
+  /// Quien pide desde el trabajo puede tener elegida su casa sin fijarse.
+  Future<void> _order() async {
+    final address = _address;
+    if (_pending == null && address != null && address != _farConfirmed) {
+      setState(() => _sending = true);
+      final here = await _here.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => LocationService.fallback,
+      );
+      if (!mounted) return;
+      setState(() => _sending = false);
+      final meters = here.metersTo(address.latitude, address.longitude);
+      if (here.isReal && meters > 300) {
+        final there = await _askFar(address, meters);
+        if (!mounted || there == null) return;
+        if (!there) return _openAddressPicker();
+        _farConfirmed = address;
+      }
+    }
+    await _confirm();
+  }
+
+  /// true = que lo lleven ahí; false = quiere otra dirección.
+  Future<bool?> _askFar(Address address, double meters) => showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('¿Te lo llevamos ahí?'),
+      content: Text(
+        'Estás a ${meters < 1000 ? '${meters.round()} m' : '${(meters / 1000).toStringAsFixed(1)} km'} '
+        'de «${address.label}»: ${address.address}.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cambiar dirección'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Sí, ahí'),
+        ),
+      ],
+    ),
+  );
 
   Future<void> _confirm() async {
     final Cart cart = _cart;
@@ -854,7 +906,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 onPressed: _guest
                     ? () => Navigator.of(context).pop(true)
                     : canConfirm
-                    ? _confirm
+                    ? _order
                     : null,
                 loading: _sending,
               ),
