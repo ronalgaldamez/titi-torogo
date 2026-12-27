@@ -135,6 +135,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.text('26/10/2026 · 9:00 PM'), findsOneWidget);
         final pick = find.byKey(const ValueKey('product-pick-photo'));
         await tester.ensureVisible(pick);
         await tester.tap(pick);

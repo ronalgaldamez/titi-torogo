@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/api_client.dart';
@@ -43,6 +44,10 @@ class ToroGoApp extends StatelessWidget {
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
       theme: AppTheme.light(),
+      // «Atrás», «Copiar», los calendarios: lo que escribe Flutter solo.
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // US y no SV: es el español latino que trae la hora con AM/PM.
+      supportedLocales: const [Locale('es', 'US')],
       home: _Startup(browseFirst: browseFirst),
     );
   }

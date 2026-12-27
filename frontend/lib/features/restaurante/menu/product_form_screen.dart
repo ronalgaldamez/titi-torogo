@@ -10,6 +10,7 @@ import '../../../core/theme.dart';
 import '../../../core/money.dart';
 import '../../../models/menu_category.dart';
 import '../../../models/product.dart';
+import '../../cliente/pedido/order_presentation.dart';
 import '../../shared/brand_widgets.dart';
 import 'menu_repository.dart';
 
@@ -291,7 +292,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       '${date.year}-${_two(date.month)}-${_two(date.day)}T${_two(date.hour)}:${_two(date.minute)}:00-06:00';
   static String _dateLabel(DateTime? date) => date == null
       ? 'Elegir fecha y hora'
-      : '${_two(date.day)}/${_two(date.month)}/${date.year} · ${_two(date.hour)}:${_two(date.minute)}';
+      : OrderPresentation.date(date);
 
   Future<void> _pickDate(bool start) async {
     final initial =
