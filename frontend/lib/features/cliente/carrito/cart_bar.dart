@@ -22,6 +22,43 @@ Future<void> openCheckout(
   onLogin == null ? Navigator.of(context).pop(true) : onLogin();
 }
 
+/// Pregunta si se vacia el carrito para empezar otro.
+///
+/// Se pregunta en vez de vaciarlo sin avisar porque el cliente puede haber
+/// armado ese pedido con calma.
+Future<bool> confirmReplaceCart(
+  BuildContext context,
+  Cart cart, {
+  required int restaurantId,
+  required String restaurantName,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext context) => AlertDialog(
+      title: const Text('¿Empezar de nuevo?'),
+      content: Text(
+        cart.restaurantId == restaurantId
+            ? 'Ya tenés platos de $restaurantName en el carrito. Los vamos a '
+                  'cambiar por los de tu pedido anterior.'
+            : 'Tu pedido es de ${cart.restaurantName ?? 'otro restaurante'}. '
+                  'Para pedir en $restaurantName hay que vaciarlo, porque un '
+                  'pedido va a un solo restaurante.',
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Vaciar y agregar'),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
+
 /// La barrita que aparece abajo cuando hay algo en el carrito.
 ///
 /// Aparece SOLA cuando hay algo adentro, y desaparece cuando no: no ocupa

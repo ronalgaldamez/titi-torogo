@@ -132,6 +132,16 @@ class OrderRepository {
     );
   }
 
+  /// Los ultimos entregados, para «Pedir de nuevo» en el Inicio.
+  Future<List<Order>> loadDelivered() async {
+    return _list(
+      await _api.get(
+        '/orders',
+        query: <String, dynamic>{'status': 'delivered', 'limit': 20},
+      ),
+    );
+  }
+
   /// GET /api/orders/{id}
   ///
   /// El detalle de UNO, para el seguimiento. Se pide de nuevo en vez de usar el

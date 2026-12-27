@@ -11,6 +11,18 @@ class OrderPresentation {
         '$hour:${two(value.minute)} ${value.hour < 12 ? 'AM' : 'PM'}';
   }
 
+  /// Como va el pedido, dicho para el cliente.
+  static String headline(Order order) => switch (order.status) {
+    'pending' => 'Esperando al restaurante',
+    'accepted' || 'preparing' => 'Preparando tu comida',
+    'ready' => 'Tu comida está lista',
+    'picked_up' => 'Va hacia tu dirección',
+    'delivered' => '¡Buen provecho!',
+    'cancelled' => 'Se canceló tu pedido',
+    'rejected' => 'El restaurante no pudo',
+    _ => order.statusLabel,
+  };
+
   static IconData statusIcon(Order order) => switch (order.status) {
     'pending' => Icons.schedule_outlined,
     'accepted' || 'preparing' => Icons.soup_kitchen_outlined,

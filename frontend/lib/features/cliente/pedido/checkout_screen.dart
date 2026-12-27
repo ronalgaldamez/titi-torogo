@@ -23,6 +23,7 @@ import '../direcciones/address_repository.dart';
 import '../direcciones/addresses_screen.dart';
 import '../home/home_screen.dart';
 import '../restaurante/restaurant_detail_repository.dart';
+import 'home_orders.dart';
 import 'order_repository.dart';
 import 'order_sent_screen.dart';
 import 'pending_order_storage.dart';
@@ -61,6 +62,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   ///   _feeReady == true   -> el backend dijo que NO se puede entregar ahi
   String? _deliveryFee;
   bool _feeReady = false;
+
+  /// El restaurante cerro: el carrito se guarda, pero no se puede pedir.
+  bool _closed = false;
   int _feeVersion = 0;
 
   /// Dónde está la persona, para avisarle si la dirección le queda lejos. Se
@@ -257,6 +261,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
       setState(() {
         _deliveryFee = detail.restaurant.deliveryFee;
+        _closed = !detail.restaurant.isOpen;
         _feeReady = true;
         _menu = detail.categories
             .expand((category) => category.products)
@@ -546,6 +551,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         return;
       }
 
+      ref.invalidate(activeOrdersProvider);
+
       // pushReplacement: el checkout de un pedido ya hecho no tiene por que
       // quedar en el historial de atras.
       Navigator.of(context).pushReplacement<void, void>(
@@ -632,7 +639,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         _tipError == null &&
         _repository != null &&
         (_pending != null ||
-            (_address != null && _deliveryFee != null && cart.isNotEmpty));
+            (!_closed &&
+                _address != null &&
+                _deliveryFee != null &&
+                cart.isNotEmpty));
 
     final suggestions = locked
         ? const <Product>[]
@@ -920,6 +930,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 Text(
                   _address != null && !_feeReady
                       ? 'Calculando el envío…'
+                      : _closed
+                      ? '${cart.restaurantName ?? 'El restaurante'} está cerrado en este momento. Tu carrito queda guardado para cuando abra.'
                       : _error != null
                       ? 'Revisá el aviso de arriba y tocá Actualizar.'
                       : _feeReady && _address != null && _deliveryFee == null

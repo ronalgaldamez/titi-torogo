@@ -270,6 +270,7 @@ class OrderController extends Controller
      *                        mientras espera la comida)
      *   ?scope=history    -> los terminados (la pantalla "Mis pedidos")
      *   ?status=delivered -> uno exacto
+     *   ?limit=20         -> solo los ultimos
      */
     public function index(Request $request): JsonResponse
     {
@@ -296,6 +297,11 @@ class OrderController extends Controller
             $query->whereIn('status', OrderStatus::finalValues());
         } else {
             $query->whereNotIn('status', OrderStatus::finalValues());
+        }
+
+        // El Inicio solo necesita los ultimos: ?limit=20
+        if ($request->integer('limit') > 0) {
+            $query->limit(min($request->integer('limit'), 50));
         }
 
         return response()->json([

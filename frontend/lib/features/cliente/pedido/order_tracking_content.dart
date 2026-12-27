@@ -49,7 +49,7 @@ class OrderTrackingContent extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          _headline(order),
+          OrderPresentation.headline(order),
           style: const TextStyle(
             fontSize: 28,
             height: 1.15,
@@ -268,17 +268,6 @@ class OrderTrackingContent extends StatelessWidget {
     };
     return '${order.statusLabel}${date == null ? '' : ' · ${OrderPresentation.date(date)}'}';
   }
-
-  String _headline(Order order) => switch (order.status) {
-    'pending' => 'Esperando al restaurante',
-    'accepted' || 'preparing' => 'Preparando tu comida',
-    'ready' => 'Tu comida está lista',
-    'picked_up' => 'Va hacia tu dirección',
-    'delivered' => '¡Buen provecho!',
-    'cancelled' => 'Se canceló tu pedido',
-    'rejected' => 'El restaurante no pudo',
-    _ => order.statusLabel,
-  };
 }
 
 class _Box extends StatelessWidget {

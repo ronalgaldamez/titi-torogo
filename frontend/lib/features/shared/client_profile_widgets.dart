@@ -188,11 +188,7 @@ class ClientProfileContent extends StatelessWidget {
                 _ProfileRow(
                   icon: icon,
                   title: title,
-                  onTap: () => openLink(
-                    context,
-                    webInfoPage(document),
-                    failure: 'No pudimos abrir la página. Probá de nuevo.',
-                  ),
+                  onTap: () => openInfoPage(context, document),
                 ),
             ],
           ),

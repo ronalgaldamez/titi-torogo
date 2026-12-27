@@ -29,7 +29,7 @@ class RestaurantController extends Controller
     /**
      * GET /api/restaurants?latitude=..&longitude=..
      *
-     * Devuelve la zona del cliente y los restaurantes disponibles ahi,
+     * Devuelve la zona del cliente y los restaurantes de ahi (tambien los cerrados),
      * ordenados del mas cercano al mas lejano.
      */
     public function index(RestaurantIndexRequest $request): JsonResponse
@@ -52,7 +52,12 @@ class RestaurantController extends Controller
         $restaurants = Restaurant::query()
             ->with('categories')
             ->where('is_active', true)
-            ->where('is_open', true)
+            // Los cerrados tambien van: la app los muestra aparte, abajo. Pero sin
+            // ningun plato que mirar, un cerrado no le sirve a nadie.
+            ->where(fn ($query) => $query->where('is_open', true)->orWhereHas(
+                'menuCategories.products',
+                fn ($products) => $products->where('is_available', true),
+            ))
             ->get();
 
         foreach ($restaurants as $restaurant) {

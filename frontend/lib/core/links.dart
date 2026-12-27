@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -12,15 +13,40 @@ Uri webInfoPage(String document) => Uri.parse(
 );
 
 /// Abre [uri] en la app que corresponda; si no hay ninguna, muestra [failure].
-Future<void> openSupportMail(BuildContext context, {int? orderId}) => openLink(
+Future<void> openSupportMail(
+  BuildContext context, {
+  int? orderId,
+  String? subject,
+}) {
+  const address = 'Escribinos a $supportEmail.';
+  // En una computadora sin programa de correo el navegador igual dice que
+  // abrió: ahí la dirección se muestra siempre.
+  if (kIsWeb) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(
+          content: SelectableText(address),
+          duration: Duration(seconds: 10),
+        ),
+      );
+  }
+  return openLink(
+    context,
+    Uri(
+      scheme: 'mailto',
+      path: supportEmail,
+      query:
+          'subject=${Uri.encodeComponent(subject ?? (orderId == null ? 'Ayuda con ToroGo' : 'Ayuda con el pedido #$orderId'))}',
+    ),
+    failure: address,
+  );
+}
+
+Future<void> openInfoPage(BuildContext context, String document) => openLink(
   context,
-  Uri(
-    scheme: 'mailto',
-    path: supportEmail,
-    query:
-        'subject=${Uri.encodeComponent(orderId == null ? 'Ayuda con ToroGo' : 'Ayuda con el pedido #$orderId')}',
-  ),
-  failure: 'Escribinos a $supportEmail.',
+  webInfoPage(document),
+  failure: 'No pudimos abrir la página. Probá de nuevo.',
 );
 
 Future<void> openLink(
