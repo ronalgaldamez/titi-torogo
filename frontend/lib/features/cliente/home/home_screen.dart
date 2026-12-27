@@ -30,6 +30,9 @@ class HomeVisit {
   /// El punto que marco en el mapa: manda sobre el GPS.
   Place? picked;
 
+  /// Lo último que dijo el GPS: el carrito lo usa si el GPS tarda.
+  Place? gps;
+
   /// Lo que se toco en la portada de la web. Se usa una sola vez.
   Map<String, String> link = Uri.base.queryParameters;
 }
@@ -98,6 +101,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// "que puedo entregar DONDE ESTAS". Sin la ubicacion no hay que preguntar.
   Future<HomeData> _start() async {
     final Place found = _visit.picked ?? await LocationService().current();
+    if (found.isReal && !identical(found, _visit.picked)) _visit.gps = found;
     // Se vuelve a mirar: pudo marcar el punto mientras el GPS buscaba.
     final Place place = _visit.picked ?? found;
 

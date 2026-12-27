@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -7,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:torogo/core/location.dart';
 import 'package:torogo/features/cliente/carrito/cart_provider.dart';
+import 'package:torogo/features/cliente/home/home_screen.dart';
 import 'package:torogo/features/cliente/pedido/checkout_screen.dart';
 import 'package:torogo/models/product.dart';
 
@@ -15,10 +18,11 @@ import 'map_tile.dart';
 
 void main() {
   // La casa está en 14.2; 0.01 grados son 1.1 km.
-  for (final (name, latitude, accuracy, asks) in [
-    ('lejos', 14.21, 10.0, true),
-    ('en su casa', 14.2001, 10.0, false),
-    ('con un GPS que no sabe bien', 14.21, 5000.0, false),
+  for (final (name, latitude, accuracy, slow, asks) in [
+    ('lejos', 14.21, 10.0, false, true),
+    ('lejos, con el GPS lento', 14.21, 10.0, true, true),
+    ('en su casa', 14.2001, 10.0, false, false),
+    ('con un GPS que no sabe bien', 14.21, 5000.0, false, false),
   ]) {
     testWidgets('Al pedir $name ${asks ? 'pregunta' : 'no pregunta'}', (
       tester,
@@ -31,6 +35,7 @@ void main() {
         (call) async => switch (call.method) {
           'isLocationServiceEnabled' => true,
           'checkPermission' => 3,
+          _ when slow => await Completer<Object>().future,
           _ => {
             'latitude': latitude,
             'longitude': -89.2,
@@ -41,6 +46,14 @@ void main() {
       );
       addTearDown(() => messenger.setMockMethodCallHandler(gps, null));
       final container = ProviderContainer();
+      // El Inicio ya sabía dónde estaba.
+      if (slow) {
+        container.read(homeVisitProvider).gps = Place(
+          latitude: latitude,
+          longitude: -89.2,
+          isReal: true,
+        );
+      }
       addTearDown(container.dispose);
       await tester.runAsync(
         () => container
@@ -116,6 +129,7 @@ void main() {
         await tester.pumpAndSettle();
         final order = find.widgetWithText(FilledButton, 'Hacer pedido');
         await tester.tap(order);
+        await tester.pump(const Duration(seconds: 3));
         await tester.pumpAndSettle();
         final question = find.text('¿Te lo llevamos ahí?');
         if (!asks) {
@@ -134,6 +148,7 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(order);
+        await tester.pump(const Duration(seconds: 3));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Sí, ahí'));
         await tester.pumpAndSettle();
@@ -145,6 +160,9 @@ void main() {
         expect(question, findsNothing);
         expect(orders, 2);
         expect(tester.takeException(), isNull);
+        // Que venzan los intentos del GPS lento.
+        await tester.pump(const Duration(seconds: 20));
+        await tester.pump(const Duration(seconds: 20));
       }, () => client);
     });
   }

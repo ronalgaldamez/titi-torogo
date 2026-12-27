@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -84,6 +85,14 @@ void main() {
       expect(find.text('Usar este punto'), findsNothing);
       await tester.tap(find.text('Primero mové el mapa'));
       await tester.pump(const Duration(seconds: 1));
+      // Acercarse con la rueda corre el centro, pero no es elegir.
+      final mouse = TestPointer(9, PointerDeviceKind.mouse);
+      mouse.hover(
+        tester.getTopLeft(find.byType(TorogoMap)) + const Offset(60, 60),
+      );
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 100)));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Usar este punto'), findsNothing);
       await tester.drag(find.byType(TorogoMap), const Offset(80, 0));
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text('Usar este punto'));

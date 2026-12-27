@@ -41,8 +41,12 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
     super.initState();
     _startAt(widget.start);
     _map.mapEventStream.listen((event) {
+      // El zoom también corre el centro, pero acercarse no es elegir.
+      final moved =
+          event.source == MapEventSource.onDrag ||
+          event.source == MapEventSource.keyboard;
       if (!_chosen &&
-          event.source != MapEventSource.mapController &&
+          moved &&
           const Distance()(event.camera.center, _from) > 15) {
         setState(() => _chosen = true);
       }

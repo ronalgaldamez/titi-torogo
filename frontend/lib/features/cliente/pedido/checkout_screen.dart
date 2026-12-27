@@ -21,6 +21,7 @@ import '../checkout_appearance.dart';
 import '../direcciones/address_form_screen.dart';
 import '../direcciones/address_repository.dart';
 import '../direcciones/addresses_screen.dart';
+import '../home/home_screen.dart';
 import '../restaurante/restaurant_detail_repository.dart';
 import 'order_repository.dart';
 import 'order_sent_screen.dart';
@@ -430,12 +431,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final address = _address;
     if (_pending == null && address != null && address != _farConfirmed) {
       setState(() => _sending = true);
-      final here = await _here.timeout(
+      var here = await _here.timeout(
         const Duration(seconds: 2),
         onTimeout: () => LocationService.fallback,
       );
       if (!mounted) return;
       setState(() => _sending = false);
+      if (!here.isReal) here = ref.read(homeVisitProvider).gps ?? here;
       final meters = here.metersTo(address.latitude, address.longitude);
       if (here.isReal && meters > 300) {
         final there = await _askFar(address, meters);
