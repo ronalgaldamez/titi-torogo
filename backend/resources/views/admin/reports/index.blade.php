@@ -35,6 +35,10 @@
             <div class="mt-4 flex flex-wrap gap-3">
                 <a href="{{ route('admin.orders.show', $report->order_id) }}#chat"
                    class="rounded-full bg-teal-soft px-4 py-2 text-xs font-bold text-teal-deep transition hover:bg-teal hover:text-white">Ver el chat y el pedido</a>
+                <a href="{{ $report->reported->hasRole(\App\Enums\UserRole::Courier)
+                        ? route('admin.couriers.edit', $report->reported)
+                        : route('admin.customers.show', $report->reported) }}"
+                   class="rounded-full bg-teal-soft px-4 py-2 text-xs font-bold text-teal-deep transition hover:bg-teal hover:text-white">Ver la cuenta de {{ $report->reported->name }}</a>
                 @if (! $report->resolved_at)
                     <form method="POST" action="{{ route('admin.reports.resolve', $report) }}"
                           data-confirm="El reporte queda cerrado y el chat se borra al cumplir 90 días.">

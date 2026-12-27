@@ -34,6 +34,9 @@
                             <td class="px-5 py-4">
                                 <div class="font-bold text-navy">{{ $customer->name }}</div>
                                 <div class="text-xs text-navy/50">{{ $customer->email }}</div>
+                                @if (! $customer->is_active)
+                                    <span class="mt-1 inline-block rounded-full bg-coral/15 px-3 py-1 text-xs font-bold text-coral">Desactivado</span>
+                                @endif
                             </td>
 
                             <td class="px-5 py-4 text-xs text-navy/70">

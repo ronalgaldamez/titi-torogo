@@ -92,6 +92,34 @@
                     </div>
                 @endif
             </div>
+
+            <div class="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+                <h2 class="text-sm font-bold">Estado de la cuenta</h2>
+                @if (\App\Support\AccountEraser::isErased($customer))
+                    <p class="mt-1 text-sm text-navy/60">El cliente eliminó su cuenta. No se puede activar.</p>
+                @else
+                    <p class="mt-1 text-sm text-navy/60">
+                        @if ($customer->is_active)
+                            Puede entrar y pedir.
+                        @else
+                            <strong>Desactivada:</strong> no puede entrar ni pedir.
+                        @endif
+                    </p>
+                    <form method="POST" action="{{ route('admin.customers.toggle', $customer) }}" class="mt-4"
+                          data-confirm-title="{{ $customer->is_active ? '¿Desactivar esta cuenta?' : '¿Activar esta cuenta?' }}"
+                          data-confirm="{{ $customer->is_active
+                              ? "{$customer->name} no podrá entrar ni pedir. Su historial se conserva y podés activarlo después."
+                              : "{$customer->name} podrá volver a entrar y pedir." }}"
+                          data-confirm-danger="{{ $customer->is_active ? 'true' : 'false' }}">
+                        @csrf
+                        <input type="hidden" name="active" value="{{ $customer->is_active ? 0 : 1 }}">
+                        <button type="submit"
+                                class="{{ $customer->is_active ? 'bg-coral' : 'bg-mint' }} rounded-xl px-6 py-3 font-bold text-white transition hover:opacity-90">
+                            {{ $customer->is_active ? 'Desactivar' : 'Activar' }}
+                        </button>
+                    </form>
+                @endif
+            </div>
         </div>
     </div>
 
