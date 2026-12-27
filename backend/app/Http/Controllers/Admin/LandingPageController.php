@@ -41,7 +41,7 @@ class LandingPageController extends Controller
                 foreach (array_keys(config('landing.images')) as $slot) {
                     if (isset($uploaded[$slot]) || $request->boolean('remove_images.'.$slot)) {
                         if (isset($images[$slot])) {
-                            $oldPaths[] = $images[$slot];
+                            array_push($oldPaths, ...LandingPage::imageFiles($images[$slot]));
                         }
                         $images[$slot] = $uploaded[$slot] ?? null;
                     }

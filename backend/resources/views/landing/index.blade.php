@@ -2,7 +2,7 @@
 @section('content')
 <div id="tl-torogo">
     <section class="tl-hero" id="inicio">
-        <img src="{{ $images['hero'] }}" alt="{{ $content['hero_image_alt'] }}">
+        <img src="{{ $images['hero'] }}" @isset($srcsets['hero']) srcset="{{ $srcsets['hero'] }}" sizes="100vw" @endisset fetchpriority="high" alt="{{ $content['hero_image_alt'] }}">
         @include('landing.header')
         <div class="tl-wrap">
             <h1>{{ $content['hero_title'] }}<br>{{ $content['hero_accent'] }}</h1>
@@ -75,7 +75,7 @@
 
         <section class="tl-story" id="historia">
             <div class="tl-wrap">
-                <img src="{{ $images['story'] }}" alt="{{ $content['story_image_alt'] }}" loading="lazy">
+                <img src="{{ $images['story'] }}" @isset($srcsets['story']) srcset="{{ $srcsets['story'] }}" sizes="(max-width: 820px) 100vw, 50vw" @endisset alt="{{ $content['story_image_alt'] }}" loading="lazy">
                 <div>
                     <h2>{{ $content['story_title'] }}<br>{{ $content['story_accent'] }}</h2>
                     <p>{{ $content['story_text'] }}</p>
