@@ -87,9 +87,9 @@ class LocationService {
   /// pueblo de Tejutla esta a unos 9 km de ahi. El Mall es un punto que cae
   /// DENTRO del poligono que delimita la zona donde la app opera.
   ///
-  /// Por eso en ningun texto de la app se dice "la ubicacion de Tejutla": se
-  /// dice el Mall del Sol, que es el punto de verdad. Decir Tejutla mandaria a
-  /// la gente a otro lado.
+  /// NO nombrar este lugar en ningun texto que vea la gente: es un negocio
+  /// ajeno y no hay que involucrarlo. Tampoco decir "la ubicacion de Tejutla",
+  /// que mandaria a la gente a otro lado.
   ///
   /// Esta dentro de la zona a proposito: si el cliente no da permiso de
   /// ubicacion, el Home tiene que seguir siendo usable — mostrando los

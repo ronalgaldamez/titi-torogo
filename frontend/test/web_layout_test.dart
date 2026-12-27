@@ -161,13 +161,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(asked, isNot(contains('14.11')));
       expect(find.text('Los Tres Cerditos'), findsWidgets);
-      expect(find.textContaining('como referencia'), findsNothing);
+      expect(find.textContaining('No sabemos dónde estás'), findsNothing);
 
       // Entrar a la cuenta arma el Inicio de nuevo.
       await tester.pumpWidget(app('con cuenta'));
       await tester.pumpAndSettle();
       expect(find.text('Usar este punto'), findsNothing);
-      expect(find.textContaining('como referencia'), findsNothing);
+      expect(find.textContaining('No sabemos dónde estás'), findsNothing);
       expect(tester.takeException(), isNull);
     }, () => client);
   });
@@ -253,7 +253,7 @@ void main() {
         await tester.tap(find.text('Usar este punto'));
         await tester.pumpAndSettle();
         expect(loads, 2);
-        expect(find.textContaining('como referencia'), findsNothing);
+        expect(find.textContaining('No sabemos dónde estás'), findsNothing);
 
         await tester.tap(find.text('Los Tres Cerditos').last);
         await tester.pumpAndSettle();
@@ -308,6 +308,7 @@ void main() {
         await tester.pump();
         expect(find.text('Los Tres Cerditos'), findsWidgets);
         expect(find.text('Marcar en el mapa'), findsOneWidget);
+        expect(find.textContaining('No sabemos dónde estás'), findsOneWidget);
 
         position.complete(_gpsPoint);
         await tester.pump();
@@ -320,6 +321,9 @@ void main() {
         expect(find.text('Los Tres Cerditos'), findsWidgets);
         expect(find.text('Marcar en el mapa'), findsNothing);
         expect(tester.takeException(), isNull);
+        // Se cierra acá para que no quede nada pendiente al terminar.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
       }, () => client);
     },
   );

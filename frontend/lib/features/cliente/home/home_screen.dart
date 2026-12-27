@@ -643,7 +643,7 @@ class _LocationNotice extends StatelessWidget {
 
     final String message = place.isApproximate
         ? 'Tu ubicación es aproximada (${place.accuracyText} de error).'
-        : 'No sabemos dónde estás: usamos el Mall del Sol como referencia.';
+        : 'No sabemos dónde estás. Marcá el lugar para pedir.';
 
     return Container(
       width: double.infinity,
@@ -1155,7 +1155,7 @@ class _OutsideZone extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Por ahora entregamos por el Mall del Sol y alrededores. '
+                    'Por ahora entregamos cerca de donde dice «Aquí sí entregamos». '
                     'Si tu pedido va para allá, marcá el lugar.',
                     style: TextStyle(
                       color: AppTheme.inkMuted,
