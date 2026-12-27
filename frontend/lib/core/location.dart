@@ -1,4 +1,5 @@
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart' show Distance, LatLng;
 
 /// Donde esta una persona, con una marca de si es de verdad y de por que no.
 ///
@@ -53,6 +54,14 @@ class Place {
   /// Esta aca y no en cada pantalla para que las dos digan lo mismo: si un dia
   /// se redondea distinto, se cambia en un solo lugar.
   String get accuracyText => '±${accuracyMeters?.round() ?? 0} m';
+
+  /// Los metros que hay SEGURO hasta ese punto: se descuenta el error del GPS.
+  double metersTo(double latitude, double longitude) =>
+      const Distance()(
+        LatLng(this.latitude, this.longitude),
+        LatLng(latitude, longitude),
+      ) -
+      (accuracyMeters ?? 0);
 
   /// true = el permiso esta negado PARA SIEMPRE.
   ///

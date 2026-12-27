@@ -29,6 +29,35 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
   final _map = MapController();
   bool _locating = false;
 
+  /// Donde se puso el mapa solo, sin que la persona lo moviera.
+  late LatLng _from;
+
+  /// Sin GPS el mapa abre en el Mall del Sol: hasta que lo muevan, ese punto
+  /// no lo eligió nadie y el motorista iría a otro lado.
+  late bool _chosen;
+
+  @override
+  void initState() {
+    super.initState();
+    _startAt(widget.start);
+    _map.mapEventStream.listen((event) {
+      // El zoom también corre el centro, pero acercarse no es elegir.
+      final moved =
+          event.source == MapEventSource.onDrag ||
+          event.source == MapEventSource.keyboard;
+      if (!_chosen &&
+          moved &&
+          const Distance()(event.camera.center, _from) > 15) {
+        setState(() => _chosen = true);
+      }
+    });
+  }
+
+  void _startAt(Place place) {
+    _from = LatLng(place.latitude, place.longitude);
+    _chosen = place.isReal && !place.isApproximate;
+  }
+
   @override
   void dispose() {
     _map.dispose();
@@ -39,9 +68,12 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
     setState(() => _locating = true);
     final place = await LocationService().current();
     if (!mounted) return;
-    setState(() => _locating = false);
+    setState(() {
+      _locating = false;
+      if (place.isReal) _startAt(place);
+    });
     if (place.isReal) {
-      _map.move(LatLng(place.latitude, place.longitude), 17);
+      _map.move(_from, 17);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -128,8 +160,10 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                 SizedBox(
                   width: 420,
                   child: FilledButton(
-                    onPressed: _use,
-                    child: const Text('Usar este punto'),
+                    onPressed: _chosen ? _use : null,
+                    child: Text(
+                      _chosen ? 'Usar este punto' : 'Primero mové el mapa',
+                    ),
                   ),
                 ),
               ],
