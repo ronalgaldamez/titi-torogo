@@ -40,11 +40,7 @@ Implementado en `codex/auditoria-etapa-4-sesiones-seguras`, pendiente de la prue
 Implementado en `titi/feature/cuenta-y-ayuda`. Google Play pide que la cuenta se pueda eliminar desde la app y desde la web (`/informacion/eliminar-cuenta`).
 
 - [ ] Prueba manual de Ronald en el teléfono.
-- [ ] Producción: configurar un correo real. Hoy el VPS apunta a Mailpit y el código no le llegaría a nadie. **Ronald se inclina por Amazon SES** (25/12/2026); falta su confirmación final. Laravel ya trae lo necesario, no hace falta programar nada.
-  1. Ronald: crear o usar su cuenta de AWS y pedir la salida del modo de prueba de SES. En ese modo solo se envía a correos verificados, 200 al día.
-  2. Verificar `torogoapp.com` en SES con los registros DKIM en el DNS. No tocar los MX actuales: son los del reenvío de correo.
-  3. Crear credenciales SMTP que solo puedan enviar correo y ponerlas en `MAIL_*` del `.env` del VPS, nunca en GitHub. Remitente: una dirección de `@torogoapp.com`.
-  4. Probar recuperar contraseña con un correo de Gmail y revisar que no caiga en spam.
+- [x] Producción: el correo sale por Resend (27/12/2026) y el código le llegó al Gmail de Ronald. Los registros DNS están en Cloudflare; los MX de la raíz son del reenvío y no se tocan. Para cambiar la llave, Ronald corre `./llave-correo.sh` en el VPS. Pasar a Amazon SES si se queda corto el plan gratis (100 correos al día).
 - [x] Producción: Nginx ya lee la IP real del visitante (`/etc/nginx/conf.d/cloudflare-realip.conf`, 25/12/2026). Si Cloudflare cambia sus rangos, actualizar ese archivo y el cortafuegos.
 
 ## Orden de trabajo acordado — 13/11/2026
@@ -94,7 +90,7 @@ Validación local del 14/11/2026: suite backend con 88 pruebas aprobadas y 1007 
 
 Pendientes prioritarios acordados con Ronald el 01/11/2026, además de los respaldos detallados arriba. Solo registrar y planificar; no autoriza implementar ni modificar el VPS automáticamente.
 
-- [ ] Configurar y probar correo de producción. Confirmar que Mailpit y los valores de desarrollo fueron sustituidos; evaluar costos antes de elegir un proveedor y mantener las credenciales privadas.
+- [x] Configurar y probar correo de producción: Resend, 27/12/2026.
 - [ ] Configurar alertas por caída de la web y servicios, errores y espacio en disco; revisar actualizaciones de seguridad y mantenimiento del VPS, con opciones y costos acordados.
 - [ ] Completar la protección del origen del administrador: validar el token de Cloudflare Access en el servidor o usar un túnel con validación de Access. El firewall restringe los puertos web a las IP de Cloudflare, pero eso no verifica por sí solo la identidad ni la aplicación de Access. Comprobar que no se pueda evadir por IP, otros hosts o rutas y conservar SSH y el acceso público a la API.
 - [ ] Documentar la configuración y el procedimiento de despliegue y recuperación, incluida la recarga o reinicio de procesos persistentes al actualizar. Conservar en el repositorio la actualización de dependencias realizada en el VPS, sin subir secretos ni archivos de producción.
