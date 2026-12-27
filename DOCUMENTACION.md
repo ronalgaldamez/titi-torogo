@@ -55,6 +55,8 @@ El servicio Docker `app` es **Laravel**, no la aplicación Flutter. Estos comand
 | Correos de prueba: Mailpit | [http://localhost:8025/](http://localhost:8025/) |
 | Archivos: consola MinIO | [http://localhost:9001/](http://localhost:9001/) |
 
+¿Olvidaste la contraseña del admin? En la pantalla de entrar está «Olvidé mi contraseña» (pide el código del correo y el de la app del teléfono). Si también perdiste el teléfono y los códigos de respaldo, en el servidor corré `php artisan admin:clave`.
+
 Estas son las direcciones con los puertos predeterminados. Si se cambiaron en `backend/.env`, usá los puertos configurados.
 
 Si no ves un cambio de diseño, recargá la página con **Ctrl + F5**.

@@ -48,13 +48,13 @@ class CashSettlementTest extends TestCase
 
     private function receive(string $amount)
     {
-        return $this->actingAs($this->admin)
+        return $this->actingAs($this->admin, 'web')
             ->post(route('admin.cash.receive', $this->courier), ['amount' => $amount]);
     }
 
     private function pay(string $amount)
     {
-        return $this->actingAs($this->admin)
+        return $this->actingAs($this->admin, 'web')
             ->post(route('admin.cash.pay', $this->restaurant), ['amount' => $amount]);
     }
 
@@ -68,7 +68,7 @@ class CashSettlementTest extends TestCase
         $this->getJson('/api/courier/summary')->assertOk()->assertJsonPath('cash_to_deliver', '8.50');
 
         $this->pay('8.00')->assertSessionHas('error');
-        $this->actingAs($this->admin)->get(route('admin.cash.index'))->assertOk()
+        $this->actingAs($this->admin, 'web')->get(route('admin.cash.index'))->assertOk()
             ->assertSee('Carlos')->assertSee('$8.50')->assertDontSee('Los Tres');
 
         $this->receive('8.50')->assertSessionHas('status');

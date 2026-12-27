@@ -13,6 +13,7 @@
         'menu' => 'M3 6h18 M3 12h18 M3 18h18',
         'close' => 'M6 6l12 12 M6 18 18 6',
         'logout' => 'M9 3H3v18h6 M9 12h12 M17 8l4 4-4 4',
+        'lock' => 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4 M12 15v2',
         'shield' => 'M12 3l9 4v5c0 5-9 10-9 10S3 17 3 12V7z M8 12l3 3 5-6',
     ];
 @endphp

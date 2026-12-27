@@ -6,10 +6,12 @@ use App\Http\Controllers\Admin\CourierController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PasswordController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RestaurantController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\RestaurantCategoryController;
+use App\Http\Controllers\Admin\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Admin\LandingPageController;
@@ -49,11 +51,28 @@ Route::prefix('admin')->group(function (): void {
         Route::post('/login', [AuthController::class, 'login'])
             ->middleware('throttle:10,1')
             ->name('login.attempt');
+        Route::get('/codigo', [AuthController::class, 'showCode'])->name('login.code');
+        Route::post('/codigo', [AuthController::class, 'code'])
+            ->middleware('throttle:10,1')
+            ->name('login.code.attempt');
+
+        Route::get('/olvide', [PasswordController::class, 'showForgot'])->name('admin.password.forgot');
+        Route::post('/olvide', [PasswordController::class, 'sendCode'])
+            ->middleware('throttle:password-code')
+            ->name('admin.password.send');
+        Route::get('/contrasena-nueva', [PasswordController::class, 'showReset'])->name('admin.password.reset');
+        Route::post('/contrasena-nueva', [PasswordController::class, 'reset'])
+            ->middleware('throttle:10,1')
+            ->name('admin.password.update');
     });
 
     // ---------------------- Con sesion: el panel ----------------------
 
-    Route::middleware(['auth', 'admin'])->group(function (): void {
+    // 'auth.session' cierra las demas sesiones cuando cambia la contrasena.
+    Route::middleware(['auth', 'auth.session', 'admin'])->group(function (): void {
+        Route::get('/seguridad', [TwoFactorController::class, 'index'])->name('admin.security.index');
+        Route::post('/seguridad', [TwoFactorController::class, 'store'])->middleware('throttle:10,1')->name('admin.security.store');
+        Route::delete('/seguridad', [TwoFactorController::class, 'destroy'])->name('admin.security.destroy');
         Route::get('/respaldos', [BackupController::class, 'index'])->name('admin.backups.index');
         Route::post('/respaldos', [BackupController::class, 'store'])->middleware('throttle:5,1')->name('admin.backups.store');
         Route::put('/respaldos/programacion', [BackupController::class, 'update'])->middleware('throttle:10,1')->name('admin.backups.update');

@@ -54,7 +54,11 @@ class AuthController extends Controller
         // Mismo mensaje si el correo no existe o si la contrasena esta mal.
         // Si diferenciaramos, cualquiera podria descubrir que correos estan
         // registrados en ToroGo probando uno por uno (enumeracion de usuarios).
-        if (! $user || ! Hash::check($request->validated('password'), $user->password)) {
+        //
+        // El administrador entra solo por el panel, que pide el segundo paso:
+        // aca no se le confirma ni que la clave sea la correcta.
+        if (! $user || ! Hash::check($request->validated('password'), $user->password)
+            || $user->hasRole(UserRole::Admin)) {
             throw ValidationException::withMessages([
                 'email' => 'Las credenciales no coinciden.',
             ]);

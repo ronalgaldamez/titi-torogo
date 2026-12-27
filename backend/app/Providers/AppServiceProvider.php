@@ -72,9 +72,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password-code', function (Request $request) {
             $email = $request->input('email');
             $email = is_string($email) ? $email : '';
-            $wait = fn () => response()->json([
-                'message' => 'Pediste varios códigos. Esperá un momento y probá de nuevo.',
-            ], 429);
+            $message = 'Pediste varios códigos. Esperá un momento y probá de nuevo.';
+            $wait = fn () => $request->is('api/*')
+                ? response()->json(['message' => $message], 429)
+                : back()->withErrors(['email' => $message])->withInput();
+
+            // Cuenta aparte: desde la app no se le pueden gastar los intentos al panel.
+            $email = ($request->is('api/*') ? '' : 'panel:').$email;
 
             return [
                 Limit::perMinute(1)->by('minuto:'.$email)->response($wait),
