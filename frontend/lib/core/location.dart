@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show Distance, LatLng;
 
@@ -178,7 +179,12 @@ class LocationService {
       // Solo se pide si todavia no dijo nada. Si ya dijo que no, volver a
       // preguntar en cada carga es molesto y algunos navegadores lo bloquean.
       if (permission == LocationPermission.denied && ask) {
-        permission = await Geolocator.requestPermission();
+        final request = Geolocator.requestPermission();
+        // En la web, pedir permiso es pedir la ubicacion, y el complemento le
+        // da un dia entero: si el navegador no contesta, no termina nunca.
+        permission = kIsWeb
+            ? await request.timeout(const Duration(seconds: 30))
+            : await request;
       }
 
       // Negado para siempre: Android ya no va a mostrar el cartel. Se avisa
@@ -235,9 +241,11 @@ class LocationService {
   Future<Position?> _position() async {
     for (final LocationSettings settings in _attempts) {
       try {
+        // El limite se repite aca porque en la web geolocator_web 4.1.4 manda
+        // microsegundos donde van milisegundos: 10 segundos se vuelven 2.8 horas.
         return await Geolocator.getCurrentPosition(
           locationSettings: settings,
-        );
+        ).timeout(settings.timeLimit!);
       } on Exception {
         // Se prueba con el siguiente intento. Si no hay siguiente, el que
         // llama decide que hacer con el null.

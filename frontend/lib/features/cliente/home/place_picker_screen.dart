@@ -29,6 +29,9 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
   final _map = MapController();
   bool _locating = false;
 
+  /// Movió el mapa mientras se buscaba su ubicación: manda lo que puso.
+  bool _dragged = false;
+
   /// Donde se puso el mapa solo, sin que la persona lo moviera.
   late LatLng _from;
 
@@ -45,6 +48,7 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
       final moved =
           event.source == MapEventSource.onDrag ||
           event.source == MapEventSource.keyboard;
+      if (moved) _dragged = true;
       if (!_chosen &&
           moved &&
           const Distance()(event.camera.center, _from) > 15) {
@@ -65,13 +69,15 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
   }
 
   Future<void> _goToMe() async {
+    _dragged = false;
     setState(() => _locating = true);
     final place = await LocationService().current();
     if (!mounted) return;
     setState(() {
       _locating = false;
-      if (place.isReal) _startAt(place);
+      if (place.isReal && !_dragged) _startAt(place);
     });
+    if (_dragged) return;
     if (place.isReal) {
       _map.move(_from, 17);
     } else {
