@@ -134,7 +134,12 @@ class _RestaurantDetailScreenState
     }
 
     // El carrito es de OTRO restaurante. No se vacia solo: se pregunta.
-    final bool confirmed = await _confirmReplace(restaurant.name) ?? false;
+    final bool confirmed = await confirmReplaceCart(
+      context,
+      ref.read(cartProvider),
+      restaurantId: restaurant.id,
+      restaurantName: restaurant.name,
+    );
 
     if (!confirmed || !mounted) {
       return;
@@ -146,36 +151,6 @@ class _RestaurantDetailScreenState
       restaurantId: restaurant.id,
       restaurantName: restaurant.name,
       quantity: quantity,
-    );
-  }
-
-  /// Pregunta si se empieza de nuevo con el carrito del otro restaurante.
-  ///
-  /// Se pregunta en vez de vaciarlo sin avisar porque el cliente puede haber
-  /// armado un pedido con calma en el otro local.
-  Future<bool?> _confirmReplace(String restaurantName) {
-    final String? current = ref.read(cartProvider).restaurantName;
-
-    return showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('¿Empezar de nuevo?'),
-        content: Text(
-          'Tu pedido es de ${current ?? 'otro restaurante'}. Para pedir en '
-          '$restaurantName hay que vaciarlo, porque un pedido va a un solo '
-          'restaurante.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Vaciar y agregar'),
-          ),
-        ],
-      ),
     );
   }
 

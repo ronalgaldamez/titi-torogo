@@ -24,7 +24,7 @@ void main() {
                 FoodCategoryIcon(
                   category: FoodCategory(
                     id: 3,
-                    name: 'Hamburguesas',
+                    name: 'Burgers',
                     iconKey: 'burger',
                   ),
                 ),

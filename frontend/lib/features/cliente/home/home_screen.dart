@@ -14,14 +14,19 @@ import '../../../core/widgets/food_category_icon.dart';
 import '../../../models/delivery_zone.dart';
 import '../../../models/restaurant.dart';
 import '../../../models/food_category.dart';
+import '../../../models/order.dart';
+import '../pedido/home_orders.dart';
 import '../pedido/my_orders_screen.dart';
+import '../pedido/order_tracking_screen.dart';
 import '../../shared/account_profile.dart';
 import '../../shared/client_profile_widgets.dart';
 import '../carrito/cart_bar.dart';
 import '../carrito/cart_provider.dart';
 import '../restaurante/restaurant_detail_screen.dart';
 import 'place_picker_screen.dart';
+import 'categories_screen.dart';
 import 'home_repository.dart';
+import 'widgets/home_sections.dart';
 import 'widgets/iphone_hint.dart';
 import 'widgets/restaurant_card.dart';
 
@@ -174,6 +179,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Al deslizar se vuelve a preguntar la ubicacion: el cliente pudo haberse
     // movido, y para eso esta el gesto.
     final Future<HomeData> next = _start();
+    _refreshOrders();
+    ref.invalidate(deliveredOrdersProvider);
 
     setState(() {
       _future = next;
@@ -187,6 +194,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // El error ya lo muestra el FutureBuilder. Aqui solo evitamos que
       // la excepcion quede sin manejar.
     }
+  }
+
+  void _refreshOrders() => ref.invalidate(activeOrdersProvider);
+
+  Future<void> _openActive(List<Order> orders) async {
+    if (orders.length > 1) return _openTab(1);
+    await Navigator.of(
+      context,
+    ).push(OrderTrackingScreen.route(orders.first.id));
+    if (mounted) _refreshOrders();
+  }
+
+  Future<void> _openCategories(HomeData data) async {
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) => CategoriesScreen(
+          categories: data.categories,
+          restaurants: data.restaurants,
+        ),
+      ),
+    );
+    if (id != null && mounted) setState(() => _categoryId = id);
   }
 
   /// Abre la carta del restaurante.
@@ -265,8 +294,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   /// Sin cuenta no hay pedidos: Perfil explica como entrar.
-  void _openTab(int index) =>
-      setState(() => _tab = index == 1 && widget.onLogout == null ? 2 : index);
+  void _openTab(int index) {
+    if (index == 0) _refreshOrders();
+    setState(() => _tab = index == 1 && widget.onLogout == null ? 2 : index);
+  }
 
   PreferredSizeWidget _webBar() => WebBar(
     onHome: () => _openTab(0),
@@ -293,11 +324,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final wide = isWide(context);
+    if (widget.onLogout != null) {
+      // Si un pedido terminó, ya se puede pedir de nuevo.
+      ref.listen(activeOrdersProvider, (before, now) {
+        if ((before?.value?.length ?? 0) > (now.value?.length ?? 0)) {
+          ref.invalidate(deliveredOrdersProvider);
+        }
+      });
+    }
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
-          setState(() => _tab = 0);
+          _openTab(0);
         }
       },
       child: Scaffold(
@@ -385,6 +424,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _home() {
+    // Si fallan, el Inicio sigue igual, solo que sin la tira o sin «Pedir de
+    // nuevo».
+    final signedIn = widget.onLogout != null;
+    final active = signedIn
+        ? ref.watch(activeOrdersProvider).value ?? const <Order>[]
+        : const <Order>[];
+    final delivered = signedIn
+        ? ref.watch(deliveredOrdersProvider).value ?? const <Order>[]
+        : const <Order>[];
     return FutureBuilder<HomeData>(
       future: _future,
       builder: (BuildContext context, AsyncSnapshot<HomeData> snapshot) {
@@ -451,6 +499,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   .take(5)
                   .toList()
             : const <Restaurant>[];
+        final again = browsing
+            ? ordersToRepeat(delivered, open)
+            : const <(Order, Restaurant)>[];
         final wide = isWide(context);
         final side = wide
             ? pageSides(context)
@@ -477,6 +528,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   onSearch: () => setState(() {}),
                   onPlace: _pickPlace,
                   showSearch: !wide,
+                  onAllCategories: () => _openCategories(data),
+                  strip: active.isEmpty
+                      ? null
+                      : ActiveOrderStrip(
+                          orders: active,
+                          onTap: () => _openActive(active),
+                        ),
                 ),
               ),
               if (!wide) Padding(padding: side, child: const IphoneHint()),
@@ -488,6 +546,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   padding: side.copyWith(top: AppSpacing.md),
                   child: _LocationNotice(place: _place, onPick: _pickPlace),
                 ),
+              if (again.isNotEmpty) ...[
+                const SizedBox(height: 28),
+                Padding(padding: side, child: const _Heading('Pedir de nuevo')),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: side,
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      for (final (order, restaurant) in again)
+                        ReorderCard(
+                          key: ValueKey('again-${order.id}'),
+                          order: order,
+                          restaurant: restaurant,
+                          latitude: _place.latitude,
+                          longitude: _place.longitude,
+                          onLogin: widget.onLogin,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               if (fastest.length >= 2) ...[
                 const SizedBox(height: 28),
                 Padding(
@@ -607,9 +688,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
-                const SizedBox(height: 32),
-                const _EndOfList(),
               ],
+              if (browsing)
+                Padding(
+                  padding: side.copyWith(top: 32),
+                  child: const HomeFooter(),
+                ),
             ],
           ),
         );
@@ -692,7 +776,13 @@ class _Header extends StatelessWidget {
     required this.onCategory,
     required this.onPlace,
     required this.showSearch,
+    required this.onAllCategories,
+    this.strip,
   });
+  final VoidCallback onAllCategories;
+
+  /// El pedido en curso, si hay.
+  final Widget? strip;
   final VoidCallback onPlace;
   final bool showSearch;
   final DeliveryZone zone;
@@ -760,10 +850,19 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 14),
           _SearchField(controller: search, onChanged: onSearch),
         ],
+        if (strip != null) ...[const SizedBox(height: 16), strip!],
         if (categories.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          const _Heading('Categorías'),
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              const Expanded(child: _Heading('Categorías')),
+              TextButton(
+                onPressed: onAllCategories,
+                child: const Text('Ver todas'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
@@ -1003,24 +1102,6 @@ class _SectionTitle extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Cierre de la lista: el cliente sabe que ya vio todo.
-class _EndOfList extends StatelessWidget {
-  const _EndOfList();
-
-  @override
-  Widget build(BuildContext context) => const Column(
-    children: [
-      Icon(Icons.storefront_outlined, color: Color(0xFFC9CDD2), size: 26),
-      SizedBox(height: 6),
-      Text(
-        'Viste todos los restaurantes de tu zona',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: AppTheme.inkMuted, fontSize: 13),
-      ),
-    ],
-  );
 }
 
 /// Mientras carga: bloques grises con la FORMA del contenido que va a venir.
