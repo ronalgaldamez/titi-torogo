@@ -14,6 +14,7 @@ class PendingOrder {
     required this.address,
     required this.deliveryFee,
     this.tipAmount = '0.00',
+    this.cashWith,
     this.notes,
   });
 
@@ -23,6 +24,7 @@ class PendingOrder {
   final String deliveryFee;
   final String? notes;
   final String tipAmount;
+  final String? cashWith;
 
   Map<String, dynamic> get body => <String, dynamic>{
     'restaurant_id': cart.restaurantId,
@@ -32,6 +34,7 @@ class PendingOrder {
     'idempotency_key': key,
     'notes': notes,
     'tip_amount': tipAmount,
+    'cash_with': ?cashWith,
     'items': cart.items
         .map(
           (CartItem item) => <String, dynamic>{
@@ -62,6 +65,7 @@ class PendingOrder {
     'delivery_fee': deliveryFee,
     'notes': notes,
     'tip_amount': tipAmount,
+    'cash_with': ?cashWith,
   };
 
   factory PendingOrder.fromJson(Map<String, dynamic> json) => PendingOrder(
@@ -71,6 +75,7 @@ class PendingOrder {
     deliveryFee: json['delivery_fee'] as String,
     notes: json['notes'] as String?,
     tipAmount: json['tip_amount'] as String? ?? '0.00',
+    cashWith: json['cash_with'] as String?,
   );
 }
 

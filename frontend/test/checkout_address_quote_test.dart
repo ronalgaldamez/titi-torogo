@@ -283,6 +283,8 @@ void main() {
             expect(submissions, isEmpty);
           }
         }
+        // El mapa termina de aparecer.
+        await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull);
       }, () => client);
     });

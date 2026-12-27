@@ -63,6 +63,16 @@ class Money {
     return fromCents(total);
   }
 
+  /// El vuelto más grande que lleva un motorista, en centavos. El servidor
+  /// tiene el mismo tope (Order::MAX_CHANGE).
+  static const maxChange = 5000;
+
+  /// El vuelto: `change('20.00', '11.00')` -> "9.00". null si no hay vuelto.
+  static String? change(String? cashWith, String total) {
+    final cents = toCents(cashWith ?? '') - toCents(total);
+    return cents > 0 ? fromCents(cents) : null;
+  }
+
   /// Precio por cantidad: `multiply('1.25', 3)` -> "3.75".
   static String multiply(String amount, int quantity) {
     return fromCents(toCents(amount) * quantity);

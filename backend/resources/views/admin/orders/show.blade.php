@@ -81,6 +81,12 @@
                     <div class="flex justify-between border-t border-navy/10 pt-2 text-base font-extrabold text-navy">
                         <span>Total (en efectivo)</span><span>${{ $order->total }}</span>
                     </div>
+                    @if ($order->cash_with)
+                        <div class="flex justify-between text-navy/70">
+                            <span>Paga con ${{ $order->cash_with }}</span>
+                            <span>Vuelto ${{ \App\Support\Money::subtract($order->cash_with, $order->total) }}</span>
+                        </div>
+                    @endif
                 </div>
 
                 @if ($order->cancellation_reason)

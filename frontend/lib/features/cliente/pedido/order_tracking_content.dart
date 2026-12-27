@@ -199,7 +199,9 @@ class OrderTrackingContent extends StatelessWidget {
                           ? 'Pago: ${order.paymentMethod}'
                           : order.status == 'delivered'
                           ? 'Pagaste en efectivo'
-                          : 'Pagás en efectivo al recibir',
+                          : order.change == null
+                          ? 'Pagás en efectivo al recibir'
+                          : 'Pagás con \$${order.cashWith}. Te traen \$${order.change} de vuelto.',
                       style: _caption,
                     ),
                   ],

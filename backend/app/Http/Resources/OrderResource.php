@@ -86,6 +86,12 @@ class OrderResource extends JsonResource
             'tip_amount' => $this->tip_amount,
 
             'payment_method' => $this->payment_method,
+            // El restaurante no maneja el vuelto: no tiene por qué saber cuánto
+            // efectivo hay en la casa del cliente.
+            'cash_with' => $this->when(
+                ! $request->user()?->hasRole(UserRole::Restaurant) || $request->user()->id === $this->user_id,
+                fn () => $this->cash_with,
+            ),
             'notes' => $this->notes,
 
             // El recorrido. Null = todavia no paso por ahi.

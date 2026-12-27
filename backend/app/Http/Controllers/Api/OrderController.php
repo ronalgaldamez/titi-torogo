@@ -178,6 +178,20 @@ class OrderController extends Controller
             ]);
         }
 
+        $tip = Money::add((string) $request->validated('tip_amount', '0.00'));
+        $total = Money::add($prices['total'], $tip);
+        $cashWith = $request->validated('cash_with');
+        if ($cashWith !== null && bccomp($cashWith, $total, 2) < 0) {
+            throw ValidationException::withMessages([
+                'cash_with' => "Con \${$cashWith} no alcanza: el total es \${$total}. Elegí con cuánto vas a pagar.",
+            ]);
+        }
+        if ($cashWith !== null && bccomp(Money::subtract($cashWith, $total), Order::MAX_CHANGE, 2) > 0) {
+            throw ValidationException::withMessages([
+                'cash_with' => 'El motorista lleva hasta $'.Order::MAX_CHANGE.' de vuelto. Elegí un billete más pequeño.',
+            ]);
+        }
+
         if (! CourierAvailability::hasRoom($restaurant, $user->id)) {
             throw ValidationException::withMessages([
                 'courier' => 'Por ahora no hay motoristas disponibles. Tu carrito sigue guardado; intentá en unos minutos.',
@@ -192,6 +206,9 @@ class OrderController extends Controller
                 $request,
                 $lines,
                 $prices,
+                $tip,
+                $total,
+                $cashWith,
                 $key,
             ): Order {
                 $order = new Order;
@@ -221,8 +238,9 @@ class OrderController extends Controller
                 $order->delivery_fee = $prices['delivery_fee'];
                 $order->courier_fee = $prices['courier_fee'];
                 $order->platform_fee = $prices['platform_fee'];
-                $order->tip_amount = Money::add((string) $request->validated('tip_amount', '0.00'));
-                $order->total = Money::add($prices['total'], $order->tip_amount);
+                $order->tip_amount = $tip;
+                $order->total = $total;
+                $order->cash_with = $cashWith;
 
                 $order->save();
 
