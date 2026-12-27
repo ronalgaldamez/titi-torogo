@@ -31,6 +31,8 @@
         value="{{ old($name, $value) }}"
         @if ($step) step="{{ $step }}" @endif
         @if ($required) required @endif
+        {{-- Es la clave de otra persona: que el navegador no ponga la del administrador. --}}
+        @if ($type === 'password') autocomplete="new-password" @endif
         {{ $attributes->merge(['class' => 'w-full rounded-xl border border-navy/15 px-4 py-2.5 outline-none transition focus:border-teal focus:ring-2 focus:ring-teal/20']) }}
     >
 

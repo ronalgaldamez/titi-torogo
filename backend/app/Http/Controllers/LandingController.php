@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\LandingPage;
 use App\Models\Restaurant;
 use App\Models\RestaurantCategory;
+use App\Support\WebPhoto;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -20,6 +23,7 @@ class LandingController extends Controller
         return view('landing.index', [
             'content' => $page->texts(),
             'images' => $page->imageUrls(),
+            'srcsets' => $page->imageSrcsets(),
             'categories' => RestaurantCategory::where('is_active', true)
                 ->orderBy('sort_order')->orderBy('id')->limit(5)->get(),
             // Solo abiertos: la lista de /pedir no trae los cerrados.
@@ -62,13 +66,28 @@ class LandingController extends Controller
         return view('landing.legal', compact('policy', 'content', 'document'));
     }
 
-    public function image(string $slot): StreamedResponse
+    public function image(Request $request, string $slot): StreamedResponse
     {
         abort_unless(array_key_exists($slot, config('landing.images')), 404);
         $path = LandingPage::current()->images[$slot] ?? null;
-        abort_unless($path && Storage::disk('public')->exists($path), 404);
-        $response = Storage::disk('public')->response($path, null, ['X-Content-Type-Options' => 'nosniff']);
+        $disk = Storage::disk('public');
+        abort_unless($path && $disk->exists($path), 404);
 
-        return $response;
+        // Se achica la primera vez que alguien la pide; si no se puede, va la original.
+        $width = $request->integer('w');
+        $width = in_array($width, LandingPage::IMAGE_WIDTHS, true) ? $width : max(LandingPage::IMAGE_WIDTHS);
+        $resized = LandingPage::resizedPath($path, $width);
+        if (! $disk->exists($resized) && $webp = WebPhoto::shrink($disk->get($path), $width)) {
+            // Se arma aparte y se mueve: así nadie recibe una foto a medio escribir.
+            $draft = $resized.'.'.Str::random(8);
+            // Con el disco lleno queda cortada: se borra y va la original.
+            $disk->put($draft, $webp) ? $disk->move($draft, $resized) : $disk->delete($draft);
+        }
+
+        return $disk->response($disk->exists($resized) ? $resized : $path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            // Una foto nueva cambia de dirección (?v=). Privado, porque la respuesta lleva la cookie de sesión.
+            'Cache-Control' => 'private, max-age=31536000, immutable',
+        ]);
     }
 }

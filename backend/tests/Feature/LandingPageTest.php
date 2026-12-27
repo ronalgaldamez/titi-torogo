@@ -166,6 +166,58 @@ class LandingPageTest extends TestCase
         $this->get('/')->assertOk()->assertSee('images/landing/cocina-local.webp', false);
     }
 
+    public function test_uploaded_photos_are_served_small_upright_cached_and_deleted_with_the_original(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->admin()->create());
+        // Foto de celular: 2000 × 1000 guardada acostada, con la nota EXIF «girar 90°».
+        $jpeg = UploadedFile::fake()->image('celular.jpg', 2000, 1000)->getContent();
+        $exif = "Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0";
+        $photo = substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2);
+        $this->put('/admin/pagina-web', $this->data() + ['images' => ['hero' => UploadedFile::fake()->createWithContent('celular.jpg', $photo)]])
+            ->assertSessionHasNoErrors();
+        $path = LandingPage::current()->images['hero'];
+
+        $response = $this->get('/web/imagenes/hero?w=900')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->assertStringContainsString('max-age=31536000', $response->headers->get('Cache-Control'));
+        $this->assertSame([900, 1800], array_slice(getimagesizefromstring($response->streamedContent()), 0, 2));
+        // Un ancho inventado no crea archivos nuevos.
+        $this->get('/web/imagenes/hero?w=901')->assertOk();
+        $this->assertEqualsCanonicalizing([$path, "$path.900.webp", "$path.1600.webp"], Storage::disk('public')->files('landing'));
+        $this->get('/')->assertSee('w=900 900w', false);
+
+        $this->put('/admin/pagina-web', $this->data() + ['remove_images' => ['hero' => true]])->assertSessionHasNoErrors();
+        $this->assertSame([], Storage::disk('public')->files('landing'));
+    }
+
+    public function test_a_photo_cut_by_a_full_disk_is_not_kept(): void
+    {
+        Storage::fake('public');
+        $disk = Storage::disk('public');
+        $disk->put('landing/a.jpg', $photo = UploadedFile::fake()->image('a.jpg', 1000, 500)->getContent());
+        $page = LandingPage::firstOrCreate(['slug' => 'home']);
+        $page->images = ['hero' => 'landing/a.jpg'];
+        $page->save();
+        $full = \Mockery::mock($disk)->makePartial();
+        $full->shouldReceive('put')->once()->andReturnUsing(function (string $path) use ($disk): bool {
+            $disk->put($path, 'a medias');
+
+            return false;
+        });
+        Storage::set('public', $full);
+
+        $this->assertSame($photo, $this->get('/web/imagenes/hero?w=900')->assertOk()->streamedContent());
+        $this->assertSame(['landing/a.jpg'], $disk->files('landing'));
+    }
+
+    public function test_password_fields_for_other_people_are_not_autofilled(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        foreach (['/admin/restaurantes/crear', '/admin/motorizados/crear'] as $url) {
+            $this->get($url)->assertOk()->assertSee('autocomplete="new-password"', false);
+        }
+    }
+
     public function test_landing_shows_only_restaurants_that_can_be_opened(): void
     {
         foreach (['Visible' => [true, true], 'Apagado' => [false, true], 'Cerrado' => [true, false]] as $name => [$active, $open]) {
