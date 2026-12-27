@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,8 +100,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   ///
   /// El orden importa: el Home no pregunta "que restaurantes hay", pregunta
   /// "que puedo entregar DONDE ESTAS". Sin la ubicacion no hay que preguntar.
+  ///
+  /// Pero no se espera mas de 4 segundos: una computadora puede no saber nunca
+  /// donde esta. Se muestra la zona, y si la ubicacion llega despues, se usa.
   Future<HomeData> _start() async {
-    final Place found = _visit.picked ?? await LocationService().current();
+    Place? found = _visit.picked;
+    if (found == null) {
+      final search = LocationService().current();
+      found = await search.timeout(
+        const Duration(seconds: 4),
+        onTimeout: () {
+          search.then(_foundLate);
+          return _visit.gps ?? LocationService.fallback;
+        },
+      );
+    }
     if (found.isReal && !identical(found, _visit.picked)) _visit.gps = found;
     // Se vuelve a mirar: pudo marcar el punto mientras el GPS buscaba.
     final Place place = _visit.picked ?? found;
@@ -110,6 +124,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     return _load();
+  }
+
+  Future<void> _foundLate(Place place) async {
+    if (!place.isReal) return;
+    _visit.gps = place;
+    if (!mounted || _visit.picked != null) return;
+    // Si ya se estaba usando ese lugar, no hace falta cargar todo de nuevo.
+    final same =
+        _place.isReal &&
+        place.metersTo(_place.latitude, _place.longitude) < 100;
+    if (same) return setState(() => _place = place);
+    try {
+      // La lista de antes sigue a la vista hasta tener la nueva.
+      final data = await _repository.load(
+        latitude: place.latitude,
+        longitude: place.longitude,
+      );
+      if (!mounted || _visit.picked != null) return;
+      setState(() {
+        _place = place;
+        _future = SynchronousFuture(data);
+      });
+    } catch (_) {
+      // Sin internet se queda con la lista que ya tenia.
+    }
   }
 
   Future<HomeData> _load() {
@@ -447,7 +486,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (!_place.isReal || _place.isApproximate)
                 Padding(
                   padding: side.copyWith(top: AppSpacing.md),
-                  child: _LocationNotice(place: _place),
+                  child: _LocationNotice(place: _place, onPick: _pickPlace),
                 ),
               if (fastest.length >= 2) ...[
                 const SizedBox(height: 28),
@@ -593,19 +632,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 ///
 /// El segundo es mucho mejor que el primero, asi que no se dice igual.
 class _LocationNotice extends StatelessWidget {
-  const _LocationNotice({required this.place});
+  const _LocationNotice({required this.place, required this.onPick});
 
   final Place place;
+  final VoidCallback onPick;
 
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
 
     final String message = place.isApproximate
-        ? 'Tu ubicación es aproximada (${place.accuracyText} de error). Si no '
-              'ves tu restaurante, tocá «Cambiar lugar».'
-        : 'Estamos usando el Mall del Sol como referencia. Tocá «Cambiar '
-              'lugar» y marcá dónde estás.';
+        ? 'Tu ubicación es aproximada (${place.accuracyText} de error).'
+        : 'No sabemos dónde estás: usamos el Mall del Sol como referencia.';
 
     return Container(
       width: double.infinity,
@@ -636,6 +674,7 @@ class _LocationNotice extends StatelessWidget {
               ),
             ),
           ),
+          TextButton(onPressed: onPick, child: const Text('Marcar en el mapa')),
         ],
       ),
     );

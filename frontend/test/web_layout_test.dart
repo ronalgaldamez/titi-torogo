@@ -16,6 +16,7 @@ import 'package:torogo/core/widgets/torogo_map.dart';
 import 'package:torogo/core/widgets/web_layout.dart';
 import 'package:torogo/features/cliente/carrito/cart_panel.dart';
 import 'package:torogo/features/cliente/home/home_screen.dart';
+import 'package:torogo/features/cliente/home/place_picker_screen.dart';
 import 'package:torogo/features/cliente/home/widgets/iphone_hint.dart';
 
 import 'map_tile.dart';
@@ -34,7 +35,78 @@ const _restaurant = {
   'distance_km': 0.9,
 };
 
+const _gpsPoint = {
+  'latitude': 14.11,
+  'longitude': -89.16,
+  'accuracy': 20.0,
+  'timestamp': 0,
+};
+
+/// Con permiso dado, pero la ubicación llega cuando se completa [position].
+Future<Object?>? Function(MethodCall) _slowGps(Completer<Object?> position) =>
+    (call) => switch (call.method) {
+      'isLocationServiceEnabled' => Future.value(true),
+      'checkPermission' => Future.value(3),
+      _ => position.future,
+    };
+
+http.Response _zone() => http.Response(
+  jsonEncode({
+    'zone': {
+      'id': 1,
+      'name': 'Zona de prueba',
+      'delivery_fee': '2.00',
+      'courier_fee': '1.50',
+      'platform_fee': '0.50',
+    },
+    'food_categories': <dynamic>[],
+    'restaurants': [_restaurant],
+  }),
+  200,
+);
+
 void main() {
+  testWidgets('Si mueve el mapa mientras busca el GPS, el pin no se corre', (
+    tester,
+  ) async {
+    const gps = MethodChannel('flutter.baseflow.com/geolocator');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final position = Completer<Object?>();
+    messenger.setMockMethodCallHandler(gps, _slowGps(position));
+    addTearDown(() => messenger.setMockMethodCallHandler(gps, null));
+    final client = MockClient((_) async => mapTile());
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      Place? used;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => used = await PlacePickerScreen.open(
+                context,
+                LocationService.fallback,
+              ),
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Ir a mi ubicación'));
+      await tester.pump();
+      await tester.drag(find.byType(TorogoMap), const Offset(80, 0));
+      await tester.pump();
+      position.complete(_gpsPoint);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Usar este punto'));
+      await tester.pumpAndSettle();
+      expect(used!.latitude, closeTo(LocationService.fallback.latitude, .001));
+      expect(tester.takeException(), isNull);
+    }, () => client);
+  });
+
   testWidgets('El lugar marcado gana al GPS tardío y sigue ahí al entrar', (
     tester,
   ) async {
@@ -44,27 +116,15 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     const gps = MethodChannel('flutter.baseflow.com/geolocator');
     final messenger = tester.binding.defaultBinaryMessenger;
-    final late = Completer<bool>();
-    messenger.setMockMethodCallHandler(gps, (_) => late.future);
+    final late = Completer<Object?>();
+    messenger.setMockMethodCallHandler(gps, _slowGps(late));
     addTearDown(() => messenger.setMockMethodCallHandler(gps, null));
-    final client = MockClient(
-      (request) async => request.url.host == 'tile.openstreetmap.org'
-          ? mapTile()
-          : http.Response(
-              jsonEncode({
-                'zone': {
-                  'id': 1,
-                  'name': 'Zona de prueba',
-                  'delivery_fee': '2.00',
-                  'courier_fee': '1.50',
-                  'platform_fee': '0.50',
-                },
-                'food_categories': <dynamic>[],
-                'restaurants': [_restaurant],
-              }),
-              200,
-            ),
-    );
+    final asked = <String?>[];
+    final client = MockClient((request) async {
+      if (request.url.host == 'tile.openstreetmap.org') return mapTile();
+      asked.add(request.url.queryParameters['latitude']);
+      return _zone();
+    });
     addTearDown(client.close);
     await http.runWithClient(() async {
       Widget app(String session) => ProviderScope(
@@ -97,8 +157,9 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text('Usar este punto'));
       await tester.pumpAndSettle();
-      late.complete(false);
+      late.complete(_gpsPoint);
       await tester.pumpAndSettle();
+      expect(asked, isNot(contains('14.11')));
       expect(find.text('Los Tres Cerditos'), findsWidgets);
       expect(find.textContaining('como referencia'), findsNothing);
 
@@ -209,6 +270,55 @@ void main() {
         await tester.tap(find.text('Entrar para pedir'));
         await tester.pumpAndSettle();
         expect(logins, 2);
+        expect(tester.takeException(), isNull);
+      }, () => client);
+    },
+  );
+
+  testWidgets(
+    'Si la compu no dice dónde está, no se queda cargando; si contesta tarde, se usa',
+    (tester) async {
+      tester.view.physicalSize = const Size(1366, 768);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      const gps = MethodChannel('flutter.baseflow.com/geolocator');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final position = Completer<Object?>();
+      messenger.setMockMethodCallHandler(gps, _slowGps(position));
+      addTearDown(() => messenger.setMockMethodCallHandler(gps, null));
+      final asked = <String?>[];
+      final near = Completer<http.Response>();
+      final client = MockClient((request) async {
+        asked.add(request.url.queryParameters['latitude']);
+        return asked.length == 1 ? _zone() : near.future;
+      });
+      addTearDown(client.close);
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const HomeScreen(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('Los Tres Cerditos'), findsWidgets);
+        expect(find.text('Marcar en el mapa'), findsOneWidget);
+
+        position.complete(_gpsPoint);
+        await tester.pump();
+        await tester.pump();
+        expect(asked, ['14.101203787387021', '14.11']);
+        // Mientras carga la nueva, la lista no desaparece.
+        expect(find.text('Los Tres Cerditos'), findsWidgets);
+        near.complete(_zone());
+        await tester.pumpAndSettle();
+        expect(find.text('Los Tres Cerditos'), findsWidgets);
+        expect(find.text('Marcar en el mapa'), findsNothing);
         expect(tester.takeException(), isNull);
       }, () => client);
     },
