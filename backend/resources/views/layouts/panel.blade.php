@@ -28,6 +28,7 @@
             ['admin.categories.*', 'Categorías', 'grid'],
             ['admin.backups.*', 'Respaldos', 'database'],
             ['admin.settings.*', 'Configuración', 'settings'],
+            ['admin.security.*', 'Seguridad', 'lock'],
             ['admin.landing.*', 'Página web', 'globe'],
         ];
         $currentSection = collect($sections)->first(fn ($section) => request()->routeIs($section[0]));
@@ -70,6 +71,9 @@
         <main class="admin-content" id="admin-content">
             @if (session('status'))<div role="status" class="admin-notice admin-notice-success">{{ session('status') }}</div>@endif
             @if (session('error'))<div role="alert" class="admin-notice admin-notice-error">{{ session('error') }}</div>@endif
+            @if (auth()->user()->two_factor_secret === null && ! request()->routeIs('admin.security.*'))
+                <div role="alert" class="admin-notice admin-notice-error">A tu cuenta se entra solo con la contraseña. <a class="underline" href="{{ route('admin.security.index') }}">Activar la app de códigos</a>.</div>
+            @endif
             @if ($backupResult?->status === 'failed')
                 <div role="alert" class="admin-notice admin-notice-error">Falló el último respaldo. <a class="underline" href="{{ route('admin.backups.index') }}">Revisar historial y reintentar</a>.</div>
             @endif
