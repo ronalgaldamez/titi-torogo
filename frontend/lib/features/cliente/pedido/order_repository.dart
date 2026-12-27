@@ -77,6 +77,7 @@ class OrderRepository {
     required Address address,
     required String deliveryFee,
     String tipAmount = '0.00',
+    String? cashWith,
     String? notes,
   }) async {
     final int owner = await _owner();
@@ -92,6 +93,7 @@ class OrderRepository {
       deliveryFee: deliveryFee,
       notes: notes,
       tipAmount: tipAmount,
+      cashWith: cashWith,
     );
     await _storage.save(owner, pending);
     return _submit(pending);

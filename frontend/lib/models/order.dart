@@ -93,6 +93,7 @@ class Order {
     required this.total,
     required this.paymentMethod,
     this.tipAmount = '0.00',
+    this.cashWith,
     this.courier,
     this.notes,
     this.createdAt,
@@ -137,6 +138,12 @@ class Order {
   final String platformFee;
   final String total;
   final String tipAmount;
+
+  /// Con cuánto dijo que va a pagar. null = exacto, o no lo dijo.
+  final String? cashWith;
+
+  /// El vuelto que lleva el motorista. null si no hace falta.
+  String? get change => Money.change(cashWith, total);
 
   String get courierEarnings => Money.add(<String>[courierFee, tipAmount]);
 
@@ -242,6 +249,7 @@ class Order {
       total: '${json['total']}',
       tipAmount: '${json['tip_amount'] ?? '0.00'}',
       paymentMethod: json['payment_method'] as String,
+      cashWith: json['cash_with'] as String?,
       notes: json['notes'] as String?,
       createdAt: _date(json['created_at']),
       acceptedAt: _date(json['accepted_at']),

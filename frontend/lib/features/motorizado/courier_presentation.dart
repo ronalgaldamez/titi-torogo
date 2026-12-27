@@ -16,6 +16,15 @@ final _notice = BoxDecoration(
   borderRadius: BorderRadius.circular(14),
 );
 
+/// Para que el motorista salga con el cambio y no lo descubra en la puerta.
+String _changeText(Order order) =>
+    'Paga con \$${order.cashWith}: llevá \$${order.change} de vuelto';
+const _changeStyle = TextStyle(
+  fontSize: 16,
+  height: 1.4,
+  fontWeight: FontWeight.w700,
+);
+
 class CourierAmount extends StatelessWidget {
   const CourierAmount(this.amount, {super.key});
   final String amount;
@@ -311,6 +320,8 @@ class CourierAvailableCard extends StatelessWidget {
                     ' · cobrás \$${order.total} en efectivo',
                     style: _caption,
                   ),
+                  if (order.change != null)
+                    Text(_changeText(order), style: _changeStyle),
                 ],
               ),
             ),
@@ -460,6 +471,14 @@ class CourierDelivery extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              if (order.change != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: _notice,
+                  child: Text(_changeText(order), style: _changeStyle),
+                ),
+                const SizedBox(height: 12),
+              ],
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -634,6 +653,13 @@ class _CourierPinSheetState extends State<CourierPinSheet> {
                 ],
               ),
             ),
+            if (widget.order.change case final change?) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Si paga con \$${widget.order.cashWith}, dale \$$change de vuelto.',
+                style: _changeStyle,
+              ),
+            ],
             const SizedBox(height: 20),
           ],
           Text(

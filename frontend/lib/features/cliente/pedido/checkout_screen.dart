@@ -12,6 +12,7 @@ import '../../../core/widgets/web_layout.dart';
 import '../../../models/address.dart';
 import '../../../models/order.dart';
 import '../../../models/product.dart';
+import '../../../models/restaurant.dart';
 import '../../../models/user.dart';
 import '../../shared/client_personal_info_sheet.dart';
 import '../carrito/cart.dart';
@@ -23,6 +24,7 @@ import '../direcciones/address_repository.dart';
 import '../direcciones/addresses_screen.dart';
 import '../home/home_screen.dart';
 import '../restaurante/restaurant_detail_repository.dart';
+import '../restaurante/restaurant_detail_screen.dart';
 import 'home_orders.dart';
 import 'order_repository.dart';
 import 'order_sent_screen.dart';
@@ -67,6 +69,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   bool _closed = false;
   int _feeVersion = 0;
 
+  /// Llega con la tarifa: es la foto y el tiempo de arriba, y la carta a la
+  /// que vuelve «Agregar más platos».
+  Restaurant? _restaurant;
+
+  /// Con cuánto va a pagar. null = exacto.
+  String? _cash;
+  bool _customCash = false;
+  final TextEditingController _cashController = TextEditingController();
+
   /// Dónde está la persona, para avisarle si la dirección le queda lejos. Se
   /// busca al abrir, para no hacerla esperar al pedir.
   final Future<Place> _here = LocationService().current(ask: false);
@@ -93,6 +104,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   void dispose() {
     _tipController.dispose();
+    _cashController.dispose();
     _notesController.dispose();
     _scroll.dispose();
     super.dispose();
@@ -117,6 +129,32 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               Money.toCents(_tipController.text.trim().replaceAll(',', '.')),
             )
           : _selectedTip);
+
+  String? get _cashWith {
+    if (_pending case final pending?) return pending.cashWith;
+    if (!_customCash) return _cash;
+    final value = _cashController.text.trim().replaceAll(',', '.');
+    return RegExp(r'^\d{1,6}(?:\.\d{1,2})?$').hasMatch(value)
+        ? Money.fromCents(Money.toCents(value))
+        : null;
+  }
+
+  /// Si al agregar platos el billete elegido ya no alcanza, se dice: cambiarlo
+  /// solo haría que el motorista llegue sin vuelto.
+  String? get _cashError {
+    if (_pending != null || _deliveryFee == null) return null;
+    final cash = _cashWith;
+    if (cash == null) {
+      return _customCash
+          ? 'Escribí el monto en números, como 20 o 20.50.'
+          : null;
+    }
+    final change = Money.toCents(cash) - Money.toCents(_total);
+    if (change < 0) return 'Con \$$cash no alcanza para \$$_total.';
+    return change > Money.maxChange
+        ? 'El motorista lleva hasta \$${Money.fromCents(Money.maxChange)} de vuelto.'
+        : null;
+  }
 
   @override
   void initState() {
@@ -144,6 +182,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           _guest = true;
           _loading = false;
         });
+        await _resolveFee(null);
         return;
       }
       final ApiClient api = await _session.client();
@@ -196,9 +235,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         _feeReady = selected == null;
       });
 
-      if (selected != null) {
-        await _resolveFee(selected, refreshPrices: refreshPrices);
-      }
+      await _resolveFee(selected, refreshPrices: refreshPrices);
     } on ApiException catch (error) {
       if (!mounted) {
         return;
@@ -221,8 +258,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   /// Y de paso resuelve la otra pregunta: si la tarifa vuelve null, esa
   /// direccion queda FUERA de toda zona de reparto, y hay que decirlo antes
   /// de dejar confirmar.
+  ///
+  /// Sin dirección (o sin cuenta) no hay tarifa, pero sí la foto y la carta.
   Future<void> _resolveFee(
-    Address address, {
+    Address? address, {
     bool refreshPrices = false,
   }) async {
     final version = ++_feeVersion;
@@ -241,8 +280,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       final RestaurantDetail detail =
           await RestaurantDetailRepository(ApiClient()).load(
             restaurantId,
-            latitude: address.latitude,
-            longitude: address.longitude,
+            latitude: address?.latitude,
+            longitude: address?.longitude,
           );
 
       if (!mounted || version != _feeVersion) {
@@ -260,7 +299,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (!mounted || version != _feeVersion) return;
 
       setState(() {
-        _deliveryFee = detail.restaurant.deliveryFee;
+        _restaurant = detail.restaurant;
+        _deliveryFee = address == null ? null : detail.restaurant.deliveryFee;
         _closed = !detail.restaurant.isOpen;
         _feeReady = true;
         _menu = detail.categories
@@ -483,6 +523,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     if (_sending ||
         _tipError != null ||
+        _cashError != null ||
         repository == null ||
         (_pending == null &&
             (address == null || cart.isEmpty || _deliveryFee == null))) {
@@ -510,6 +551,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         setState(() {
           _selectedTip = original.tipAmount;
           _customTip = false;
+          _cash = original.cashWith;
+          _customCash = false;
           _pending = null;
           _sending = false;
         });
@@ -533,6 +576,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             address: address!,
             deliveryFee: _deliveryFee!,
             tipAmount: _tipAmount,
+            cashWith: _cashWith,
             notes: _notesController.text.trim().isEmpty
                 ? null
                 : _notesController.text.trim(),
@@ -637,6 +681,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         !_loading &&
         !_sending &&
         _tipError == null &&
+        _cashError == null &&
         _repository != null &&
         (_pending != null ||
             (!_closed &&
@@ -671,7 +716,36 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     ];
     final items = _CheckoutSection(
       children: <Widget>[
-        _SectionTitle(cart.restaurantName ?? 'Tus platos'),
+        Row(
+          children: [
+            CheckoutThumbnail(_restaurant?.logoUrl, size: 44),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    cart.restaurantName ?? 'Tus platos',
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (_restaurant case final restaurant?)
+                    Text(
+                      _closed
+                          ? 'Cerrado en este momento'
+                          : 'Preparación ${restaurant.preparationTimeLabel}',
+                      style: const TextStyle(
+                        color: AppTheme.inkMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
         for (final CartItem item in cart.items)
           CartItemLine(
             item: item,
@@ -684,9 +758,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             children: [
-              if (widget.canAddMore)
+              if (widget.canAddMore || _restaurant != null)
                 TextButton.icon(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () {
+                    if (widget.canAddMore) return Navigator.of(context).pop();
+                    // Sin dirección, el mismo lugar que usa el Inicio: así la
+                    // carta muestra el envío.
+                    final visit = ref.read(homeVisitProvider);
+                    final place =
+                        visit.picked ?? visit.gps ?? LocationService.fallback;
+                    Navigator.of(context).pop(
+                      RestaurantDetailScreen(
+                        restaurant: _restaurant!,
+                        latitude: _address?.latitude ?? place.latitude,
+                        longitude: _address?.longitude ?? place.longitude,
+                      ),
+                    );
+                  },
                   icon: const Icon(Icons.add_rounded, size: 20),
                   label: const Text('Agregar más platos'),
                 ),
@@ -721,6 +809,113 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ],
         ),
     ];
+    final cash = _cashWith;
+    final change = Money.change(cash, _total);
+    // El billete elegido se queda a la vista aunque cambie el total.
+    final bills = {
+      ...const ['5.00', '10.00', '20.00', '50.00', '100.00']
+          .where((bill) {
+            final change = Money.toCents(bill) - Money.toCents(_total);
+            return change > 0 && change <= Money.maxChange;
+          })
+          .take(2),
+      if (!_customCash) ?cash,
+    }.toList()..sort((a, b) => Money.toCents(a).compareTo(Money.toCents(b)));
+    final payment = _CheckoutSection(
+      children: [
+        const Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _SectionTitle('Pago'),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Icon(
+                  Icons.payments_outlined,
+                  size: 20,
+                  color: AppTheme.success,
+                ),
+                Flexible(
+                  child: Text(
+                    'Efectivo al recibir',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const Text(
+          '¿Con cuánto vas a pagar?',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            _AmountChip(
+              label: 'Exacto',
+              selected: !_customCash && cash == null,
+              onTap: locked
+                  ? null
+                  : () => setState(() {
+                      _cash = null;
+                      _customCash = false;
+                    }),
+            ),
+            for (final bill in bills)
+              _AmountChip(
+                label: '\$${bill.replaceFirst('.00', '')}',
+                selected: !_customCash && cash == bill,
+                onTap: locked
+                    ? null
+                    : () => setState(() {
+                        _cash = bill;
+                        _customCash = false;
+                      }),
+              ),
+            _AmountChip(
+              label: 'Otro',
+              selected: _customCash,
+              onTap: locked ? null : () => setState(() => _customCash = true),
+            ),
+          ],
+        ),
+        if (_customCash && _pending == null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            key: const ValueKey('checkout-cash'),
+            controller: _cashController,
+            enabled: !_sending,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'Con cuánto vas a pagar',
+              prefixText: '\$ ',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+        const SizedBox(height: 10),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            _cashError ??
+                (change == null
+                    ? 'Tené listos \$$_total.'
+                    : 'El motorista llevará \$$change de vuelto.'),
+            style: TextStyle(
+              color: _cashError == null
+                  ? AppTheme.inkMuted
+                  : AppTheme.coralDeep,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ],
+    );
     final delivery = <Widget>[
       if (!_guest) ...[
         _CheckoutSection(
@@ -744,6 +939,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
           ],
         ),
+        if (_deliveryFee != null) payment,
         _CheckoutSection(
           children: <Widget>[
             const _SectionTitle('Propina al motorista'),
@@ -757,38 +953,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               runSpacing: 4,
               children: [
                 for (final amount in [...tipPresets, null])
-                  ChoiceChip(
-                    showCheckmark: false,
-                    backgroundColor: Colors.white,
-                    selectedColor: AppTheme.ink,
-                    disabledColor: AppTheme.fill,
-                    side: const BorderSide(color: Color(0xFFDADDE1)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    labelStyle: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: WidgetStateColor.resolveWith(
-                        (states) =>
-                            states.contains(WidgetState.selected) &&
-                                !states.contains(WidgetState.disabled)
-                            ? Colors.white
-                            : AppTheme.ink,
-                      ),
-                    ),
-                    label: Text(switch (amount) {
+                  _AmountChip(
+                    label: switch (amount) {
                       null => 'Otro monto',
                       '0.00' => 'Sin propina',
                       _ => '\$$amount',
-                    }),
+                    },
                     selected: amount == null
                         ? _customTip ||
                               (_pending != null &&
                                   !tipPresets.contains(_tipAmount))
                         : !_customTip && _tipAmount == amount,
-                    onSelected: locked
+                    onTap: locked
                         ? null
-                        : (_) => setState(() {
+                        : () => setState(() {
                             _customTip = amount == null;
                             if (amount != null) {
                               _selectedTip = amount;
@@ -930,6 +1108,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 Text(
                   _address != null && !_feeReady
                       ? 'Calculando el envío…'
+                      : _cashError != null
+                      ? _cashError!
                       : _closed
                       ? '${cart.restaurantName ?? 'El restaurante'} está cerrado en este momento. Tu carrito queda guardado para cuando abra.'
                       : _error != null
@@ -1184,6 +1364,42 @@ class _AddressCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Un monto para elegir: la propina o el billete.
+class _AmountChip extends StatelessWidget {
+  const _AmountChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => ChoiceChip(
+    showCheckmark: false,
+    backgroundColor: Colors.white,
+    selectedColor: AppTheme.ink,
+    disabledColor: AppTheme.fill,
+    side: const BorderSide(color: Color(0xFFDADDE1)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    labelStyle: TextStyle(
+      fontWeight: FontWeight.w700,
+      color: WidgetStateColor.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) &&
+                !states.contains(WidgetState.disabled)
+            ? Colors.white
+            : AppTheme.ink,
+      ),
+    ),
+    label: Text(label),
+    selected: selected,
+    onSelected: onTap == null ? null : (_) => onTap!(),
+  );
 }
 
 /// Otro plato del mismo restaurante, para sumarlo con un toque.

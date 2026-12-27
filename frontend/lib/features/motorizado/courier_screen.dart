@@ -542,6 +542,7 @@ class _CourierScreenState extends State<CourierScreen>
         title: '¿Marcar el pedido #${order.id} como entregado?',
         message:
             'Se cobra \$${order.total} en efectivo al cliente. '
+            '${order.change == null ? '' : 'Si paga con \$${order.cashWith}, dale \$${order.change} de vuelto. '}'
             'Después no se puede deshacer.',
         actionLabel: 'Entregado',
       );

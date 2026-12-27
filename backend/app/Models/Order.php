@@ -28,6 +28,9 @@ class Order extends Model
 
     public const CANCELLED_WITHOUT_COURIER = 'No encontramos motorista a tiempo.';
 
+    /** El vuelto más grande que se le pide a un motorista. La app avisa con el mismo tope (Money.maxChange). */
+    public const MAX_CHANGE = '50.00';
+
     /**
      * Lo que se espera a un motorista con la comida lista: a los 2½ minutos se
      * insiste a los motoristas, a los 5 se avisa al cliente y al panel, y a los
@@ -95,6 +98,7 @@ class Order extends Model
             'platform_fee' => 'decimal:2',
             'total' => 'decimal:2',
             'tip_amount' => 'decimal:2',
+            'cash_with' => 'decimal:2',
 
             // Las coordenadas de la copia, para pintar el punto en el mapa.
             'delivery_latitude' => 'float',

@@ -213,4 +213,47 @@ class OrderTipTest extends TestCase
         $this->postJson('/api/orders', $payload + ['tip_amount' => '100.00'])->assertCreated()
             ->assertJsonPath('order.total', '106.00');
     }
+
+    public function test_cash_with_must_cover_the_total_and_reaches_courier_and_panel(): void
+    {
+        // El total es 6.00: 4.00 del plato y 2.00 del envío.
+        foreach (['5.99', '56.01', '1000', '-20', 'abc', '20.123', 20] as $cash) {
+            $this->postJson('/api/orders', $this->payload + ['cash_with' => $cash])
+                ->assertUnprocessable()->assertJsonValidationErrors('cash_with');
+        }
+        $this->assertDatabaseCount('orders', 0);
+
+        $id = $this->postJson('/api/orders', $this->payload + ['cash_with' => '20.00'])->assertCreated()
+            ->assertJsonPath('order.cash_with', '20.00')->assertJsonPath('order.total', '6.00')->json('order.id');
+        // El reintento conserva lo que se confirmó.
+        $this->postJson('/api/orders', $this->payload + ['cash_with' => '50.00'])->assertOk()
+            ->assertJsonPath('order.cash_with', '20.00');
+
+        \App\Models\Order::query()->update(['status' => 'ready']);
+        Sanctum::actingAs(User::query()->where('role', 'courier')->firstOrFail());
+        $this->getJson('/api/courier/orders/available?latitude=14.1&longitude=-89.1')->assertOk()
+            ->assertJsonPath('orders.0.cash_with', '20.00');
+
+        // La cocina no lo recibe; el mismo dueño, cuando es el cliente, sí.
+        $owner = \App\Models\Restaurant::findOrFail($this->payload['restaurant_id'])->user;
+        Sanctum::actingAs($owner);
+        $this->assertArrayNotHasKey('cash_with',
+            $this->getJson('/api/restaurant/orders')->assertOk()->assertJsonPath('orders.0.id', $id)->json('orders.0'));
+        \App\Models\Order::query()->update(['user_id' => $owner->id]);
+        $this->getJson("/api/orders/{$id}")->assertOk()->assertJsonPath('order.cash_with', '20.00');
+
+        $this->actingAs(User::factory()->admin()->create(), 'web')->get(route('admin.orders.show', $id))
+            ->assertOk()->assertSee('Paga con $20.00')->assertSee('Vuelto $14.00');
+    }
+
+    public function test_the_largest_change_is_allowed(): void
+    {
+        $this->postJson('/api/orders', $this->payload + ['cash_with' => '56'])->assertCreated()
+            ->assertJsonPath('order.cash_with', '56.00');
+    }
+
+    public function test_without_cash_with_the_order_is_exact(): void
+    {
+        $this->postJson('/api/orders', $this->payload)->assertCreated()->assertJsonPath('order.cash_with', null);
+    }
 }

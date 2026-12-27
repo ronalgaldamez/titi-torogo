@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme.dart';
 import '../pedido/checkout_screen.dart';
+import '../restaurante/restaurant_detail_screen.dart';
 import 'cart.dart';
 import 'cart_provider.dart';
 
@@ -13,12 +14,20 @@ Future<void> openCheckout(
   required bool canAddMore,
   VoidCallback? onLogin,
 }) async {
-  final login = await Navigator.of(context).push<bool>(
-    MaterialPageRoute<bool>(
+  final navigator = Navigator.of(context);
+  var result = await navigator.push<Object>(
+    MaterialPageRoute<Object>(
       builder: (_) => CheckoutScreen(canAddMore: canAddMore),
     ),
   );
-  if (login != true || !context.mounted) return;
+  // «Agregar más platos» sin la carta detrás: el carrito devuelve la carta.
+  if (result is RestaurantDetailScreen) {
+    final menu = result;
+    result = await navigator.push<Object>(
+      MaterialPageRoute<Object>(builder: (_) => menu),
+    );
+  }
+  if (result != true || !context.mounted) return;
   onLogin == null ? Navigator.of(context).pop(true) : onLogin();
 }
 
