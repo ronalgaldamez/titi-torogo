@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_map/flutter_map.dart' show LatLngBounds;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -116,8 +115,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Future<void> _pickPlace([Place? start]) async {
-    final Place? place = await PlacePickerScreen.open(context, start ?? _place);
+  Future<void> _pickPlace({bool outside = false}) async {
+    final Place? place = await PlacePickerScreen.open(
+      context,
+      // Desde afuera habria que arrastrar el mapa lejos: abre en la zona. Pero
+      // el punto que ya marco se respeta: quizas solo quiere moverlo un poco.
+      outside && _visit.picked == null ? LocationService.fallback : _place,
+    );
     if (place == null || !mounted) return;
     _visit.picked = place;
     await _reload();
@@ -357,25 +361,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         final HomeData data = snapshot.data!;
 
         if (data.isOutsideCoverage) {
-          // El mapa abre en la zona: desde afuera habria que arrastrarlo lejos.
-          Future<void> pickInZone() {
-            if (data.coverage.isEmpty) return _pickPlace();
-            final zone = LatLngBounds.fromPoints(data.coverage.first).center;
-            return _pickPlace(
-              Place(
-                latitude: zone.latitude,
-                longitude: zone.longitude,
-                isReal: false,
-              ),
-            );
-          }
-
-          if (isWide(context) && data.coverage.isNotEmpty) {
+          if (isWide(context)) {
             return _OutsideZone(
               place: _place,
               picked: _visit.picked != null,
-              coverage: data.coverage,
-              onPick: pickInZone,
+              onPick: () => _pickPlace(outside: true),
             );
           }
           return _MessageState(
@@ -385,7 +375,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 'Estamos empezando en esta zona. '
                 'Pronto vamos a cubrir más lugares.',
             action: 'Marcar en el mapa',
-            onRetry: pickInZone,
+            onRetry: () => _pickPlace(outside: true),
           );
         }
 
@@ -1071,36 +1061,35 @@ class _SkeletonBlock extends StatelessWidget {
   }
 }
 
-/// Pantalla completa de error o de aviso, con boton para reintentar.
-/// En computadora, fuera de la zona: el mapa muestra hasta dónde se entrega.
+/// En computadora, fuera de la zona: el mapa muestra por dónde se entrega.
+///
+/// Sin el contorno: hasta dónde llega la zona es privado.
 class _OutsideZone extends StatelessWidget {
   const _OutsideZone({
     required this.place,
     required this.picked,
-    required this.coverage,
     required this.onPick,
   });
 
   final Place place;
   final bool picked;
-  final List<List<LatLng>> coverage;
   final VoidCallback onPick;
 
   @override
   Widget build(BuildContext context) {
     final here = LatLng(place.latitude, place.longitude);
-    // Al pie de cada zona, para que el letrero no la tape.
-    final zones = [
-      for (final area in coverage)
-        LatLng(
-          LatLngBounds.fromPoints(area).south,
-          LatLngBounds.fromPoints(area).center.longitude,
-        ),
-    ];
-    // Desde muy lejos, juntar los dos en el mapa dejaria la zona invisible.
-    final near = zones.any(
-      (zone) => const Distance().as(LengthUnit.Kilometer, here, zone) < 250,
+    // shortcut: una sola zona, la del Mall del Sol; con otra, que el servidor
+    // mande un punto de cada una.
+    final zone = MapPoint(
+      latitude: LocationService.fallback.latitude,
+      longitude: LocationService.fallback.longitude,
+      icon: Icons.two_wheeler_rounded,
+      color: AppTheme.coralDeep,
+      label: 'Aquí sí entregamos',
     );
+    // Desde muy lejos, juntar los dos en el mapa no le dice nada a nadie.
+    final near =
+        const Distance().as(LengthUnit.Kilometer, here, zone.latLng) < 250;
     return Padding(
       padding: pageSides(context) + const EdgeInsets.symmetric(vertical: 24),
       child: Row(
@@ -1123,7 +1112,7 @@ class _OutsideZone extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Por ahora entregamos en la zona marcada en el mapa. '
+                    'Por ahora entregamos por el Mall del Sol y alrededores. '
                     'Si tu pedido va para allá, marcá el lugar.',
                     style: TextStyle(
                       color: AppTheme.inkMuted,
@@ -1150,8 +1139,9 @@ class _OutsideZone extends StatelessWidget {
               builder: (context, box) => TorogoMap(
                 height: box.maxHeight,
                 radius: 26,
-                fitPoints: true,
-                areas: coverage,
+                fitPoints: near,
+                center: zone,
+                zoom: 12,
                 points: [
                   if (near)
                     MapPoint(
@@ -1161,14 +1151,7 @@ class _OutsideZone extends StatelessWidget {
                       color: AppTheme.navy,
                       label: picked ? 'Tu punto' : 'Estás aquí',
                     ),
-                  for (final zone in zones)
-                    MapPoint(
-                      latitude: zone.latitude,
-                      longitude: zone.longitude,
-                      icon: Icons.two_wheeler_rounded,
-                      color: AppTheme.coralDeep,
-                      label: 'Aquí sí entregamos',
-                    ),
+                  zone,
                 ],
               ),
             ),
@@ -1179,6 +1162,7 @@ class _OutsideZone extends StatelessWidget {
   }
 }
 
+/// Pantalla completa de error o de aviso, con boton para reintentar.
 class _MessageState extends StatelessWidget {
   const _MessageState({
     required this.icon,

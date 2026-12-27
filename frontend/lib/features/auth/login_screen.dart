@@ -199,36 +199,39 @@ class _LoginScreenState extends State<LoginScreen> {
           colors: [Color(0x000F0A06), Color(0xCC0F0A06)],
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _registering
-                ? 'Tu comida,\nhasta la puerta.'
-                : 'Pedí cerca.\nComé rico.',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 44,
-              height: 1.1,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1.4,
+      // Se encoge si no cabe: una tablet baja con el teclado abierto.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _registering
+                  ? 'Tu comida,\nhasta la puerta.'
+                  : 'Pedí cerca.\nComé rico.',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 44,
+                height: 1.1,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1.4,
+              ),
             ),
-          ),
-          if (_registering)
-            for (final (icon, text) in const [
-              (Icons.storefront_outlined, 'Pedí a los negocios de tu zona'),
-              (Icons.place_outlined, 'Seguí tu pedido en el mapa'),
-              (Icons.payments_outlined, 'Pagá en efectivo al recibir'),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Row(
-                  children: [
-                    Icon(icon, color: AppTheme.brandYellow, size: 22),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
+            if (_registering)
+              for (final (icon, text) in const [
+                (Icons.storefront_outlined, 'Pedí a los negocios de tu zona'),
+                (Icons.place_outlined, 'Seguí tu pedido en el mapa'),
+                (Icons.payments_outlined, 'Pagá en efectivo al recibir'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, color: AppTheme.brandYellow, size: 22),
+                      const SizedBox(width: 12),
+                      Text(
                         text,
                         style: const TextStyle(
                           color: Colors.white,
@@ -236,11 +239,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-        ],
+          ],
+        ),
       ),
     ),
   );

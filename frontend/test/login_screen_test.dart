@@ -77,6 +77,12 @@ void main() {
       expect(sent?['password_confirmation'], 'clave1234');
       expect(find.text('Probá otra vez.'), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      // Tablet baja con el teclado abierto: el texto de la foto se encoge.
+      tester.view.physicalSize = const Size(1024, 600);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       semantics.dispose();
     },
   );

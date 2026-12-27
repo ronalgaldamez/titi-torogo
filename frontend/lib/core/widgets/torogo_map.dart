@@ -54,7 +54,6 @@ class MapPoint {
 class TorogoMap extends StatelessWidget {
   const TorogoMap({
     required this.points,
-    this.areas = const [],
     this.center,
     this.zoom = 15,
     this.height = 220,
@@ -67,9 +66,6 @@ class TorogoMap extends StatelessWidget {
 
   /// Los puntos a pintar, en cualquier orden.
   final List<MapPoint> points;
-
-  /// Contornos para sombrear, como la zona de reparto. Entran en [fitPoints].
-  final List<List<LatLng>> areas;
 
   /// Donde arranca la camara. Si no se pasa, se usa el primer punto.
   final MapPoint? center;
@@ -91,20 +87,19 @@ class TorogoMap extends StatelessWidget {
   static CameraFit fit(
     List<MapPoint> points, [
     EdgeInsets inset = EdgeInsets.zero,
-    List<List<LatLng>> areas = const [],
-  ]) => CameraFit.coordinates(
-    coordinates: [
-      for (final point in points) point.latLng,
-      for (final area in areas) ...area,
-    ],
-    padding:
-        (points.any((point) => point.label != null)
-            ? const EdgeInsets.symmetric(horizontal: 100, vertical: 72)
-            : const EdgeInsets.all(40)) +
-        inset,
-    minZoom: areas.isEmpty ? 11 : 6,
-    maxZoom: 16,
-  );
+  ]) {
+    final labeled = points.any((point) => point.label != null);
+    return CameraFit.coordinates(
+      coordinates: [for (final point in points) point.latLng],
+      padding:
+          (labeled
+              ? const EdgeInsets.symmetric(horizontal: 100, vertical: 72)
+              : const EdgeInsets.all(40)) +
+          inset,
+      minZoom: labeled ? 6 : 11,
+      maxZoom: 16,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -132,9 +127,7 @@ class TorogoMap extends StatelessWidget {
             // El encuadre se calcula antes de armar el mapa: con
             // initialCameraFit pide los mosaicos dos veces y queda gris hasta
             // que alguien lo mueve.
-            final camera = fitPoints
-                ? fit(points, inset, areas).fit(start)
-                : start;
+            final camera = fitPoints ? fit(points, inset).fit(start) : start;
             return FlutterMap(
               mapController: controller,
               options: MapOptions(
@@ -153,18 +146,6 @@ class TorogoMap extends StatelessWidget {
                   userAgentPackageName: 'com.yerbadigital.torogo',
                   maxZoom: 19,
                 ),
-                if (areas.isNotEmpty)
-                  PolygonLayer(
-                    polygons: [
-                      for (final area in areas)
-                        Polygon(
-                          points: area,
-                          color: AppTheme.coral.withValues(alpha: .15),
-                          borderColor: AppTheme.coralDeep,
-                          borderStrokeWidth: 3,
-                        ),
-                    ],
-                  ),
                 MarkerLayer(
                   markers: <Marker>[
                     for (final MapPoint point in points)
