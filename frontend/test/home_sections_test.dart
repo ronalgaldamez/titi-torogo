@@ -13,11 +13,16 @@ import 'package:torogo/core/theme.dart';
 import 'package:torogo/core/widgets/food_category_icon.dart';
 import 'package:torogo/features/cliente/carrito/cart_provider.dart';
 import 'package:torogo/features/cliente/home/categories_screen.dart';
+import 'package:torogo/features/cliente/home/home_repository.dart';
 import 'package:torogo/features/cliente/home/home_screen.dart';
+import 'package:torogo/features/cliente/home/offers_screen.dart';
 import 'package:torogo/features/cliente/home/widgets/home_sections.dart';
+import 'package:torogo/features/cliente/home/widgets/offer_card.dart';
 import 'package:torogo/features/cliente/home/widgets/restaurant_card.dart';
 import 'package:torogo/features/cliente/pedido/checkout_screen.dart';
 import 'package:torogo/models/food_category.dart';
+import 'package:torogo/models/product.dart';
+import 'package:torogo/models/restaurant.dart';
 
 Map<String, dynamic> _place(int id, String name, {bool open = true}) => {
   'id': id,
@@ -72,6 +77,7 @@ void main() {
   late bool ordersFail;
   late List<String> asked;
   late bool localOpen;
+  late List<Map<String, dynamic>> offers;
   Completer<void>? slowMenu;
   late ProviderContainer container;
 
@@ -80,6 +86,7 @@ void main() {
     delivered = [];
     ordersFail = false;
     localOpen = true;
+    offers = [];
     slowMenu = null;
     asked = [];
   });
@@ -200,6 +207,7 @@ void main() {
           {'id': 1, 'name': 'Pupusas'},
           {'id': 2, 'name': 'Pizza'},
         ],
+        'offers': offers,
         'restaurants': [
           _place(1, 'Local 1'),
           _place(2, 'Local 2'),
@@ -208,6 +216,139 @@ void main() {
       });
     }
     return json({'message': 'x'}, 404);
+  });
+
+  Map<String, dynamic> offer(
+    int id,
+    int restaurant,
+    String price, {
+    Duration left = const Duration(days: 3),
+  }) => {
+    'restaurant_id': restaurant,
+    'product': {
+      'id': id,
+      'name': 'Oferta $id',
+      'price': price,
+      'regular_price': '3.00',
+      'sale_price': price,
+      'offer_enabled': true,
+      'offer_ends_at': DateTime.now().add(left).toUtc().toIso8601String(),
+      'is_available': true,
+      'sort_order': 0,
+    },
+  };
+
+  test('La oferta dice hasta cuándo vale', () {
+    final now = DateTime(2026, 12, 27, 15);
+    expect(offerEnds(DateTime(2026, 12, 27, 21), now), 'Hasta 9:00 PM');
+    expect(offerEnds(DateTime(2026, 12, 28), now), 'Hasta 12:00 AM');
+    expect(offerEnds(DateTime(2026, 12, 30, 10), now), 'Hasta 30/12');
+    expect(offerEnds(DateTime(2026, 12, 31), now), 'Hasta 30/12');
+  });
+
+  for (final (width, scale) in [(320.0, 1.3), (320.0, 2.0), (390.0, 2.0)]) {
+    testWidgets('Con letra x$scale en $width la hora no tapa el descuento', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final now = DateTime.now();
+      final local = Restaurant.fromJson(_place(1, 'Local 1'));
+      final json = offer(21, 1, '2.00')['product'] as Map<String, dynamic>;
+      json['offer_ends_at'] = DateTime(
+        now.year,
+        now.month,
+        now.day + 1,
+      ).toUtc().toIso8601String();
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: OffersScreen(
+              data: HomeData(
+                zone: null,
+                restaurants: [local],
+                offers: [(restaurant: local, product: Product.fromJson(json))],
+              ),
+              onOpen: (_) {},
+              onLogin: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.text('Hasta 12:00 AM')).top,
+        greaterThan(tester.getRect(find.text('-33%')).bottom + 8),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('Un local pone tres ofertas en el Inicio como mucho', () {
+    HomeOffer from(int id, int restaurant) => (
+      restaurant: Restaurant.fromJson(_place(restaurant, 'Local')),
+      product: Product.fromJson(
+        offer(id, restaurant, '2.00')['product'] as Map<String, dynamic>,
+      ),
+    );
+    final shown = homeOffers([
+      for (var id = 1; id <= 12; id++) from(id, 1),
+      from(20, 2),
+    ]);
+    expect(shown.map((o) => o.product.id), [1, 2, 3, 20]);
+  });
+
+  testWidgets('«Ofertas de hoy» sale solo si hay, y sin las que vencieron', (
+    tester,
+  ) async {
+    final client = server();
+    await http.runWithClient(() async {
+      await open(tester, signedIn: false);
+      expect(find.text('Ofertas de hoy'), findsNothing);
+      await close(tester);
+
+      // La del servidor viene por descuento; el Local 1 es el más cercano.
+      offers = [
+        offer(21, 2, '2.00'),
+        offer(22, 1, '2.70'),
+        offer(23, 1, '1.00', left: const Duration(minutes: -1)),
+      ];
+      await open(tester, signedIn: false, textScale: 2);
+      expect(tester.takeException(), isNull);
+      expect(find.text('-33%'), findsOneWidget);
+      expect(find.text('-10%'), findsOneWidget);
+      expect(find.text('Oferta 23'), findsNothing);
+
+      // Con un filtro puesto se ve solo lo filtrado.
+      await tester.tap(find.text('Pupusas').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Ofertas de hoy'), findsNothing);
+      await tester.tap(find.text('Todas'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ver todas').last);
+      await tester.pumpAndSettle();
+      double x(int id) =>
+          tester.getTopLeft(find.byKey(ValueKey('offer-$id'))).dx;
+      expect(x(21), lessThan(x(22)));
+      await tester.tap(find.text('Más cerca'));
+      await tester.pumpAndSettle();
+      expect(x(22), lessThan(x(21)));
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const ValueKey('offer-22')));
+      await tester.pumpAndSettle();
+      expect(asked.last, contains('/restaurants/1'));
+      await close(tester);
+    }, () => client);
   });
 
   testWidgets('La tira sigue al pedido en curso y se va cuando termina', (

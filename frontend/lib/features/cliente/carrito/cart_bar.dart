@@ -192,3 +192,23 @@ class CartBar extends ConsumerWidget {
     );
   }
 }
+
+/// El carrito en la barra de la computadora.
+class CartButton extends ConsumerWidget {
+  const CartButton({required this.onLogin, super.key});
+
+  final VoidCallback? onLogin;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.watch(cartProvider);
+    if (cart.isEmpty) return const SizedBox.shrink();
+    return FilledButton.icon(
+      style: FilledButton.styleFrom(backgroundColor: AppTheme.ink),
+      onPressed: () =>
+          openCheckout(context, canAddMore: false, onLogin: onLogin),
+      icon: const Icon(AppIcons.cart, size: 20),
+      label: Text('${cart.totalUnits} · \$${cart.subtotal}'),
+    );
+  }
+}

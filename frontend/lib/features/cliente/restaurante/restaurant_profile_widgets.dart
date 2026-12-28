@@ -4,6 +4,7 @@ import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../../../models/product.dart';
 import '../../../models/restaurant.dart';
+import '../home/widgets/restaurant_card.dart';
 
 /// Portada grande con el logo montado sobre la hoja blanca. Vive dentro de la
 /// barra que se encoge al bajar, por eso todo se ancla desde abajo.
@@ -320,9 +321,17 @@ class RestaurantPhotoRow extends StatelessWidget {
                 children: [
                   Stack(
                     children: [
-                      _ProductPhoto(product: product, size: 220, height: 200),
+                      ProductPhoto(product: product, size: 220, height: 200),
                       if (product.hasDiscount)
-                        const Positioned(top: 10, left: 10, child: _OfferTag()),
+                        const Positioned(
+                          top: 10,
+                          left: 10,
+                          child: PhotoTag(
+                            'Oferta',
+                            background: AppTheme.coralDeep,
+                            color: Colors.white,
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -343,29 +352,6 @@ class RestaurantPhotoRow extends StatelessWidget {
             ),
           ),
       ],
-    ),
-  );
-}
-
-class _OfferTag extends StatelessWidget {
-  const _OfferTag();
-
-  @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(
-      color: AppTheme.coralDeep,
-      borderRadius: BorderRadius.all(Radius.circular(8)),
-    ),
-    child: Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Text(
-        'Oferta',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
     ),
   );
 }
@@ -441,7 +427,7 @@ class RestaurantProductList extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
-            _ProductPhoto(product: product, size: 104, height: 104),
+            ProductPhoto(product: product, size: 104, height: 104),
           ],
         ),
       ),
@@ -482,15 +468,19 @@ class ProductPrice extends StatelessWidget {
   );
 }
 
-class _ProductPhoto extends StatelessWidget {
-  const _ProductPhoto({
+/// La foto del plato, con el «+» si al tocarla se puede agregar.
+class ProductPhoto extends StatelessWidget {
+  const ProductPhoto({
     required this.product,
     required this.size,
     required this.height,
+    this.canAdd = true,
+    super.key,
   });
   final Product product;
   final double size;
   final double height;
+  final bool canAdd;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -511,26 +501,27 @@ class _ProductPhoto extends StatelessWidget {
                 )
               : _placeholder(),
         ),
-        Positioned(
-          right: 6,
-          bottom: 6,
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x29000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
+        if (canAdd)
+          Positioned(
+            right: 6,
+            bottom: 6,
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x29000000),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Icon(AppIcons.add, size: 20, color: AppTheme.ink),
             ),
-            child: const Icon(AppIcons.add, size: 20, color: AppTheme.ink),
           ),
-        ),
       ],
     ),
   );

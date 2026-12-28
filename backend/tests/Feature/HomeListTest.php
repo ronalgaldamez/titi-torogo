@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,46 @@ class HomeListTest extends TestCase
             array_column($rows, 'is_open', 'name'),
         );
         $this->assertCount(2, $rows);
+    }
+
+    public function test_home_lists_only_the_offers_a_customer_can_order_now(): void
+    {
+        DB::table('delivery_zones')->insert([
+            'name' => 'Zona', 'polygon' => json_encode(['type' => 'Polygon',
+                'coordinates' => [[[-90, 14], [-89, 14], [-89, 15], [-90, 15], [-90, 14]]]]),
+            'courier_fee' => '1.50', 'platform_fee' => '0.50', 'is_active' => true,
+        ]);
+        $open = $this->restaurant('Abierto', open: true);
+        $offer = function (string $name, int $restaurant, string $sale = '3.00', array $changes = []): int {
+            $category = DB::table('menu_categories')->insertGetId(['restaurant_id' => $restaurant, 'name' => $name]);
+            $product = (new Product)->forceFill([...[
+                'restaurant_id' => $restaurant, 'menu_category_id' => $category, 'name' => $name, 'price' => '4.00',
+                'sale_price' => $sale, 'offer_enabled' => true, 'is_available' => true,
+                'offer_starts_at' => now()->subHour(), 'offer_ends_at' => now()->addHour(),
+            ], ...$changes]);
+            $product->save();
+
+            return $product->id;
+        };
+        $small = $offer('Poco descuento', $open);
+        $big = $offer('Mucho descuento', $open, '1.00');
+        $offer('Vencida', $open, changes: ['offer_ends_at' => now()->subMinute()]);
+        $offer('Todavía no empieza', $open, changes: ['offer_starts_at' => now()->addMinute()]);
+        $offer('Apagada', $open, changes: ['offer_enabled' => false]);
+        $offer('Agotada', $open, changes: ['is_available' => false]);
+        $offer('Sin categoría', $open, changes: ['menu_category_id' => null]);
+        $offer('Local cerrado', $this->restaurant('Cerrado', open: false));
+        $offer('Local apagado', $this->restaurant('Apagado', open: true, active: false));
+
+        $url = '/api/restaurants?latitude=14.2&longitude=-89.2';
+        $offers = $this->getJson($url)->assertOk()->json('offers');
+
+        $this->assertSame([$big, $small], array_column(array_column($offers, 'product'), 'id'));
+        $this->assertSame([$open, $open], array_column($offers, 'restaurant_id'));
+        $this->assertSame(['1.00', '4.00'], [$offers[0]['product']['price'], $offers[0]['product']['regular_price']]);
+
+        $this->travel(61)->minutes();
+        $this->getJson($url)->assertOk()->assertJsonPath('offers', []);
     }
 
     public function test_customer_can_ask_only_for_the_last_orders(): void

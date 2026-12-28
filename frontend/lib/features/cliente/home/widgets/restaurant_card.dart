@@ -131,13 +131,13 @@ class RestaurantFeatureCard extends StatelessWidget {
                       Positioned(
                         left: 10,
                         bottom: 10,
-                        child: _Tag(restaurant.preparationTimeLabel),
+                        child: PhotoTag(restaurant.preparationTimeLabel),
                       ),
                       if (restaurant.isBusy)
                         const Positioned(
                           left: 10,
                           top: 10,
-                          child: _Tag(
+                          child: PhotoTag(
                             'Mucha demanda',
                             background: Color(0xFFFFF4D6),
                             color: Color(0xFF7A5300),
@@ -227,11 +227,13 @@ String _details(Restaurant restaurant) => [
     '${restaurant.distanceKm!.toStringAsFixed(1)} km',
 ].join(' · ');
 
-class _Tag extends StatelessWidget {
-  const _Tag(
+/// Etiqueta corta sobre una foto.
+class PhotoTag extends StatelessWidget {
+  const PhotoTag(
     this.text, {
     this.background = Colors.white,
     this.color = AppTheme.ink,
+    super.key,
   });
 
   final String text;

@@ -75,6 +75,20 @@ void main() {
           },
           'food_categories': [],
           'restaurants': [restaurant],
+          'offers': [
+            {
+              'restaurant_id': 7,
+              'product': {
+                'id': 3,
+                'name': 'Pupusa en oferta',
+                'price': '1.00',
+                'regular_price': '2.00',
+                'offer_ends_at': '2099-01-01T00:00:00Z',
+                'is_available': true,
+                'sort_order': 0,
+              },
+            },
+          ],
         }),
         200,
       );
@@ -106,6 +120,16 @@ void main() {
       await tapText('Entrar para pedir');
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(container.read(cartProvider).quantityOf(3), 1);
+
+      // Desde «Ofertas de hoy»: por la carta y por la barra del carrito.
+      for (final fromMenu in [true, false]) {
+        await tapText('Ver restaurantes sin cuenta');
+        await tapText('Ver todas');
+        if (fromMenu) await tapText('Pupusa en oferta');
+        await tapText('Ver pedido');
+        await tapText('Entrar para pedir');
+        expect(find.byType(LoginScreen), findsOneWidget);
+      }
 
       await tapText('Ver restaurantes sin cuenta');
       await tapText('Pedidos');

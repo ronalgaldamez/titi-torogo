@@ -23,13 +23,14 @@ import '../pedido/order_tracking_screen.dart';
 import '../../shared/account_profile.dart';
 import '../../shared/client_profile_widgets.dart';
 import '../carrito/cart_bar.dart';
-import '../carrito/cart_provider.dart';
 import '../restaurante/restaurant_detail_screen.dart';
 import 'place_picker_screen.dart';
 import 'categories_screen.dart';
 import 'home_repository.dart';
+import 'offers_screen.dart';
 import 'widgets/home_sections.dart';
 import 'widgets/iphone_hint.dart';
+import 'widgets/offer_card.dart';
 import 'widgets/restaurant_card.dart';
 
 /// Lo que el Inicio recuerda aunque se arme de nuevo (pasa al entrar a la
@@ -220,6 +221,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (id != null && mounted) setState(() => _categoryId = id);
   }
 
+  Future<void> _openOffers(HomeData data) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) =>
+          OffersScreen(data: data, onOpen: _openRestaurant, onLogin: _login),
+    ),
+  );
+
   /// Abre la carta del restaurante.
   ///
   /// Se le pasa la MISMA ubicacion con la que se cargo el Home: con eso el
@@ -237,7 +245,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       ),
     );
-    if (login == true) widget.onLogin?.call();
+    if (login == true && mounted) _login();
+  }
+
+  /// Puede pedirse desde «Ofertas de hoy», que queda encima del Inicio.
+  void _login() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    widget.onLogin?.call();
   }
 
   /// Pide confirmacion antes de cerrar sesion.
@@ -311,7 +325,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onPressed: () => _openTab(1),
         child: const Text('Mis pedidos'),
       ),
-      _CartButton(onLogin: widget.onLogin),
+      CartButton(onLogin: widget.onLogin),
       if (widget.onLogout == null)
         FilledButton(onPressed: widget.onLogin, child: const Text('Entrar'))
       else
@@ -471,6 +485,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   .take(5)
                   .toList()
             : const <Restaurant>[];
+        final offers = browsing
+            ? currentOffers(data.offers)
+            : const <HomeOffer>[];
         final again = browsing
             ? ordersToRepeat(delivered, open)
             : const <(Order, Restaurant)>[];
@@ -518,6 +535,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   padding: side.copyWith(top: AppSpacing.md),
                   child: _LocationNotice(place: _place, onPick: _pickPlace),
                 ),
+              if (offers.isNotEmpty) ...[
+                const SizedBox(height: 28),
+                Padding(
+                  padding: side,
+                  child: Row(
+                    children: [
+                      const Expanded(child: _Heading('Ofertas de hoy')),
+                      TextButton(
+                        onPressed: () => _openOffers(data),
+                        child: const Text('Ver todas'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: side,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
+                    children: [
+                      for (final offer in homeOffers(offers))
+                        OfferCard(
+                          offer: offer,
+                          onTap: () => _openRestaurant(offer.restaurant),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               if (again.isNotEmpty) ...[
                 const SizedBox(height: 28),
                 Padding(padding: side, child: const _Heading('Pedir de nuevo')),
@@ -890,26 +938,6 @@ class _SearchField extends StatelessWidget {
             ),
     ),
   );
-}
-
-/// El carrito en la barra de la computadora.
-class _CartButton extends ConsumerWidget {
-  const _CartButton({required this.onLogin});
-
-  final VoidCallback? onLogin;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cart = ref.watch(cartProvider);
-    if (cart.isEmpty) return const SizedBox.shrink();
-    return FilledButton.icon(
-      style: FilledButton.styleFrom(backgroundColor: AppTheme.ink),
-      onPressed: () =>
-          openCheckout(context, canAddMore: false, onLogin: onLogin),
-      icon: const Icon(AppIcons.cart, size: 20),
-      label: Text('${cart.totalUnits} · \$${cart.subtotal}'),
-    );
-  }
 }
 
 /// Los restaurantes en tarjetas, tres por fila (computadora).
