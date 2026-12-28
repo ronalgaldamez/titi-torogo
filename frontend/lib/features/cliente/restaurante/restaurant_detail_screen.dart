@@ -220,8 +220,15 @@ class _RestaurantDetailScreenState
                       .toList(),
                 ),
           ].where((category) => category.products.isNotEmpty).toList();
-          final offers = selected == null && query.isEmpty
-              ? products.where((product) => product.hasDiscount).toList()
+          final whole = selected == null && query.isEmpty;
+          final top = whole
+              ? snapshot.data?.topProducts ?? const <Product>[]
+              : const <Product>[];
+          // Lo que ya está arriba no se repite: ahí lleva su etiqueta de oferta.
+          final offers = whole
+              ? products
+                    .where((p) => p.hasDiscount && !top.contains(p))
+                    .toList()
               : const <Product>[];
 
           if (isWide(context)) {
@@ -231,6 +238,7 @@ class _RestaurantDetailScreenState
               coverUrl,
               categories,
               selected,
+              top,
               offers,
               visible,
             );
@@ -315,15 +323,8 @@ class _RestaurantDetailScreenState
                       ),
                     const Divider(),
                     const SizedBox(height: 22),
-                    if (offers.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: _MenuHeading('En oferta'),
-                      ),
-                      const SizedBox(height: 12),
-                      RestaurantOffers(products: offers, onOpen: _openProduct),
-                      const SizedBox(height: 28),
-                    ],
+                    ..._photoRow('Lo más pedido', top, 20),
+                    ..._photoRow('En oferta', offers, 20),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                       child: _menu(snapshot, visible),
@@ -346,6 +347,7 @@ class _RestaurantDetailScreenState
     String? coverUrl,
     List<MenuCategory> categories,
     int? selected,
+    List<Product> top,
     List<Product> offers,
     List<MenuCategory> visible,
   ) {
@@ -390,16 +392,8 @@ class _RestaurantDetailScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (offers.isNotEmpty) ...[
-                            const _MenuHeading('En oferta'),
-                            const SizedBox(height: 12),
-                            RestaurantOffers(
-                              products: offers,
-                              onOpen: _openProduct,
-                              padding: EdgeInsets.zero,
-                            ),
-                            const SizedBox(height: 28),
-                          ],
+                          ..._photoRow('Lo más pedido', top, 0),
+                          ..._photoRow('En oferta', offers, 0),
                           _menu(snapshot, visible),
                         ],
                       ),
@@ -419,6 +413,21 @@ class _RestaurantDetailScreenState
         ],
       ),
     );
+  }
+
+  List<Widget> _photoRow(String title, List<Product> products, double side) {
+    if (products.isEmpty) return const [];
+    final padding = EdgeInsets.symmetric(horizontal: side);
+    return [
+      Padding(padding: padding, child: _MenuHeading(title)),
+      const SizedBox(height: 12),
+      RestaurantPhotoRow(
+        products: products,
+        onOpen: _openProduct,
+        padding: padding,
+      ),
+      const SizedBox(height: 28),
+    ];
   }
 
   Widget _menu(

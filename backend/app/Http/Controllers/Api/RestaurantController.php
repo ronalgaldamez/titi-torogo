@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RestaurantDetailRequest;
 use App\Http\Requests\RestaurantIndexRequest;
@@ -10,11 +11,13 @@ use App\Http\Resources\MenuCategoryResource;
 use App\Http\Resources\RestaurantResource;
 use App\Models\DeliveryZone;
 use App\Models\MenuCategory;
+use App\Models\OrderItem;
 use App\Models\Restaurant;
 use App\Models\RestaurantCategory;
 use App\Http\Resources\RestaurantCategoryResource;
 use App\Support\Geometry;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
 
 /**
  * El Home del cliente.
@@ -153,7 +156,37 @@ class RestaurantController extends Controller
         return response()->json([
             'restaurant' => new RestaurantResource($model),
             'categories' => MenuCategoryResource::collection($categories),
+            'top_product_ids' => $this->topProductIds($model, $categories),
         ]);
+    }
+
+    /**
+     * Los platos disponibles que salen en más pedidos entregados, del más al menos.
+     *
+     * Se cuentan pedidos y no unidades: diez pupusas en un pedido valen uno.
+     * Viaja solo el orden; cuánto vende un local no es asunto del público.
+     *
+     * @param  Collection<int, MenuCategory>  $categories
+     * @return Collection<int, int>
+     */
+    private function topProductIds(Restaurant $restaurant, Collection $categories): Collection
+    {
+        $available = $categories->flatMap->products->pluck('id');
+
+        return OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.restaurant_id', $restaurant->id)
+            ->where('orders.status', OrderStatus::Delivered)
+            ->where('orders.delivered_at', '>=', now()->subDays(90))
+            ->whereNull('orders.deleted_at')
+            ->whereIn('order_items.product_id', $available)
+            ->groupBy('order_items.product_id')
+            // Tres clientes distintos: el gusto de uno solo no es lo más pedido.
+            ->havingRaw('count(distinct orders.user_id) >= 3')
+            ->orderByRaw('count(distinct orders.id) desc, order_items.product_id')
+            // Media carta como mucho: en una de tres platos se repetirían todos.
+            ->limit(min(6, intdiv($available->count(), 2)))
+            ->pluck('order_items.product_id');
     }
 
     /**
