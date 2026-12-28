@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -95,7 +96,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
           child: CheckoutAction(
             'Nueva dirección',
-            icon: Icons.add_rounded,
+            icon: AppIcons.add,
             onPressed: () => _openForm(),
           ),
         ),
@@ -120,7 +121,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
 
     if (_error != null) {
       return _Message(
-        icon: Icons.cloud_off_rounded,
+        icon: AppIcons.cloudOff,
         title: 'No pudimos cargar tus direcciones',
         message: _error!,
         actionLabel: 'Reintentar',
@@ -130,7 +131,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
 
     if (_addresses.isEmpty) {
       return _Message(
-        icon: Icons.place_outlined,
+        icon: AppIcons.place,
         title: 'Todavía no tenés direcciones',
         message:
             'Agregá una para poder pedir. La primera queda como '
@@ -171,9 +172,7 @@ class _AddressRow extends StatelessWidget {
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: Icon(
-          address.isDefault
-              ? Icons.check_circle_outline_rounded
-              : Icons.place_outlined,
+          address.isDefault ? AppIcons.done : AppIcons.place,
           color: address.isDefault ? AppTheme.success : AppTheme.inkMuted,
         ),
         title: Text(
@@ -193,7 +192,7 @@ class _AddressRow extends StatelessWidget {
             if (address.isDefault) const Text('Predeterminada'),
           ],
         ),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: const Icon(AppIcons.chevronRight),
         onTap: onTap,
       ),
       const Divider(height: 1),

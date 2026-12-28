@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../core/notifications.dart';
 import '../../../core/theme.dart';
 import '../checkout_appearance.dart';
@@ -103,7 +104,7 @@ class _OrderSentScreenState extends State<OrderSentScreen>
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(
-                        Icons.check_rounded,
+                        AppIcons.check,
                         size: 29,
                         color: AppTheme.success,
                       ),

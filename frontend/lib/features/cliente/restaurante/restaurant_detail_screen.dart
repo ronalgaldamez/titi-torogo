@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/web_layout.dart';
 import '../../../core/money.dart';
@@ -184,7 +185,7 @@ class _RestaurantDetailScreenState
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   hintText: 'Buscar un plato',
-                  prefixIcon: Icon(Icons.search_rounded),
+                  prefixIcon: Icon(AppIcons.search),
                 ),
               ),
             )
@@ -245,7 +246,7 @@ class _RestaurantDetailScreenState
                 leading: Navigator.canPop(context)
                     ? _CircleButton(
                         tooltip: 'Volver',
-                        icon: Icons.arrow_back_rounded,
+                        icon: AppIcons.back,
                         onPressed: () => Navigator.of(context).maybePop(),
                       )
                     : null,
@@ -255,9 +256,7 @@ class _RestaurantDetailScreenState
                       tooltip: _searching
                           ? 'Cerrar búsqueda'
                           : 'Buscar en el menú',
-                      icon: _searching
-                          ? Icons.close_rounded
-                          : Icons.search_rounded,
+                      icon: _searching ? AppIcons.close : AppIcons.search,
                       onPressed: () => setState(() {
                         _searching = !_searching;
                         _search.clear();
@@ -290,7 +289,7 @@ class _RestaurantDetailScreenState
                           textInputAction: TextInputAction.search,
                           decoration: const InputDecoration(
                             hintText: 'Buscar un plato',
-                            prefixIcon: Icon(Icons.search_rounded),
+                            prefixIcon: Icon(AppIcons.search),
                           ),
                         ),
                       ),
@@ -431,21 +430,21 @@ class _RestaurantDetailScreenState
     }
     if (snapshot.hasError) {
       return _MenuMessage(
-        icon: Icons.cloud_off_rounded,
+        icon: AppIcons.cloudOff,
         title: _errorMessage(snapshot.error),
         onRetry: _reload,
       );
     }
     if (!(snapshot.data?.hasMenu ?? false)) {
       return const _MenuMessage(
-        icon: Icons.restaurant_menu_rounded,
+        icon: AppIcons.food,
         title: 'Por ahora no hay platos disponibles',
         message: 'El restaurante no tiene nada cargado o se le agotó todo.',
       );
     }
     if (visible.isEmpty) {
       return const _MenuMessage(
-        icon: Icons.search_off_rounded,
+        icon: AppIcons.searchOff,
         title: 'No encontramos ese plato',
         message: 'Probá con otro nombre.',
       );
@@ -637,7 +636,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                   IconButton(
                     tooltip: 'Cerrar detalle',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(AppIcons.close),
                     color: AppTheme.ink,
                   ),
                 ],
@@ -694,7 +693,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                     onPressed: _quantity > 1
                         ? () => setState(() => _quantity--)
                         : null,
-                    icon: const Icon(Icons.remove_rounded),
+                    icon: const Icon(AppIcons.remove),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -713,7 +712,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                       minHeight: 48,
                     ),
                     onPressed: () => setState(() => _quantity++),
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const Icon(AppIcons.add),
                   ),
                 ],
               ),
@@ -722,7 +721,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: () => widget.onAdd(_quantity),
-                  icon: const Icon(Icons.add_shopping_cart_rounded, size: 20),
+                  icon: const Icon(AppIcons.cart, size: 20),
                   label: Text(
                     'Agregar al carrito · \$${Money.multiply(widget.product.price, _quantity)}',
                   ),

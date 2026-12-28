@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_icons.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/web_layout.dart';
 
@@ -132,7 +133,7 @@ class _AuthFieldState extends State<AuthField> {
         : null,
     tooltip: _visible ? 'Ocultar contraseña' : 'Mostrar contraseña',
     icon: Icon(
-      _visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+      _visible ? AppIcons.hide : AppIcons.show,
       color: AppTheme.inkMuted,
       size: 22,
     ),

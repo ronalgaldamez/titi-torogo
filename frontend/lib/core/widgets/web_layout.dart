@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app_icons.dart';
 import '../theme.dart';
 import 'torogo_wordmark.dart';
 
@@ -48,7 +49,7 @@ class WebBar extends StatelessWidget implements PreferredSizeWidget {
             IconButton(
               tooltip: 'Volver',
               onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(Icons.arrow_back_rounded),
+              icon: const Icon(AppIcons.back),
             ),
           Tooltip(
             message: 'Ir al inicio',

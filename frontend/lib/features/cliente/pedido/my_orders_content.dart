@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../../../models/order.dart';
 import 'order_presentation.dart';
@@ -74,7 +75,7 @@ class MyOrdersContent extends StatelessWidget {
               IconButton(
                 onPressed: onRefresh,
                 tooltip: 'Actualizar',
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(AppIcons.refresh),
               ),
             ],
           ),
@@ -130,7 +131,7 @@ class MyOrdersContent extends StatelessWidget {
               child: Column(
                 children: [
                   const Icon(
-                    Icons.receipt_long_outlined,
+                    AppIcons.receipt,
                     size: 44,
                     color: AppTheme.inkMuted,
                   ),
@@ -308,7 +309,7 @@ class _HistoryOrder extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded, color: AppTheme.inkMuted),
+            const Icon(AppIcons.chevronRight, color: AppTheme.inkMuted),
           ],
         ),
       ),

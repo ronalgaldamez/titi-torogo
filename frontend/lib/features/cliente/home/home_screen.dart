@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/location.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/bottom_bar.dart';
 import '../../../core/widgets/torogo_map.dart';
 import '../../../core/widgets/torogo_wordmark.dart';
 import '../../../core/widgets/web_layout.dart';
@@ -316,7 +318,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         IconButton.filledTonal(
           tooltip: 'Perfil',
           onPressed: () => _openTab(2),
-          icon: const Icon(Icons.person_outline_rounded),
+          icon: const Icon(AppIcons.person),
         ),
     ],
   );
@@ -359,7 +361,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         IconButton(
                           onPressed: _reload,
                           tooltip: 'Actualizar',
-                          icon: const Icon(Icons.refresh_rounded),
+                          icon: const Icon(AppIcons.refresh),
                         ),
                       ]
                     : null,
@@ -370,44 +372,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (_tab == 0) CartBar(onLogin: widget.onLogin),
-                  NavigationBarTheme(
-                    data: NavigationBarThemeData(
-                      iconTheme: WidgetStateProperty.resolveWith(
-                        (states) => IconThemeData(
-                          color: states.contains(WidgetState.selected)
-                              ? AppTheme.ink
-                              : AppTheme.inkMuted,
-                        ),
-                      ),
-                      labelTextStyle: const WidgetStatePropertyAll(
-                        TextStyle(color: AppTheme.ink, fontSize: 12),
-                      ),
-                    ),
-                    child: NavigationBar(
-                      backgroundColor: Colors.white,
-                      indicatorColor: AppTheme.fill,
-                      selectedIndex: _tab,
-                      onDestinationSelected: (index) {
-                        _openTab(index);
-                      },
-                      destinations: const <NavigationDestination>[
-                        NavigationDestination(
-                          icon: Icon(Icons.home_outlined),
-                          selectedIcon: Icon(Icons.home_rounded),
-                          label: 'Inicio',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(Icons.receipt_long_outlined),
-                          selectedIcon: Icon(Icons.receipt_long_rounded),
-                          label: 'Pedidos',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(Icons.person_outline_rounded),
-                          selectedIcon: Icon(Icons.person_rounded),
-                          label: 'Perfil',
-                        ),
-                      ],
-                    ),
+                  BottomBar(
+                    selected: _tab,
+                    onSelected: _openTab,
+                    items: const [
+                      (AppIcons.home, 'Inicio'),
+                      (AppIcons.bag, 'Pedidos'),
+                      (AppIcons.person, 'Perfil'),
+                    ],
                   ),
                 ],
               ),
@@ -442,7 +414,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
         if (snapshot.hasError) {
           return _MessageState(
-            icon: Icons.wifi_off_rounded,
+            icon: AppIcons.wifiOff,
             title: 'No pudimos cargar los restaurantes',
             message: '${snapshot.error}',
             onRetry: _reload,
@@ -460,7 +432,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             );
           }
           return _MessageState(
-            icon: Icons.location_off_rounded,
+            icon: AppIcons.placeOff,
             title: 'Todavía no llegamos ahí',
             message:
                 'Estamos empezando en esta zona. '
@@ -606,9 +578,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(height: AppSpacing.sm),
               if (total == 0)
                 _MessageState(
-                  icon: query.isEmpty
-                      ? Icons.storefront_outlined
-                      : Icons.search_off_rounded,
+                  icon: query.isEmpty ? AppIcons.store : AppIcons.searchOff,
                   title: query.isEmpty
                       ? selectedCategory == null
                             ? 'No hay restaurantes disponibles'
@@ -742,9 +712,7 @@ class _LocationNotice extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Icon(
-            place.isApproximate
-                ? Icons.gps_not_fixed_rounded
-                : Icons.location_searching_rounded,
+            place.isApproximate ? AppIcons.locating : AppIcons.placeOff,
             size: 16,
             color: AppTheme.ink,
           ),
@@ -824,10 +792,7 @@ class _Header extends StatelessWidget {
             TextButton(onPressed: onPlace, child: const Text('Cambiar lugar')),
             IconButton(
               tooltip: 'Tarifas de entrega',
-              icon: const Icon(
-                Icons.info_outline_rounded,
-                color: AppTheme.inkMuted,
-              ),
+              icon: const Icon(AppIcons.info, color: AppTheme.inkMuted),
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (context) => AlertDialog(
@@ -912,12 +877,12 @@ class _SearchField extends StatelessWidget {
     onSubmitted: (_) => FocusScope.of(context).unfocus(),
     decoration: InputDecoration(
       hintText: 'Buscar restaurantes',
-      prefixIcon: const Icon(Icons.search_rounded),
+      prefixIcon: const Icon(AppIcons.search),
       suffixIcon: controller.text.isEmpty
           ? null
           : IconButton(
               tooltip: 'Borrar búsqueda',
-              icon: const Icon(Icons.close_rounded),
+              icon: const Icon(AppIcons.close),
               onPressed: () {
                 controller.clear();
                 onChanged();
@@ -941,7 +906,7 @@ class _CartButton extends ConsumerWidget {
       style: FilledButton.styleFrom(backgroundColor: AppTheme.ink),
       onPressed: () =>
           openCheckout(context, canAddMore: false, onLogin: onLogin),
-      icon: const Icon(Icons.shopping_cart_outlined, size: 20),
+      icon: const Icon(AppIcons.cart, size: 20),
       label: Text('${cart.totalUnits} · \$${cart.subtotal}'),
     );
   }
@@ -1014,7 +979,9 @@ class _CategoryTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: SizedBox(
-          width: 80,
+          // Crece con la letra del teléfono para no partir «Hamburguesas». Con
+          // el 11 del texto: Android agranda menos los números grandes.
+          width: MediaQuery.textScalerOf(context).scale(11) / 11 * 84,
           child: Column(
             children: [
               Container(
@@ -1040,7 +1007,6 @@ class _CategoryTile extends StatelessWidget {
                 style: TextStyle(
                   color: AppTheme.ink,
                   fontSize: 11,
-                  letterSpacing: 0,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 ),
               ),
@@ -1207,7 +1173,7 @@ class _OutsideZone extends StatelessWidget {
     final zone = MapPoint(
       latitude: LocationService.fallback.latitude,
       longitude: LocationService.fallback.longitude,
-      icon: Icons.two_wheeler_rounded,
+      icon: AppIcons.motorcycle,
       color: AppTheme.coralDeep,
       label: 'Aquí sí entregamos',
     );
@@ -1249,7 +1215,7 @@ class _OutsideZone extends StatelessWidget {
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: onPick,
-                      icon: const Icon(Icons.map_outlined),
+                      icon: const Icon(AppIcons.map),
                       label: const Text('Marcar en el mapa'),
                     ),
                   ),
@@ -1271,7 +1237,7 @@ class _OutsideZone extends StatelessWidget {
                     MapPoint(
                       latitude: here.latitude,
                       longitude: here.longitude,
-                      icon: Icons.person_rounded,
+                      icon: AppIcons.person,
                       color: AppTheme.navy,
                       label: picked ? 'Tu punto' : 'Estás aquí',
                     ),
@@ -1344,9 +1310,7 @@ class _MessageState extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onRetry,
                   icon: Icon(
-                    action == 'Reintentar'
-                        ? Icons.refresh_rounded
-                        : Icons.map_outlined,
+                    action == 'Reintentar' ? AppIcons.refresh : AppIcons.map,
                   ),
                   label: Text(action),
                 ),

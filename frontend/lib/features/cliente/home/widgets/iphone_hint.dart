@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/app_icons.dart';
 import '../../../../core/theme.dart';
 
 /// En iPhone no hay app: explica como dejar esta pagina en el inicio.
@@ -49,7 +50,7 @@ class _IphoneHintState extends State<IphoneHint> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.ios_share_rounded, color: AppTheme.ink),
+              const Icon(AppIcons.share, color: AppTheme.ink),
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
@@ -61,7 +62,7 @@ class _IphoneHintState extends State<IphoneHint> {
               IconButton(
                 tooltip: 'Cerrar aviso',
                 onPressed: _close,
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(AppIcons.close),
               ),
             ],
           ),

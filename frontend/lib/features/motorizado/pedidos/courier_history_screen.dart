@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -145,7 +146,7 @@ class _CourierHistoryScreenState extends State<CourierHistoryScreen> {
                               ),
                             ] else if (_orders.isEmpty)
                               EmptyNotice(
-                                icon: Icons.route_outlined,
+                                icon: AppIcons.route,
                                 title: 'Acá queda tu recorrido.',
                                 message: _status == 'cancelled'
                                     ? 'No tenés pedidos cancelados en este período.'
@@ -336,7 +337,7 @@ class _HistoryDetail extends StatelessWidget {
                       OrderChatScreen(orderId: order.id, isCourier: true),
                 ),
               ),
-              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+              icon: const Icon(AppIcons.chat, size: 20),
               label: const Text('Ver chat'),
             ),
             const SizedBox(height: AppSpacing.lg),

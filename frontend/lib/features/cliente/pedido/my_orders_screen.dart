@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -139,11 +140,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.cloud_off_rounded,
-                color: AppTheme.inkMuted,
-                size: 40,
-              ),
+              const Icon(AppIcons.cloudOff, color: AppTheme.inkMuted, size: 40),
               const SizedBox(height: 16),
               const Text(
                 'No pudimos cargar tus pedidos',

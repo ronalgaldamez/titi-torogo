@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/links.dart';
 import '../../../core/push.dart';
@@ -200,13 +201,13 @@ class _OrderChatScreenState extends State<OrderChatScreen>
           IconButton(
             onPressed: () => openSupportMail(context, orderId: widget.orderId),
             tooltip: 'Contactar soporte',
-            icon: const Icon(Icons.help_outline_rounded),
+            icon: const Icon(AppIcons.help),
           ),
           if (chat != null)
             IconButton(
               onPressed: _report,
               tooltip: 'Reportar a ${chat.otherName}',
-              icon: const Icon(Icons.flag_outlined),
+              icon: const Icon(AppIcons.flag),
             ),
           const SizedBox(width: 4),
         ],
@@ -330,7 +331,7 @@ class _OrderChatScreenState extends State<OrderChatScreen>
             foregroundColor: Colors.white,
             minimumSize: const Size.square(56),
           ),
-          icon: const Icon(Icons.arrow_upward_rounded),
+          icon: const Icon(AppIcons.send),
         ),
       ],
     ),
@@ -347,11 +348,7 @@ class _OrderChatScreenState extends State<OrderChatScreen>
         const Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.lock_outline_rounded,
-              size: 19,
-              color: AppTheme.inkMuted,
-            ),
+            Icon(AppIcons.lock, size: 19, color: AppTheme.inkMuted),
             SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -369,7 +366,7 @@ class _OrderChatScreenState extends State<OrderChatScreen>
         FilledButton.icon(
           onPressed: () => openSupportMail(context, orderId: widget.orderId),
           style: FilledButton.styleFrom(backgroundColor: AppTheme.ink),
-          icon: const Icon(Icons.help_outline_rounded, size: 22),
+          icon: const Icon(AppIcons.help, size: 22),
           label: const Text('Contactar soporte'),
         ),
       ],
@@ -391,7 +388,7 @@ class _PrivacyNotice extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.lock_outline_rounded, size: 19),
+        const Icon(AppIcons.lock, size: 19),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -489,6 +486,7 @@ class _QuickReplies extends StatelessWidget {
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   textStyle: const TextStyle(
+                    fontFamily: AppTheme.font,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -506,7 +504,11 @@ class _QuickReplies extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 56),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: AppTheme.font,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         child: Text(text, textAlign: TextAlign.center),
       ),

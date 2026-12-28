@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -246,7 +247,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                       ? null
                       : _openCategories,
                   iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                  icon: const Icon(AppIcons.chevronRight, size: 22),
                   label: const Text(
                     'Categorías',
                     style: TextStyle(fontSize: 15),
@@ -267,7 +268,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
             backgroundColor: AppTheme.coral,
             foregroundColor: Colors.white,
             shape: const StadiumBorder(),
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(AppIcons.add),
             label: const Text(
               'Agregar plato',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
@@ -283,7 +284,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     if (_error != null) {
       return SingleChildScrollView(
         child: EmptyNotice(
-          icon: Icons.cloud_off_rounded,
+          icon: AppIcons.cloudOff,
           title: 'No pudimos cargar tu menú',
           message: _error!,
           action: FilledButton(
@@ -297,7 +298,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     if (_categories.isEmpty && _uncategorized.isEmpty) {
       return SingleChildScrollView(
         child: EmptyNotice(
-          icon: Icons.restaurant_menu_rounded,
+          icon: AppIcons.food,
           title: 'Tu menú está vacío',
           message: 'Creá una categoría para empezar a cargar tus platos.',
           action: FilledButton(
@@ -355,7 +356,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
               onChanged: (_) => setState(() => _page = 0),
               decoration: const InputDecoration(
                 hintText: 'Buscar un plato',
-                prefixIcon: Icon(Icons.search_rounded),
+                prefixIcon: Icon(AppIcons.search),
               ),
             ),
             const SizedBox(height: 12),
@@ -400,7 +401,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 10),
                       ),
                       iconAlignment: IconAlignment.end,
-                      icon: const Icon(Icons.expand_more_rounded, size: 20),
+                      icon: const Icon(AppIcons.chevronDown, size: 20),
                       label: Text(
                         _category == -1
                             ? 'Todas las categorías'
@@ -441,7 +442,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
               ),
             if (filtered.isEmpty)
               const EmptyNotice(
-                icon: Icons.search_off_rounded,
+                icon: AppIcons.searchOff,
                 title: 'No hay platos con estos filtros',
                 message: 'Probá otra búsqueda o limpiá los filtros.',
               ),
@@ -466,7 +467,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     onPressed: page == 0
                         ? null
                         : () => setState(() => _page = page - 1),
-                    icon: const Icon(Icons.chevron_left_rounded),
+                    icon: const Icon(AppIcons.chevronLeft),
                   ),
                   Flexible(child: Text('Página ${page + 1} de $pages')),
                   IconButton(
@@ -474,7 +475,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     onPressed: page + 1 >= pages
                         ? null
                         : () => setState(() => _page = page + 1),
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const Icon(AppIcons.chevronRight),
                   ),
                 ],
               ),
@@ -540,9 +541,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                         selectedColor: AppTheme.ink,
                         selectedTileColor: AppTheme.fill,
                         leading: Icon(
-                          _category == entry.id
-                              ? Icons.check_circle_rounded
-                              : Icons.restaurant_menu_rounded,
+                          _category == entry.id ? AppIcons.done : AppIcons.food,
                         ),
                         title: Text(entry.name),
                         trailing: Text('${entry.count}'),
@@ -593,10 +592,7 @@ class _ProductTile extends StatelessWidget {
     const muted = TextStyle(fontSize: 14, color: AppTheme.inkMuted);
     final placeholder = ColoredBox(
       color: AppTheme.categoryTints[0],
-      child: const Icon(
-        Icons.restaurant_menu_rounded,
-        color: AppTheme.inkMuted,
-      ),
+      child: const Icon(AppIcons.food, color: AppTheme.inkMuted),
     );
     return DecoratedBox(
       decoration: const BoxDecoration(
@@ -649,7 +645,7 @@ class _ProductTile extends StatelessWidget {
                               Flexible(child: Text(categoryName, style: muted)),
                               const SizedBox(width: 6),
                               const Icon(
-                                Icons.edit_outlined,
+                                AppIcons.edit,
                                 size: 16,
                                 color: AppTheme.inkMuted,
                                 semanticLabel: 'Editar plato',

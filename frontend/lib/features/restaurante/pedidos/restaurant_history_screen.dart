@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -74,7 +75,7 @@ class _RestaurantHistoryScreenState extends State<RestaurantHistoryScreen> {
           IconButton(
             tooltip: 'Actualizar historial',
             onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(AppIcons.refresh),
           ),
         ],
       ),
@@ -136,7 +137,7 @@ class _RestaurantHistoryScreenState extends State<RestaurantHistoryScreen> {
                     underline: const SizedBox.shrink(),
                     dropdownColor: Colors.white,
                     borderRadius: BorderRadius.circular(14),
-                    icon: const Icon(Icons.expand_more_rounded),
+                    icon: const Icon(AppIcons.chevronDown),
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -172,7 +173,7 @@ class _RestaurantHistoryScreenState extends State<RestaurantHistoryScreen> {
                 )
               else if (_error != null)
                 EmptyNotice(
-                  icon: Icons.cloud_off_rounded,
+                  icon: AppIcons.cloudOff,
                   title: 'No pudimos cargar el historial',
                   message: _error!,
                   action: FilledButton(
@@ -182,7 +183,7 @@ class _RestaurantHistoryScreenState extends State<RestaurantHistoryScreen> {
                 )
               else if (history!.orders.isEmpty)
                 EmptyNotice(
-                  icon: Icons.receipt_long_outlined,
+                  icon: AppIcons.receipt,
                   title: 'Nada por aquí',
                   message: 'No hay pedidos con estos filtros.',
                   action: OutlinedButton(
@@ -207,7 +208,7 @@ class _RestaurantHistoryScreenState extends State<RestaurantHistoryScreen> {
                       onPressed: history.page <= 1
                           ? null
                           : () => _load(page: history.page - 1),
-                      icon: const Icon(Icons.chevron_left_rounded),
+                      icon: const Icon(AppIcons.chevronLeft),
                     ),
                     Flexible(
                       child: Text('Página ${history.page} de ${history.pages}'),
@@ -217,7 +218,7 @@ class _RestaurantHistoryScreenState extends State<RestaurantHistoryScreen> {
                       onPressed: history.page >= history.pages
                           ? null
                           : () => _load(page: history.page + 1),
-                      icon: const Icon(Icons.chevron_right_rounded),
+                      icon: const Icon(AppIcons.chevronRight),
                     ),
                   ],
                 ),

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:torogo/core/app_icons.dart';
 import 'package:torogo/core/theme.dart';
 import 'package:torogo/core/widgets/torogo_map.dart';
 import 'package:torogo/features/cliente/pedido/order_tracking_screen.dart';
@@ -344,11 +345,7 @@ void main() {
           tester
               .widget<TorogoMap>(find.byType(TorogoMap))
               .points
-              .any(
-                (p) =>
-                    p.icon == Icons.delivery_dining_rounded &&
-                    p.latitude == 14.15,
-              ),
+              .any((p) => p.icon == AppIcons.motorcycle && p.latitude == 14.15),
           isTrue,
         );
         stale = true;
@@ -358,7 +355,7 @@ void main() {
           tester
               .widget<TorogoMap>(find.byType(TorogoMap))
               .points
-              .any((p) => p.icon == Icons.delivery_dining_rounded),
+              .any((p) => p.icon == AppIcons.motorcycle),
           isFalse,
         );
         expect(find.text('Esperando ubicación'), findsOneWidget);

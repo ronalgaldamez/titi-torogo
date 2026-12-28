@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -290,9 +291,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   static String _two(int value) => value.toString().padLeft(2, '0');
   static String _encodeDate(DateTime date) =>
       '${date.year}-${_two(date.month)}-${_two(date.day)}T${_two(date.hour)}:${_two(date.minute)}:00-06:00';
-  static String _dateLabel(DateTime? date) => date == null
-      ? 'Elegir fecha y hora'
-      : OrderPresentation.date(date);
+  static String _dateLabel(DateTime? date) =>
+      date == null ? 'Elegir fecha y hora' : OrderPresentation.date(date);
 
   Future<void> _pickDate(bool start) async {
     final initial =
@@ -444,14 +444,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                                 foregroundColor: AppTheme.ink,
                                 minimumSize: const Size(0, 48),
                                 textStyle: const TextStyle(
+                                  fontFamily: AppTheme.font,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              icon: const Icon(
-                                Icons.camera_alt_outlined,
-                                size: 20,
-                              ),
+                              icon: const Icon(AppIcons.camera, size: 20),
                               label: Text(
                                 _photo == null &&
                                         widget.product?.imageUrl == null
@@ -677,7 +675,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         foregroundColor: AppTheme.coralDeep,
                         minimumSize: const Size(48, 48),
                       ),
-                      icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                      icon: const Icon(AppIcons.delete, size: 20),
                       label: const Text('Borrar plato'),
                     ),
                   ],
@@ -693,11 +691,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   Widget _photoPreview() {
     final fallback = ColoredBox(
       color: AppTheme.categoryTints[0],
-      child: const Icon(
-        Icons.add_photo_alternate_outlined,
-        color: AppTheme.inkMuted,
-        size: 40,
-      ),
+      child: const Icon(AppIcons.addPhoto, color: AppTheme.inkMuted, size: 40),
     );
     if (_photo != null) {
       return Image.memory(

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/app_icons.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/torogo_wordmark.dart';
 
@@ -51,7 +52,7 @@ class CheckoutAction extends StatelessWidget {
   const CheckoutAction(
     this.label, {
     required this.onPressed,
-    this.icon = Icons.arrow_forward_rounded,
+    this.icon = AppIcons.forward,
     this.loading = false,
     super.key,
   });
@@ -97,9 +98,7 @@ class CheckoutThumbnail extends StatelessWidget {
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
     const placeholder = ColoredBox(
       color: AppTheme.fill,
-      child: Center(
-        child: Icon(Icons.restaurant_rounded, color: AppTheme.inkMuted),
-      ),
+      child: Center(child: Icon(AppIcons.food, color: AppTheme.inkMuted)),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -200,7 +201,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 const SizedBox(height: 12),
                 if (_categories.isEmpty)
                   const EmptyNotice(
-                    icon: Icons.category_outlined,
+                    icon: AppIcons.grid,
                     title: 'Creá tu primera categoría',
                     message: 'Por ejemplo: entradas, parrilla o bebidas.',
                   ),
@@ -219,7 +220,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: _busy ? null : _create,
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(AppIcons.add),
                 label: const Text('Nueva categoría'),
               ),
             ),
@@ -259,11 +260,11 @@ class _CategoryRow extends StatelessWidget {
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.edit_outlined, size: 20, color: AppTheme.inkMuted),
+        const Icon(AppIcons.edit, size: 20, color: AppTheme.inkMuted),
         const SizedBox(width: 8),
         IconButton(
           onPressed: onDelete,
-          icon: const Icon(Icons.delete_outline_rounded),
+          icon: const Icon(AppIcons.delete),
           color: AppTheme.coralDeep,
           tooltip: 'Borrar categoría',
         ),

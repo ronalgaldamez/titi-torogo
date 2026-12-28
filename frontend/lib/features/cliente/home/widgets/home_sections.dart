@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api_client.dart';
+import '../../../../core/app_icons.dart';
 import '../../../../core/links.dart';
 import '../../../../core/theme.dart';
 import '../../../../core/widgets/torogo_wordmark.dart';
@@ -258,7 +259,7 @@ class _ReorderCardState extends ConsumerState<ReorderCard> {
                           dimension: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.replay_rounded, size: 20),
+                      : const Icon(AppIcons.reorder, size: 20),
                 ),
               ],
             ),
@@ -283,7 +284,7 @@ class HomeFooter extends StatelessWidget {
           children: const [
             Expanded(
               child: _JoinCard(
-                icon: Icons.storefront_outlined,
+                icon: AppIcons.store,
                 title: '¿Tenés un negocio?',
                 text: 'Vendé con ToroGo en tu zona.',
                 action: 'Quiero vender',
@@ -294,7 +295,7 @@ class HomeFooter extends StatelessWidget {
             ),
             Expanded(
               child: _JoinCard(
-                icon: Icons.two_wheeler_rounded,
+                icon: AppIcons.motorcycle,
                 title: '¿Tenés moto?',
                 text: 'Ganá repartiendo con ToroGo.',
                 action: 'Quiero repartir',

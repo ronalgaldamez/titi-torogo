@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/api_client.dart';
+import '../../core/app_icons.dart';
 import '../../core/auth_storage.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/torogo_wordmark.dart';
@@ -220,9 +221,9 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             if (_registering)
               for (final (icon, text) in const [
-                (Icons.storefront_outlined, 'Pedí a los negocios de tu zona'),
-                (Icons.place_outlined, 'Seguí tu pedido en el mapa'),
-                (Icons.payments_outlined, 'Pagá en efectivo al recibir'),
+                (AppIcons.store, 'Pedí a los negocios de tu zona'),
+                (AppIcons.place, 'Seguí tu pedido en el mapa'),
+                (AppIcons.cash, 'Pagá en efectivo al recibir'),
               ])
                 Padding(
                   padding: const EdgeInsets.only(top: 14),
@@ -343,7 +344,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   foregroundColor: AppTheme.ink,
                   minimumSize: const Size.square(48),
                 ),
-                icon: const Icon(Icons.arrow_back),
+                icon: const Icon(AppIcons.back),
               ),
               const Expanded(child: Center(child: ToroGoWordmark())),
               const SizedBox(width: 48),
@@ -392,7 +393,7 @@ class _LoginScreenState extends State<LoginScreen> {
           minimumSize: const Size(64, 48),
         ),
         iconAlignment: IconAlignment.end,
-        icon: const Icon(Icons.chevron_right, size: 20),
+        icon: const Icon(AppIcons.chevronRight, size: 20),
         label: const Text('Ver restaurantes sin cuenta'),
       ),
     ],

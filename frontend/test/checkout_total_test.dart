@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:torogo/core/app_icons.dart';
 import 'package:torogo/core/theme.dart';
 import 'package:torogo/features/cliente/carrito/cart_provider.dart';
 import 'package:torogo/features/cliente/pedido/checkout_screen.dart';
@@ -252,7 +253,7 @@ void main() {
           await tester.ensureVisible(find.text('Resumen'));
           await tester.pumpAndSettle();
           expect(find.text('Resumen').hitTestable(), findsOneWidget);
-          expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
+          expect(find.byIcon(AppIcons.forward), findsOneWidget);
           expect(tester.takeException(), isNull);
           if (status == 201) {
             await tester.scrollUntilVisible(

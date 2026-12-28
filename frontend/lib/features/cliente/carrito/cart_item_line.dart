@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../checkout_appearance.dart';
 import 'cart.dart';
@@ -72,7 +73,7 @@ class CartItemLine extends StatelessWidget {
                         children: [
                           _step(
                             'Quitar una unidad de ${item.product.name}',
-                            Icons.remove_rounded,
+                            AppIcons.remove,
                             onDecrease,
                           ),
                           Text(
@@ -81,7 +82,7 @@ class CartItemLine extends StatelessWidget {
                           ),
                           _step(
                             'Agregar una unidad de ${item.product.name}',
-                            Icons.add_rounded,
+                            AppIcons.add,
                             onIncrease,
                           ),
                         ],

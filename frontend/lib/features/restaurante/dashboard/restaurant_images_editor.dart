@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -160,7 +161,7 @@ class _RestaurantImagesEditorState extends State<RestaurantImagesEditor> {
       key: ValueKey('pick-$slot'),
       tooltip: cover ? 'Cambiar portada' : 'Cambiar logo',
       onPressed: disabled ? null : () => _pick(slot),
-      icon: Icon(Icons.photo_camera_outlined, size: cover ? 22 : 16),
+      icon: Icon(AppIcons.camera, size: cover ? 22 : 16),
       style: IconButton.styleFrom(
         backgroundColor: cover ? Colors.white : AppTheme.ink,
         foregroundColor: cover ? AppTheme.ink : Colors.white,

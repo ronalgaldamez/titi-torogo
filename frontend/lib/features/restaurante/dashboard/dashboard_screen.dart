@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -295,7 +296,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         children: [
           if (restaurant == null)
             EmptyNotice(
-              icon: Icons.cloud_off_rounded,
+              icon: AppIcons.cloudOff,
               title: 'No pudimos cargar tu local',
               message: _error ?? '',
               action: FilledButton(
@@ -350,7 +351,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   backgroundColor: AppTheme.fill,
                   foregroundColor: AppTheme.ink,
                 ),
-                icon: const Icon(Icons.logout_rounded, size: 20),
+                icon: const Icon(AppIcons.logout, size: 20),
                 label: const Text('Cerrar sesión'),
               ),
             ),

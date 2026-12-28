@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../../../models/order.dart';
 import '../../shared/brand_widgets.dart';
@@ -416,11 +417,12 @@ class _CourierCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: const StadiumBorder(),
                 textStyle: const TextStyle(
+                  fontFamily: AppTheme.font,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+              icon: const Icon(AppIcons.chat, size: 18),
               label: Text(order.isActive ? 'Escribir' : 'Ver chat'),
             ),
           ),
@@ -450,7 +452,7 @@ class _DeliveryPin extends StatelessWidget {
                   context,
                 ).showSnackBar(const SnackBar(content: Text('PIN copiado')));
               },
-              icon: const Icon(Icons.copy_rounded, size: 16),
+              icon: const Icon(AppIcons.copy, size: 16),
               label: const Text('Copiar'),
             ),
           ],
@@ -614,7 +616,7 @@ class _TimelineStep extends StatelessWidget {
                 ),
                 child: done
                     ? Icon(
-                        failed ? Icons.close_rounded : Icons.check_rounded,
+                        failed ? AppIcons.close : AppIcons.check,
                         size: 14,
                         color: Colors.white,
                       )

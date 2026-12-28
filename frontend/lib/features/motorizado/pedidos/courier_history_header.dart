@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../../shared/brand_widgets.dart';
 import '../courier_presentation.dart';
@@ -92,7 +93,7 @@ class CourierHistoryHeader extends StatelessWidget {
               underline: const SizedBox.shrink(),
               dropdownColor: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              icon: const Icon(Icons.expand_more_rounded),
+              icon: const Icon(AppIcons.chevronDown),
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,

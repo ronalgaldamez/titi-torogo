@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/app_icons.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/code_boxes.dart';
 import '../../models/user.dart';
@@ -151,7 +152,7 @@ class _RecoverPasswordScreenState extends State<RecoverPasswordScreen> {
         leading: IconButton(
           onPressed: _loading ? null : _back,
           tooltip: 'Volver',
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(AppIcons.back),
         ),
       ),
       body: SafeArea(
