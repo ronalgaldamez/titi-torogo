@@ -62,15 +62,25 @@ class OrderDelivery {
 
 /// El motorizado, cuando ya tomo el pedido.
 class OrderCourier {
-  const OrderCourier({required this.id, required this.name});
+  const OrderCourier({required this.id, required this.name, this.vehicle});
 
   final int id;
   final String name;
 
+  /// 'Moto', 'Carro' o 'Bicicleta'.
+  final String? vehicle;
+
   factory OrderCourier.fromJson(Map<String, dynamic> json) {
-    return OrderCourier(id: json['id'] as int, name: json['name'] as String);
+    return OrderCourier(
+      id: json['id'] as int,
+      name: json['name'] as String,
+      vehicle: json['vehicle'] as String?,
+    );
   }
 }
+
+/// Entre qué horas llega el pedido, según el servidor.
+typedef OrderArrival = ({DateTime from, DateTime to});
 
 /// Un pedido, tal como lo devuelve la API.
 ///
@@ -111,6 +121,7 @@ class Order {
     this.deliveryPinRequired = false,
     this.unreadMessages = 0,
     this.courierWaitStep = 0,
+    this.arrival,
   });
 
   final int id;
@@ -166,6 +177,16 @@ class Order {
 
   /// Cuánto lleva la comida lista sin motorista, según el servidor.
   final int courierWaitStep;
+
+  /// null = todavía no se puede decir.
+  final OrderArrival? arrival;
+
+  static OrderArrival? arrivalFrom(dynamic json) {
+    if (json is! Map<String, dynamic>) return null;
+    final from = _date(json['from']);
+    final to = _date(json['to']);
+    return from == null || to == null ? null : (from: from, to: to);
+  }
 
   bool get isLookingForCourier => courierWaitStep >= 2;
   bool get canBeCancelledByCustomer =>
@@ -265,6 +286,7 @@ class Order {
       deliveryPinRequired: json['delivery_pin_required'] == true,
       unreadMessages: json['unread_messages'] as int? ?? 0,
       courierWaitStep: json['courier_wait_step'] as int? ?? 0,
+      arrival: arrivalFrom(json['arrival']),
       distanceKm: (json['distance_km'] as num?)?.toDouble(),
     );
   }

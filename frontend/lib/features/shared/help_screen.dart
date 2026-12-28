@@ -5,7 +5,10 @@ import '../../core/links.dart';
 import '../../core/theme.dart';
 
 class HelpScreen extends StatelessWidget {
-  const HelpScreen({this.customer = true, super.key});
+  const HelpScreen({this.customer = true, this.orderId, super.key});
+
+  /// El pedido desde el que se pidió ayuda: su número va en el correo.
+  final int? orderId;
 
   /// Las preguntas comunes son del cliente; el motorista solo ve el contacto.
   final bool customer;
@@ -49,13 +52,18 @@ class HelpScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Si es por un pedido, poné el número.',
-                  style: TextStyle(color: Color(0xFFC9D6DB), fontSize: 14),
+                Text(
+                  orderId == null
+                      ? 'Si es por un pedido, poné el número.'
+                      : 'Tu pedido es el #$orderId.',
+                  style: const TextStyle(
+                    color: Color(0xFFC9D6DB),
+                    fontSize: 14,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
-                  onPressed: () => openSupportMail(context),
+                  onPressed: () => openSupportMail(context, orderId: orderId),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppTheme.brandYellow,
                     foregroundColor: AppTheme.ink,

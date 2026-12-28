@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/app_icons.dart';
@@ -43,6 +44,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     with WidgetsBindingObserver {
   Order? _gpsOrder;
   CourierLocation? _location;
+  OrderArrival? _arrival;
   Timer? _gpsTimer;
   bool _locating = false;
   bool _gpsError = false;
@@ -180,16 +182,22 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
       _location = null;
     }
     _gpsOrder = order;
-    if (!order.isActive || order.courier == null) {
+    _arrival = order.arrival;
+    if (!order.isActive || (order.courier == null && order.arrival == null)) {
       _gpsTimer?.cancel();
       _gpsTimer = null;
       return;
     }
-    _gpsTimer ??= Timer.periodic(const Duration(seconds: 10), (_) {
+    _gpsTimer ??= Timer.periodic(const Duration(seconds: 10), (timer) {
       if (mounted &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
           ModalRoute.of(context)?.isCurrent == true) {
-        unawaited(_loadLocation());
+        // Cocinando, la hora se corre si se atrasan: se pide cada minuto.
+        if (_gpsOrder?.courier != null) {
+          unawaited(_loadLocation());
+        } else if (timer.tick % 6 == 0) {
+          _reload();
+        }
       }
     });
     unawaited(_loadLocation());
@@ -229,6 +237,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
         _location = raw is Map<String, dynamic>
             ? CourierLocation.fromJson(raw)
             : null;
+        _arrival = Order.arrivalFrom(data['arrival']);
         _gpsError = false;
       });
     } on ApiException {
@@ -360,6 +369,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
 
   Widget _content(Order order) => OrderTrackingContent(
     order: order,
+    arrival: _arrival,
     cancelling: _cancelling,
     onCancel: _cancel,
     onChat: _openChat,
@@ -400,6 +410,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
         child: LayoutBuilder(
           builder: (context, box) => _OrderMap(
             points: _points(order),
+            lines: _lines(order),
             courier: _freshLocation,
             status: _locationStatus(order),
             height: box.maxHeight,
@@ -422,6 +433,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
         children: [
           _OrderMap(
             points: _points(order),
+            lines: _lines(order),
             courier: _freshLocation,
             status: _locationStatus(order),
             height: constraints.maxHeight * (1 - sheet) + corner,
@@ -520,6 +532,31 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
         : (label: 'Ubicación hace $minutes min', live: false);
   }
 
+  /// De dónde viene (gris) y lo que le falta (negro). Son rectas punteadas
+  /// porque no sabemos por qué calle va: una línea seguida diría que sí.
+  List<Polyline> _lines(Order order) {
+    final location = _freshLocation;
+    final delivery = order.delivery;
+    if (order.status != 'picked_up' || location == null || delivery == null) {
+      return const [];
+    }
+    final here = LatLng(location.latitude, location.longitude);
+    Polyline line(double latitude, double longitude, Color color) => Polyline(
+      points: [here, LatLng(latitude, longitude)],
+      color: color,
+      strokeWidth: 4,
+      pattern: StrokePattern.dashed(segments: const [10, 8]),
+    );
+    return [
+      line(
+        order.restaurant.latitude,
+        order.restaurant.longitude,
+        const Color(0xFF9AA0A8),
+      ),
+      line(delivery.latitude, delivery.longitude, AppTheme.ink),
+    ];
+  }
+
   List<MapPoint> _points(Order order) {
     final location = _freshLocation;
     final delivery = order.delivery;
@@ -552,6 +589,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
 class _OrderMap extends StatefulWidget {
   const _OrderMap({
     required this.points,
+    required this.lines,
     required this.courier,
     required this.status,
     required this.height,
@@ -563,6 +601,7 @@ class _OrderMap extends StatefulWidget {
   final bool showBack;
 
   final List<MapPoint> points;
+  final List<Polyline> lines;
   final CourierLocation? courier;
   final ({String label, bool live})? status;
   final double height;
@@ -592,6 +631,7 @@ class _OrderMapState extends State<_OrderMap> {
           TorogoMap(
             controller: _controller,
             points: widget.points,
+            lines: widget.lines,
             fitPoints: true,
             height: widget.height,
             radius: 0,

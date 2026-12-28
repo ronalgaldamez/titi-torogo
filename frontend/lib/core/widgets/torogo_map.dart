@@ -61,11 +61,15 @@ class TorogoMap extends StatelessWidget {
     this.fitPoints = false,
     this.radius = AppRadius.card,
     this.inset = EdgeInsets.zero,
+    this.lines = const [],
     super.key,
   });
 
   /// Los puntos a pintar, en cualquier orden.
   final List<MapPoint> points;
+
+  /// Lo que une a los puntos; va debajo de los globitos.
+  final List<Polyline> lines;
 
   /// Donde arranca la camara. Si no se pasa, se usa el primer punto.
   final MapPoint? center;
@@ -146,6 +150,7 @@ class TorogoMap extends StatelessWidget {
                   userAgentPackageName: 'com.yerbadigital.torogo',
                   maxZoom: 19,
                 ),
+                PolylineLayer(polylines: lines),
                 MarkerLayer(
                   markers: <Marker>[
                     for (final MapPoint point in points)

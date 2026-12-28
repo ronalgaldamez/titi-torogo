@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torogo/core/app_icons.dart';
 import 'package:torogo/core/theme.dart';
@@ -51,20 +52,22 @@ Map<String, dynamic> timedOrder(String status) => {
   'cancelled_at': '2026-10-31T07:35:00',
 };
 
-Widget trackingContent(Map<String, dynamic> json) => MaterialApp(
-  theme: AppTheme.light(),
-  home: Scaffold(
-    body: SingleChildScrollView(
-      child: OrderTrackingContent(
-        order: Order.fromJson(json),
-        cancelling: false,
-        onCancel: () {},
-        onChat: () {},
-        closedMap: const SizedBox(),
+Widget trackingContent(Map<String, dynamic> json, {OrderArrival? arrival}) =>
+    MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: OrderTrackingContent(
+            order: Order.fromJson(json),
+            arrival: arrival,
+            cancelling: false,
+            onCancel: () {},
+            onChat: () {},
+            closedMap: const SizedBox(),
+          ),
+        ),
       ),
-    ),
-  ),
-);
+    );
 
 Future<void> openSection(WidgetTester tester, String label) async {
   final control = find.text(label);
@@ -108,17 +111,106 @@ void main() {
     expect(find.text('PIN copiado'), findsOneWidget);
   });
 
+  testWidgets('Muestra los minutos que faltan y calla cuando ya pasaron', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> show(int from, int to) async {
+      final now = DateTime.now().add(const Duration(seconds: -1));
+      await tester.pumpWidget(
+        trackingContent(
+          timedOrder('picked_up'),
+          arrival: (
+            from: now.add(Duration(minutes: from)),
+            to: now.add(Duration(minutes: to)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(12, 18);
+    expect(find.text('12–18 min'), findsOneWidget);
+    expect(find.textContaining('Entre '), findsOneWidget);
+    expect(find.text('Pedido #50 · Va hacia tu dirección'), findsOneWidget);
+    expect(find.text('Baruk · 0 productos'), findsOneWidget);
+    await show(-3, 4);
+    expect(find.text('Menos de 4 min'), findsOneWidget);
+    expect(find.textContaining('Antes de '), findsOneWidget);
+    await show(-9, -1);
+    expect(find.textContaining(' min'), findsNothing);
+    expect(find.text('Va hacia tu dirección'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Mientras cocinan vuelve a pedir la hora cada minuto', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+    var ride = 20;
+    final client = MockClient((request) async {
+      if (request.url.host == 'tile.openstreetmap.org') return mapTile();
+      String at(int minutes) => DateTime.now()
+          .add(Duration(minutes: minutes, seconds: -1))
+          .toUtc()
+          .toIso8601String();
+      return http.Response(
+        jsonEncode({
+          'order': {
+            ...timedOrder('preparing'),
+            'arrival': {'from': at(ride), 'to': at(ride + 9)},
+          },
+        }),
+        200,
+      );
+    });
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: const OrderTrackingScreen(orderId: 50),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('20–29 min'), findsOneWidget);
+      ride = 35;
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(seconds: 10));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('35–44 min'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }, () => client);
+  });
+
+  testWidgets('Pedir ayuda lleva el número del pedido', (tester) async {
+    await tester.pumpWidget(trackingContent(timedOrder('delivered')));
+    await openSection(tester, 'Pedir ayuda');
+    expect(find.textContaining('#50'), findsOneWidget);
+    expect(find.text('Mi pedido no llega'), findsOneWidget);
+  });
+
   testWidgets('Muestra al motorista sin su número ni botón de llamar', (
     tester,
   ) async {
     await tester.pumpWidget(
       trackingContent({
         ...timedOrder('picked_up'),
-        'courier': {'id': 2, 'name': 'Carlos Mejía', 'phone': '70123456'},
+        'courier': {
+          'id': 2,
+          'name': 'Carlos Mejía',
+          'vehicle': 'Moto',
+          'phone': '70123456',
+        },
       }),
     );
     await tester.pumpAndSettle();
     expect(find.text('Carlos Mejía'), findsOneWidget);
+    expect(find.text('Tu motorista · Moto'), findsOneWidget);
     expect(find.text('Llamar'), findsNothing);
     expect(find.textContaining('70123456'), findsNothing);
   });
@@ -279,6 +371,13 @@ void main() {
               'order_id': 40,
               'courier_id': finished ? null : 2,
               'status': finished ? 'delivered' : 'picked_up',
+              'arrival': {
+                for (final (key, minutes) in [('from', 6), ('to', 9)])
+                  key: DateTime.now()
+                      .add(Duration(minutes: minutes, seconds: -1))
+                      .toUtc()
+                      .toIso8601String(),
+              },
               'location': finished
                   ? null
                   : {
@@ -339,6 +438,13 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Ubicación en vivo'), findsOneWidget);
+        // La ubicación afina la hora y une al motorista con los dos puntos.
+        expect(find.text('6–9 min'), findsOneWidget);
+        Iterable<LatLng> ends() => tester
+            .widget<TorogoMap>(find.byType(TorogoMap))
+            .lines
+            .map((line) => line.points.last);
+        expect(ends(), const [LatLng(14.1, -89.1), LatLng(14.2, -89.2)]);
         await tester.tap(find.byTooltip('Ver motorista en el mapa'));
         await tester.pump();
         expect(
@@ -359,6 +465,7 @@ void main() {
           isFalse,
         );
         expect(find.text('Esperando ubicación'), findsOneWidget);
+        expect(ends(), isEmpty);
         finished = true;
         await tester.pump(const Duration(seconds: 10));
         await tester.pumpAndSettle();
