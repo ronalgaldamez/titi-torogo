@@ -209,6 +209,8 @@ class RestaurantCover extends StatelessWidget {
       color: Colors.white,
       child: Image.network(
         url,
+        // Al filtrar, la fila se reusa: sin esto queda la foto del local anterior.
+        key: ValueKey(restaurant.id),
         webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
         fit: restaurant.coverUrl != null ? BoxFit.cover : BoxFit.contain,
         errorBuilder: (_, _, _) => fallback,

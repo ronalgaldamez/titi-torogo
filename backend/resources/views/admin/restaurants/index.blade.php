@@ -69,6 +69,9 @@
                             <td class="px-5 py-4">
                                 <div class="font-bold text-navy">{{ $restaurant->name }}</div>
                                 <div class="text-xs text-navy/50">{{ $restaurant->address }}</div>
+                                @unless ($restaurant->is_local)
+                                    <div class="text-xs font-semibold text-navy/70">Cadena: no sale en «Sabor de mi pueblo»</div>
+                                @endunless
                             </td>
 
                             <td class="px-5 py-4 text-navy/70">

@@ -51,6 +51,7 @@ class UpdateRestaurantRequest extends FormRequest
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'prep_time_minutes' => ['required', 'integer', 'min:10', 'max:45'],
             'delivery_fee' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'is_local' => ['required', 'boolean'],
         ];
     }
 

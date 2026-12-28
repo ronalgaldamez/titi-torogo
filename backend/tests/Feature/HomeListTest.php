@@ -15,7 +15,7 @@ class HomeListTest extends TestCase
 {
     use DatabaseMigrations;
 
-    public function test_closed_restaurants_are_listed_only_when_there_is_a_menu_to_see(): void
+    public function test_restaurants_are_listed_only_when_there_is_a_menu_to_see(): void
     {
         DB::table('delivery_zones')->insert([
             'name' => 'Zona', 'polygon' => json_encode(['type' => 'Polygon',
@@ -23,6 +23,8 @@ class HomeListTest extends TestCase
             'courier_fee' => '1.50', 'platform_fee' => '0.50', 'is_active' => true,
         ]);
         $this->restaurant('Abierto sin platos', open: true);
+        $this->dish($this->restaurant('Abierto agotado', open: true), available: false);
+        $this->dish($this->restaurant('Abierto con menú', open: true), available: true);
         $this->dish($this->restaurant('Cerrado con menú', open: false), available: true);
         $this->dish($this->restaurant('Cerrado agotado', open: false), available: false);
         $this->restaurant('Cerrado vacío', open: false);
@@ -31,9 +33,11 @@ class HomeListTest extends TestCase
         $rows = $this->getJson('/api/restaurants?latitude=14.2&longitude=-89.2')->assertOk()->json('restaurants');
 
         $this->assertEqualsCanonicalizing(
-            ['Abierto sin platos' => true, 'Cerrado con menú' => false],
+            ['Abierto con menú' => true, 'Cerrado con menú' => false],
             array_column($rows, 'is_open', 'name'),
         );
+        // Los que ya existían entran solos a «Sabor de mi pueblo».
+        $this->assertSame([true, true], array_column($rows, 'is_local'));
         $this->assertCount(2, $rows);
     }
 

@@ -97,6 +97,7 @@ class RestaurantController extends Controller
             $restaurant->longitude = $request->validated('longitude');
             $restaurant->prep_time_minutes = $request->validated('prep_time_minutes');
             $restaurant->delivery_fee = $request->validated('delivery_fee');
+            $restaurant->is_local = $request->boolean('is_local');
 
             // Nace activo y ABIERTO. Si naciera cerrado, no recibiria pedidos y
             // pareceria que la app esta rota; que lo cierre cuando quiera desde
@@ -154,6 +155,7 @@ class RestaurantController extends Controller
                 $restaurant->prep_time_min_minutes = $restaurant->prep_time_minutes;
             }
             $restaurant->delivery_fee = $request->validated('delivery_fee');
+            $restaurant->is_local = $request->boolean('is_local');
             $restaurant->save();
         });
 

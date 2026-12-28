@@ -17,14 +17,22 @@ import 'package:torogo/features/cliente/home/home_repository.dart';
 import 'package:torogo/features/cliente/home/home_screen.dart';
 import 'package:torogo/features/cliente/home/offers_screen.dart';
 import 'package:torogo/features/cliente/home/widgets/home_sections.dart';
+import 'package:torogo/features/cliente/home/widgets/local_section.dart';
 import 'package:torogo/features/cliente/home/widgets/offer_card.dart';
 import 'package:torogo/features/cliente/home/widgets/restaurant_card.dart';
 import 'package:torogo/features/cliente/pedido/checkout_screen.dart';
+import 'package:torogo/features/shared/brand_widgets.dart';
 import 'package:torogo/models/food_category.dart';
 import 'package:torogo/models/product.dart';
 import 'package:torogo/models/restaurant.dart';
 
-Map<String, dynamic> _place(int id, String name, {bool open = true}) => {
+Map<String, dynamic> _place(
+  int id,
+  String name, {
+  bool open = true,
+  bool local = false,
+}) => {
+  'is_local': local,
   'id': id,
   'name': name,
   'address': 'Centro',
@@ -78,6 +86,7 @@ void main() {
   late List<String> asked;
   late bool localOpen;
   late List<Map<String, dynamic>> offers;
+  late Set<int> locals;
   Completer<void>? slowMenu;
   late ProviderContainer container;
 
@@ -87,6 +96,7 @@ void main() {
     ordersFail = false;
     localOpen = true;
     offers = [];
+    locals = {};
     slowMenu = null;
     asked = [];
   });
@@ -209,9 +219,9 @@ void main() {
         ],
         'offers': offers,
         'restaurants': [
-          _place(1, 'Local 1'),
-          _place(2, 'Local 2'),
-          _place(3, 'Local 3', open: false),
+          _place(1, 'Local 1', local: locals.contains(1)),
+          _place(2, 'Local 2', local: locals.contains(2)),
+          _place(3, 'Local 3', open: false, local: locals.contains(3)),
         ],
       });
     }
@@ -349,6 +359,86 @@ void main() {
       expect(asked.last, contains('/restaurants/1'));
       await close(tester);
     }, () => client);
+  });
+
+  testWidgets('«Sabor de mi pueblo» muestra los de aquí y «Ver todos» filtra', (
+    tester,
+  ) async {
+    final client = server();
+    await http.runWithClient(() async {
+      // Sin ninguno abierto, la sección no sale.
+      locals = {3};
+      await open(tester, signedIn: false);
+      expect(find.byType(LocalSection), findsNothing);
+      await close(tester);
+
+      locals = {1, 3};
+      await open(tester, signedIn: false, textScale: 2);
+      Finder inside(String text) => find.descendant(
+        of: find.byType(LocalSection),
+        matching: find.text(text),
+      );
+      expect(inside('Local 1'), findsOneWidget);
+      expect(inside('Local 2'), findsNothing);
+      expect(inside('Local 3'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Ver todos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Local 1'), findsOneWidget);
+      expect(find.text('Local 2'), findsNothing);
+      expect(find.text('Cerrados ahora'), findsOneWidget);
+      expect(find.text('Local 3'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilterPill, 'Pizza'));
+      await tester.pumpAndSettle();
+      expect(find.text('Local 1'), findsNothing);
+      await tester.tap(find.widgetWithText(FilterPill, 'Todos'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Local 1'));
+      await tester.pumpAndSettle();
+      expect(asked.last, contains('/restaurants/1'));
+      await close(tester);
+    }, () => client);
+  });
+
+  testWidgets('Al cambiar la lista, nadie se queda con la foto de otro', (
+    tester,
+  ) async {
+    Restaurant withPhotos(int id) => Restaurant.fromJson({
+      ..._place(id, 'Local $id'),
+      'cover_url': 'https://example.test/$id-portada.jpg',
+      'logo_url': 'https://example.test/$id-logo.jpg',
+    });
+    Future<List<State>> images(Widget child) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: child)),
+        ),
+      );
+      return tester.stateList(find.byType(Image)).toList();
+    }
+
+    // El navegador reusa la imagen vieja si Flutter reusa su estado.
+    Widget row(int id) => RestaurantCard(restaurant: withPhotos(id));
+    final cover = (await images(row(1))).single;
+    expect((await images(row(2))).single, isNot(same(cover)));
+
+    Widget section(List<int> ids) => LocalSection(
+      restaurants: [for (final id in ids) withPhotos(id)],
+      side: EdgeInsets.zero,
+      onOpen: (_) {},
+      onAll: () {},
+    );
+    final before = await images(section([1, 2]));
+    expect(before, hasLength(4));
+    expect(await images(section([2])), before.sublist(2));
+
+    // Las imágenes sin cargar dejan un temporizador: se cierra acá.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
   });
 
   testWidgets('La tira sigue al pedido en curso y se va cuando termina', (

@@ -65,4 +65,17 @@
         <x-field name="description" label="Descripción (opcional)" :value="$r?->description"
                  hint="Una línea corta: qué se come ahí. Se ve en el Home del cliente." />
     </div>
+
+    <div class="sm:col-span-2">
+        {{-- Sin este 0, desmarcarla no manda nada y al fallar otro campo se marcaría sola. --}}
+        <input type="hidden" name="is_local" value="0">
+        <label for="is_local" class="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-semibold">
+            <input id="is_local" type="checkbox" name="is_local" value="1" aria-describedby="is_local-ayuda"
+                   class="h-5 w-5 shrink-0 accent-teal" @checked(old('is_local', $r?->is_local ?? true))>
+            Negocio local: sale en «Sabor de mi pueblo»
+        </label>
+        <p id="is_local-ayuda" class="text-xs text-navy/50">
+            Dejala marcada para comedores, pupuserías, tiendas y restaurantes de aquí. Quitala si es una cadena.
+        </p>
+    </div>
 </div>

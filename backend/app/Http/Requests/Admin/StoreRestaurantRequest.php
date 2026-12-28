@@ -56,6 +56,7 @@ class StoreRestaurantRequest extends FormRequest
             // Vacío = hereda la tarifa de la zona (el caso normal). Un valor
             // propio es una promocion del local, como "envio gratis".
             'delivery_fee' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'is_local' => ['required', 'boolean'],
         ];
     }
 

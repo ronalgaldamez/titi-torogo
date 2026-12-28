@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Restaurant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,31 @@ class AdminDesignTest extends TestCase
                 ->assertSee('aria-current="page"', false)
                 ->assertSee('js/admin.js', false);
         }
+    }
+
+    public function test_admin_decides_which_restaurants_are_local(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $marked = '/name="is_local" value="1"[^>]*\schecked/';
+        $form = ['name' => 'Comedor', 'email' => 'comedor@example.test', 'password' => 'clave-de-prueba',
+            'address' => 'Centro', 'phone' => '70000000', 'latitude' => '14.1', 'longitude' => '-89.1',
+            'prep_time_minutes' => '15'];
+
+        // Uno nuevo ya viene marcado.
+        $this->assertMatchesRegularExpression($marked, $this->get(route('admin.restaurants.create'))->getContent());
+        $this->post(route('admin.restaurants.store'), [...$form, 'is_local' => '1'])->assertSessionHasNoErrors();
+        $restaurant = Restaurant::where('name', 'Comedor')->sole();
+        $this->assertTrue($restaurant->is_local);
+
+        // Si otro campo falla, la que se quitó sigue quitada.
+        $edit = route('admin.restaurants.edit', $restaurant);
+        $update = route('admin.restaurants.update', $restaurant);
+        $this->from($edit)->put($update, [...$form, 'name' => '', 'is_local' => '0'])->assertSessionHasErrors('name');
+        $this->assertDoesNotMatchRegularExpression($marked, $this->get($edit)->getContent());
+
+        $this->put($update, [...$form, 'is_local' => '0'])->assertSessionHasNoErrors();
+        $this->assertFalse($restaurant->refresh()->is_local);
+        $this->get(route('admin.restaurants.index'))->assertSee('Cadena: no sale en');
     }
 
     public function test_redesigned_admin_still_requires_an_admin_account(): void
