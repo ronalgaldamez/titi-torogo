@@ -351,10 +351,15 @@ class _OrdersScreenState extends State<OrdersScreen>
   }
 
   /// Los de una etapa. En «Nuevos» va primero el que vence antes: el servidor
-  /// los manda del más nuevo al más viejo.
+  /// los manda del más nuevo al más viejo. En «Listos», los que ya se llevaron
+  /// van al final.
   List<Order> _inStage(int stage) {
     final orders = _orders.where((order) => _stageOf(order) == stage).toList();
-    return stage == 0 ? orders.reversed.toList() : orders;
+    if (stage == 0) return orders.reversed.toList();
+    return [
+      ...orders.where((order) => !order.isOnTheWay),
+      ...orders.where((order) => order.isOnTheWay),
+    ];
   }
 
   @override
@@ -570,9 +575,10 @@ class _OrderCard extends StatelessWidget {
     _ => 'Rechazando…',
   };
 
-  /// La hora en que entro el pedido, en la hora del telefono.
+  /// La hora en que entro el pedido (o en que se lo llevaron), en la hora del
+  /// telefono.
   String get _time {
-    final DateTime? created = order.createdAt;
+    final DateTime? created = order.pickedUpAt ?? order.createdAt;
 
     if (created == null) {
       return '';
@@ -591,12 +597,49 @@ class _OrderCard extends StatelessWidget {
       switch (order.status) {
         'accepted' => 'Aceptado',
         'preparing' => 'Preparando',
-        'ready' => 'Esperando motorista',
         'picked_up' => 'El motorista ya lo recogió',
         _ => '',
       },
       _time,
     ].where((part) => part.isNotEmpty).join(' · ');
+    final number = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '#${order.id}',
+          semanticsLabel: 'Pedido ${order.id}',
+          style: const TextStyle(
+            fontSize: 22,
+            letterSpacing: -.4,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        Text(caption, style: _caption),
+      ],
+    );
+    final reject = order.canBeRejected
+        ? FilledButton(
+            onPressed: saving ? null : onReject,
+            style: _button.copyWith(
+              backgroundColor: const WidgetStatePropertyAll(AppTheme.fill),
+              foregroundColor: const WidgetStatePropertyAll(AppTheme.ink),
+            ),
+            child: const Text('Rechazar'),
+          )
+        : null;
+    final main = FilledButton(
+      onPressed: saving || action == null ? null : () => onMove(action!.status),
+      style: action?.status == 'preparing'
+          ? _button.copyWith(
+              backgroundColor: const WidgetStatePropertyAll(AppTheme.ink),
+            )
+          : _button,
+      // Con letra grande se achica en vez de partirse.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(saving ? _savingLabel : action?.label ?? ''),
+      ),
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       clipBehavior: Clip.antiAlias,
@@ -615,43 +658,49 @@ class _OrderCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '#${order.id}',
-                            semanticsLabel: 'Pedido ${order.id}',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              letterSpacing: -.4,
-                              fontWeight: FontWeight.w800,
+                if (!order.isOnTheWay) ...[
+                  // Si no cabe al lado, lo demás baja: el número no se parte.
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 12,
+                    runSpacing: 6,
+                    children: [
+                      number,
+                      if (order.status == 'ready')
+                        const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(AppIcons.motorcycle, size: 20),
+                            SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'Esperando motorista',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                          ),
-                          Text(caption, style: _caption),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '\$${order.subtotal}',
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          ],
+                        )
+                      else
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '\$${order.subtotal}',
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const Text('en platos', style: _caption),
+                          ],
                         ),
-                        const Text('en platos', style: _caption),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 if (pin != null) ...[
                   BrandPanel(
                     children: [
@@ -684,45 +733,28 @@ class _OrderCard extends StatelessWidget {
                 if (action != null || saving)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      spacing: 10,
-                      children: <Widget>[
-                        if (order.canBeRejected)
-                          FilledButton(
-                            onPressed: saving ? null : onReject,
-                            style: _button.copyWith(
-                              backgroundColor: const WidgetStatePropertyAll(
-                                AppTheme.fill,
-                              ),
-                              foregroundColor: const WidgetStatePropertyAll(
-                                AppTheme.ink,
-                              ),
-                            ),
-                            child: const Text('Rechazar'),
+                    child: MediaQuery.textScalerOf(context).scale(10) > 15
+                        // Con letra muy grande no caben uno al lado del otro.
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 10,
+                            children: [main, ?reject],
+                          )
+                        : Row(
+                            spacing: 10,
+                            children: [
+                              ?reject,
+                              Expanded(child: main),
+                            ],
                           ),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: saving
-                                ? null
-                                : () => onMove(action!.status),
-                            style: action?.status == 'preparing'
-                                ? _button.copyWith(
-                                    backgroundColor:
-                                        const WidgetStatePropertyAll(
-                                          AppTheme.ink,
-                                        ),
-                                  )
-                                : _button,
-                            child: Text(
-                              saving ? _savingLabel : action!.label,
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
-                OrderDetails(order: order, items: order.isOnTheWay),
+                OrderDetails(
+                  order: order,
+                  items: order.isOnTheWay,
+                  pickedUp: order.isOnTheWay
+                      ? caption.replaceFirst(' · ', '\n')
+                      : null,
+                ),
               ],
             ),
           ),

@@ -183,8 +183,8 @@ void main() {
               1: 'pending',
               2: 'accepted',
               3: 'preparing',
-              4: 'ready',
               5: 'picked_up',
+              4: 'ready',
             }.entries)
               {
                 'id': entry.key,
@@ -309,6 +309,14 @@ void main() {
       expect(find.textContaining('Esperando motorista'), findsOneWidget);
       expect(find.text('PIN de recogida'), findsOneWidget);
       expect(find.text('012 345'), findsOneWidget);
+      // El que espera motorista va antes que el que ya se llevaron.
+      final cards =
+          tester.widget<ListView>(find.byType(ListView).first).childrenDelegate
+              as SliverChildListDelegate;
+      expect(
+        cards.children.map((card) => card.key).whereType<ValueKey<int>>(),
+        const [ValueKey(4), ValueKey(5)],
+      );
       await tester.scrollUntilVisible(
         find.textContaining('El motorista ya lo recogió'),
         200,
@@ -316,6 +324,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('El motorista ya lo recogió'), findsOneWidget);
+      expect(find.byIcon(AppIcons.check), findsOneWidget);
       tester
           .state<ScrollableState>(find.byType(Scrollable).first)
           .position
@@ -430,6 +439,92 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     }, () => client);
   });
+
+  for (final (width, scale) in [(320.0, 1.3), (320.0, 2.0), (360.0, 2.0)]) {
+    testWidgets('Con letra x$scale en $width se lee el número y «Aceptar»', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 900);
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({'torogo_token': 'test'});
+      final client = MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'restaurant': {'id': 0},
+            'orders': [
+              for (final (id, status) in [
+                (1234, 'pending'),
+                (1235, 'ready'),
+                (1236, 'picked_up'),
+              ])
+                {
+                  'id': id,
+                  'status': status,
+                  'status_label': status,
+                  'is_active': true,
+                  'restaurant': {
+                    'id': 7,
+                    'name': 'Local',
+                    'address': 'Centro',
+                    'latitude': 14.1,
+                    'longitude': -89.1,
+                  },
+                  'subtotal': '4.00',
+                  'delivery_fee': '2.00',
+                  'courier_fee': '1.50',
+                  'platform_fee': '0.50',
+                  'total': '6.00',
+                  'payment_method': 'cash',
+                  'created_at': '2026-10-06T09:00:00-06:00',
+                  if (status == 'picked_up')
+                    'picked_up_at': '2026-10-07T12:00:00-06:00',
+                },
+            ],
+          }),
+          200,
+        ),
+      );
+      addTearDown(client.close);
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: const OrdersScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // Una sola línea: 22 px de letra, con su aire.
+        final oneLine = lessThan(22 * scale * 1.8);
+        expect(tester.getSize(find.text('#1234')).height, oneLine);
+        final accept = find.text('Aceptar');
+        // Lo que mide en pantalla, ya achicado, contra lo que pide.
+        expect(
+          tester.getRect(accept).width / tester.getSize(accept).width,
+          greaterThan(.9),
+        );
+        final ready = find.byKey(const ValueKey('restaurant-stage-2'));
+        await tester.ensureVisible(ready);
+        await tester.pumpAndSettle();
+        await tester.tap(ready);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(find.text('#1235')).height, oneLine);
+        await tester.scrollUntilVisible(
+          find.textContaining('El motorista ya lo recogió\n07/10/2026'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }, () => client);
+    });
+  }
 
   testWidgets(
     'Primero va el que vence antes y se ve si el local está cerrado',
