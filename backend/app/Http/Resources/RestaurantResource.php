@@ -41,6 +41,9 @@ class RestaurantResource extends JsonResource
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
 
+            // Sale en «Sabor de mi pueblo». Lo decide el administrador.
+            'is_local' => $this->is_local,
+
             'is_open' => $this->is_open,
             'is_busy' => $this->is_busy,
 

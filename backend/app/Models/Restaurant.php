@@ -40,6 +40,7 @@ class Restaurant extends Model
      *
      *   user_id   -> se asigna al crear el restaurante desde el panel
      *   is_active -> lo controla SOLO el administrador
+     *   is_local  -> idem (sale en «Sabor de mi pueblo»)
      *   is_open   -> lo cambia el restaurante desde su dashboard
      *   is_busy   -> idem (modo "muy ocupado")
      */
@@ -62,6 +63,7 @@ class Restaurant extends Model
             'prep_time_minutes' => 'integer',
             'prep_time_min_minutes' => 'integer',
             'is_active' => 'boolean',
+            'is_local' => 'boolean',
             'is_open' => 'boolean',
             'is_busy' => 'boolean',
         ];

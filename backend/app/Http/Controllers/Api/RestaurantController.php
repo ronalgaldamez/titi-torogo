@@ -58,11 +58,8 @@ class RestaurantController extends Controller
             ->with('categories')
             ->where('is_active', true)
             // Los cerrados tambien van: la app los muestra aparte, abajo. Pero sin
-            // ningun plato que mirar, un cerrado no le sirve a nadie.
-            ->where(fn ($query) => $query->where('is_open', true)->orWhereHas(
-                'menuCategories.products',
-                fn ($products) => $products->where('is_available', true),
-            ))
+            // ningun plato (uno recien registrado) no hay nada que ver ni pedir.
+            ->whereHas('menuCategories.products', fn ($products) => $products->where('is_available', true))
             ->get();
 
         foreach ($restaurants as $restaurant) {

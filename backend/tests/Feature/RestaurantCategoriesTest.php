@@ -107,6 +107,12 @@ class RestaurantCategoriesTest extends TestCase
     {
         $local = $this->restaurant();
         $other = $this->restaurant();
+        // Sin un plato disponible, un restaurante no sale en la lista.
+        foreach ([$local, $other] as $restaurant) {
+            $menu = DB::table('menu_categories')->insertGetId(['restaurant_id' => $restaurant->id, 'name' => 'Platos']);
+            DB::table('products')->insert(['restaurant_id' => $restaurant->id, 'menu_category_id' => $menu,
+                'name' => 'Pupusa', 'price' => '1.00', 'is_available' => true]);
+        }
         $categories = RestaurantCategory::orderBy('id')->get();
         $local->categories()->sync([$categories[0]->id, $categories[1]->id]);
         DB::table('restaurant_categories')->where('id', $categories[0]->id)->update(['is_active' => false]);

@@ -27,11 +27,14 @@ import '../restaurante/restaurant_detail_screen.dart';
 import 'place_picker_screen.dart';
 import 'categories_screen.dart';
 import 'home_repository.dart';
+import 'local_screen.dart';
 import 'offers_screen.dart';
 import 'widgets/home_sections.dart';
 import 'widgets/iphone_hint.dart';
+import 'widgets/local_section.dart';
 import 'widgets/offer_card.dart';
 import 'widgets/restaurant_card.dart';
+import 'widgets/restaurant_results.dart';
 
 /// Lo que el Inicio recuerda aunque se arme de nuevo (pasa al entrar a la
 /// cuenta).
@@ -228,6 +231,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ),
   );
 
+  Future<void> _openLocals(HomeData data) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) =>
+          LocalScreen(data: data, onOpen: _openRestaurant, onLogin: _login),
+    ),
+  );
+
   /// Abre la carta del restaurante.
   ///
   /// Se le pasa la MISMA ubicacion con la que se cargo el Home: con eso el
@@ -248,7 +258,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (login == true && mounted) _login();
   }
 
-  /// Puede pedirse desde «Ofertas de hoy», que queda encima del Inicio.
+  /// Puede pedirse desde «Ver todas» o «Ver todos», que quedan encima del Inicio.
   void _login() {
     Navigator.of(context).popUntil((route) => route.isFirst);
     widget.onLogin?.call();
@@ -475,7 +485,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         final browsing =
             query.isEmpty && selectedCategory == null && !_onlyOpen;
         final open = restaurants.where((r) => r.isOpen).toList();
-        final closed = restaurants.where((r) => !r.isOpen).toList();
         final fastest = browsing
             ? ([...open]..sort(
                     (a, b) => a.estimatedDeliveryMinutes.compareTo(
@@ -488,6 +497,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         final offers = browsing
             ? currentOffers(data.offers)
             : const <HomeOffer>[];
+        final locals = browsing
+            ? open.where((r) => r.isLocal).take(10).toList()
+            : const <Restaurant>[];
         final again = browsing
             ? ordersToRepeat(delivered, open)
             : const <(Order, Restaurant)>[];
@@ -614,6 +626,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
               ],
+              if (locals.isNotEmpty) ...[
+                const SizedBox(height: 28),
+                LocalSection(
+                  restaurants: locals,
+                  side: side,
+                  onOpen: _openRestaurant,
+                  onAll: () => _openLocals(data),
+                ),
+              ],
               const SizedBox(height: 28),
               Padding(
                 padding: side,
@@ -647,66 +668,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           });
                         },
                 )
-              else ...[
-                if (wide)
-                  Padding(
-                    padding: side,
-                    child: _RestaurantGrid(
-                      restaurants: open,
-                      onOpen: _openRestaurant,
-                    ),
-                  )
-                else
-                  for (final restaurant in open)
-                    Padding(
-                      padding: side,
-                      child: RestaurantCard(
-                        restaurant: restaurant,
-                        onTap: () => _openRestaurant(restaurant),
-                      ),
-                    ),
-                if (closed.isNotEmpty)
-                  Container(
-                    margin: side.copyWith(top: AppSpacing.md),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF7F7F8),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'Cerrados ahora',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              closed.length == 1
-                                  ? '1 local'
-                                  : '${closed.length} locales',
-                              style: const TextStyle(
-                                color: AppTheme.inkMuted,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                        for (final restaurant in closed)
-                          RestaurantCard(
-                            restaurant: restaurant,
-                            onTap: () => _openRestaurant(restaurant),
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
+              else
+                ...restaurantResults(
+                  context,
+                  restaurants: restaurants,
+                  side: side,
+                  onOpen: _openRestaurant,
+                ),
               if (browsing)
                 Padding(
                   padding: side.copyWith(top: 32),
@@ -936,30 +904,6 @@ class _SearchField extends StatelessWidget {
                 onChanged();
               },
             ),
-    ),
-  );
-}
-
-/// Los restaurantes en tarjetas, tres por fila (computadora).
-class _RestaurantGrid extends StatelessWidget {
-  const _RestaurantGrid({required this.restaurants, required this.onOpen});
-
-  final List<Restaurant> restaurants;
-  final ValueChanged<Restaurant> onOpen;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => Wrap(
-      spacing: 24,
-      runSpacing: 28,
-      children: [
-        for (final restaurant in restaurants)
-          RestaurantFeatureCard(
-            restaurant: restaurant,
-            width: (box.maxWidth - 48) / 3,
-            onTap: () => onOpen(restaurant),
-          ),
-      ],
     ),
   );
 }

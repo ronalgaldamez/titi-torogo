@@ -25,7 +25,11 @@ class Restaurant {
     this.coverUrl,
     this.distanceKm,
     this.foodCategories = const [],
+    this.isLocal = false,
   });
+
+  /// Negocio de aquí (no una cadena): sale en «Sabor de mi pueblo».
+  final bool isLocal;
 
   final List<FoodCategory> foodCategories;
   final int id;
@@ -82,6 +86,7 @@ class Restaurant {
       coverUrl: json['cover_url'] as String?,
       latitude: (json['latitude'] as num).toDouble(),
       longitude: (json['longitude'] as num).toDouble(),
+      isLocal: json['is_local'] as bool? ?? false,
       isOpen: json['is_open'] as bool,
       isBusy: json['is_busy'] as bool,
       estimatedDeliveryMinutes: json['estimated_delivery_minutes'] as int,
