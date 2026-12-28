@@ -8,10 +8,12 @@ use App\Http\Requests\RestaurantDetailRequest;
 use App\Http\Requests\RestaurantIndexRequest;
 use App\Http\Resources\DeliveryZoneResource;
 use App\Http\Resources\MenuCategoryResource;
+use App\Http\Resources\ProductResource;
 use App\Http\Resources\RestaurantResource;
 use App\Models\DeliveryZone;
 use App\Models\MenuCategory;
 use App\Models\OrderItem;
+use App\Models\Product;
 use App\Models\Restaurant;
 use App\Models\RestaurantCategory;
 use App\Http\Resources\RestaurantCategoryResource;
@@ -87,6 +89,7 @@ class RestaurantController extends Controller
         return response()->json([
             'zone' => new DeliveryZoneResource($zone),
             'restaurants' => RestaurantResource::collection($restaurants),
+            'offers' => $this->offers($restaurants->where('is_open', true)),
             'food_categories' => RestaurantCategoryResource::collection(
                 RestaurantCategory::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(),
             ),
@@ -158,6 +161,35 @@ class RestaurantController extends Controller
             'categories' => MenuCategoryResource::collection($categories),
             'top_product_ids' => $this->topProductIds($model, $categories),
         ]);
+    }
+
+    /**
+     * Las ofertas vigentes de los locales abiertos, de mayor a menor descuento.
+     *
+     * @param  Collection<int, Restaurant>  $restaurants
+     * @return Collection<int, array{restaurant_id: int, product: ProductResource}>
+     */
+    private function offers(Collection $restaurants): Collection
+    {
+        return Product::query()
+            ->whereIn('restaurant_id', $restaurants->pluck('id'))
+            // Sin categoría no sale en la carta: tocarla no llevaría a ningún lado.
+            ->whereHas('category')
+            ->where('is_available', true)
+            ->where('offer_enabled', true)
+            // Con su zona horaria: PHP y PostgreSQL pueden usar distintas.
+            ->where('offer_ends_at', '>', (new Product)->fromDateTime(now()))
+            ->orderBy('id')
+            ->get()
+            // Si está vigente lo decide el mismo código que cobra.
+            ->filter(fn (Product $product): bool => $product->effectivePrice() !== $product->price)
+            ->sortByDesc(fn (Product $product): float => 1 - $product->sale_price / $product->price)
+            ->take(50)
+            ->map(fn (Product $product): array => [
+                'restaurant_id' => $product->restaurant_id,
+                'product' => new ProductResource($product),
+            ])
+            ->values();
     }
 
     /**

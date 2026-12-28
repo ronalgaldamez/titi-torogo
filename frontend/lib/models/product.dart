@@ -1,3 +1,5 @@
+import '../core/money.dart';
+
 /// Un plato del menu, tal como lo devuelve `GET /api/restaurant/menu`.
 ///
 /// Espeja `backend/app/Http/Resources/ProductResource.php`. Si ese resource
@@ -24,6 +26,12 @@ class Product {
   final DateTime? offerStartsAt;
   final DateTime? offerEndsAt;
   bool get hasDiscount => regularPrice != null && regularPrice != price;
+
+  /// 20 = veinte por ciento menos. Se redondea hacia abajo: nunca promete de más.
+  int get discountPercent {
+    final regular = Money.toCents(regularPrice ?? price);
+    return regular == 0 ? 0 : (regular - Money.toCents(price)) * 100 ~/ regular;
+  }
 
   final int id;
   final String name;
