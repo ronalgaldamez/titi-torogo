@@ -5,6 +5,7 @@ import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../../../models/order.dart';
 import '../../shared/brand_widgets.dart';
+import '../../shared/help_screen.dart';
 import 'order_presentation.dart';
 
 const _caption = TextStyle(fontSize: 13, height: 1.4, color: AppTheme.inkMuted);
@@ -23,10 +24,14 @@ class OrderTrackingContent extends StatelessWidget {
     required this.onCancel,
     required this.onChat,
     required this.closedMap,
+    this.arrival,
     super.key,
   });
 
   final Order order;
+
+  /// La última hora de llegada: se afina con cada ubicación del motorista.
+  final OrderArrival? arrival;
   final bool cancelling;
   final VoidCallback onCancel;
   final VoidCallback onChat;
@@ -41,30 +46,48 @@ class OrderTrackingContent extends StatelessWidget {
     final deliveryPin = order.deliveryPin;
     final delivery = order.delivery;
     final notes = order.notes;
+    final eta = OrderPresentation.arrival(arrival, DateTime.now());
+    const headline = TextStyle(
+      fontSize: 28,
+      height: 1.15,
+      letterSpacing: -.7,
+      fontWeight: FontWeight.w800,
+      color: AppTheme.ink,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Pedido #${order.id} · ${order.restaurant.name}',
+          'Pedido #${order.id} · ${eta == null ? order.restaurant.name : OrderPresentation.headline(order)}',
           style: _caption.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
-        Text(
-          OrderPresentation.headline(order),
-          style: const TextStyle(
-            fontSize: 28,
-            height: 1.15,
-            letterSpacing: -.7,
-            fontWeight: FontWeight.w800,
-            color: AppTheme.ink,
+        if (eta == null) ...[
+          Text(OrderPresentation.headline(order), style: headline),
+          const SizedBox(height: 6),
+          Text(
+            _stateLine(order),
+            key: const ValueKey('order-current-status'),
+            style: _caption,
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          _stateLine(order),
-          key: const ValueKey('order-current-status'),
-          style: _caption,
-        ),
+        ] else
+          // Con letra grande la hora baja a otra línea en vez de cortarse.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Text(eta.wait, style: headline.copyWith(fontSize: 32)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  eta.clock,
+                  style: _caption.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
         if (!closed) ...[
           const SizedBox(height: 18),
           _StageProgress(status: order.status),
@@ -143,9 +166,9 @@ class OrderTrackingContent extends StatelessWidget {
         const Divider(),
         _Disclosure(
           title: 'Detalle del pedido',
-          subtitle: order.totalUnits == 1
-              ? '1 producto'
-              : '${order.totalUnits} productos',
+          subtitle:
+              '${order.restaurant.name} · '
+              '${order.totalUnits == 1 ? '1 producto' : '${order.totalUnits} productos'}',
           children: [
             for (final item in order.items)
               Padding(
@@ -244,6 +267,30 @@ class OrderTrackingContent extends StatelessWidget {
           title: 'Recorrido del pedido',
           subtitle: 'La hora de cada paso',
           children: [_Timeline(order: order)],
+        ),
+        const Divider(),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text('¿Problemas con tu pedido?', style: _rowTitle),
+              ),
+              const SizedBox(width: 12),
+              TextButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => HelpScreen(orderId: order.id),
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.coralDeep,
+                  padding: EdgeInsets.zero,
+                ),
+                child: const Text('Pedir ayuda'),
+              ),
+            ],
+          ),
         ),
         if (order.isActive &&
             order.status != 'pending' &&
@@ -373,6 +420,12 @@ class _CourierCard extends StatelessWidget {
         .take(2)
         .map((word) => word.characters.first.toUpperCase())
         .join();
+    final chat = order.isActive ? 'Escribir' : 'Ver chat';
+    // Con letra grande en un teléfono angosto, el nombre se partía a la mitad.
+    final tight =
+        MediaQuery.sizeOf(context).width /
+            MediaQuery.textScalerOf(context).scale(1) <
+        300;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -402,14 +455,19 @@ class _CourierCard extends StatelessWidget {
               children: [
                 Text(courier.name, style: _rowTitle.copyWith(fontSize: 16)),
                 const SizedBox(height: 2),
-                const Text('Tu motorista', style: _caption),
+                Text(
+                  courier.vehicle == null
+                      ? 'Tu motorista'
+                      : 'Tu motorista · ${courier.vehicle}',
+                  style: _caption,
+                ),
               ],
             ),
           ),
           const SizedBox(width: 12),
           UnreadBadge(
             count: order.unreadMessages,
-            child: FilledButton.icon(
+            child: FilledButton(
               onPressed: onChat,
               style: FilledButton.styleFrom(
                 backgroundColor: AppTheme.ink,
@@ -422,8 +480,16 @@ class _CourierCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              icon: const Icon(AppIcons.chat, size: 18),
-              label: Text(order.isActive ? 'Escribir' : 'Ver chat'),
+              child: tight
+                  ? Icon(AppIcons.chat, size: 20, semanticLabel: chat)
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: [
+                        const Icon(AppIcons.chat, size: 18),
+                        Text(chat),
+                      ],
+                    ),
             ),
           ),
         ],

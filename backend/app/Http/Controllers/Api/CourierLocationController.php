@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\OrderStatus;
 use App\Models\User;
 use App\Support\CourierAvailability;
+use App\Support\OrderArrival;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateCourierLocationRequest;
 use Illuminate\Http\JsonResponse;
@@ -64,18 +65,14 @@ class CourierLocationController extends Controller
     public function show(Request $request, int $order): JsonResponse
     {
         $model = $request->user()->orders()->findOrFail($order);
-        $active = $model->courier_id !== null
-            && in_array($model->status, [OrderStatus::Ready, OrderStatus::PickedUp], true);
-        $location = $active ? Cache::get("courier-location:{$model->id}:{$model->courier_id}") : null;
-        if ($location !== null && Carbon::parse($location['captured_at'])->lt(now()->subMinutes(2))) {
-            $location = null;
-        }
+        $active = $model->hasCourierOnDuty();
 
         return response()->json([
             'order_id' => $model->id,
             'courier_id' => $active ? $model->courier_id : null,
             'status' => $model->status->value,
-            'location' => $location,
+            'location' => $model->courierLocation(),
+            'arrival' => OrderArrival::window($model),
         ])->header('Cache-Control', 'private, no-store');
     }
 }

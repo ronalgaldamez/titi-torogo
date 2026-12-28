@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -133,6 +135,29 @@ class Order extends Model
     public function courier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'courier_id');
+    }
+
+    /** Hay un motorista moviéndose por este pedido. */
+    public function hasCourierOnDuty(): bool
+    {
+        return $this->courier_id !== null
+            && in_array($this->status, [OrderStatus::Ready, OrderStatus::PickedUp], true);
+    }
+
+    /**
+     * La última ubicación del motorista, si es de hace menos de dos minutos.
+     *
+     * @return array{latitude: float, longitude: float, accuracy: float, captured_at: string, received_at: string}|null
+     */
+    public function courierLocation(): ?array
+    {
+        $location = $this->hasCourierOnDuty()
+            ? Cache::get("courier-location:{$this->id}:{$this->courier_id}")
+            : null;
+
+        return $location !== null && Carbon::parse($location['captured_at'])->gte(now()->subMinutes(2))
+            ? $location
+            : null;
     }
 
     /**

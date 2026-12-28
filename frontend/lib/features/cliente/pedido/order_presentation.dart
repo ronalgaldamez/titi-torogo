@@ -7,9 +7,29 @@ import '../../../models/order.dart';
 class OrderPresentation {
   static String date(DateTime value) {
     String two(int value) => value.toString().padLeft(2, '0');
-    final hour = value.hour % 12 == 0 ? 12 : value.hour % 12;
-    return '${two(value.day)}/${two(value.month)}/${value.year} · '
-        '$hour:${two(value.minute)} ${value.hour < 12 ? 'AM' : 'PM'}';
+    return '${two(value.day)}/${two(value.month)}/${value.year} · ${time(value)}';
+  }
+
+  static String time(DateTime value) =>
+      '${value.hour % 12 == 0 ? 12 : value.hour % 12}:'
+      '${value.minute.toString().padLeft(2, '0')} '
+      '${value.hour < 12 ? 'AM' : 'PM'}';
+
+  /// «12–18 min» y «Entre 7:36 y 7:42 PM». Null si esa hora ya pasó.
+  static ({String wait, String clock})? arrival(
+    OrderArrival? arrival,
+    DateTime now,
+  ) {
+    if (arrival == null || !arrival.to.isAfter(now)) return null;
+    int minutes(DateTime at) => (at.difference(now).inSeconds / 60).ceil();
+    final from = minutes(arrival.from);
+    final to = minutes(arrival.to);
+    return from < 1
+        ? (wait: 'Menos de $to min', clock: 'Antes de ${time(arrival.to)}')
+        : (
+            wait: '$from–$to min',
+            clock: 'Entre ${time(arrival.from)} y ${time(arrival.to)}',
+          );
   }
 
   /// Como va el pedido, dicho para el cliente.

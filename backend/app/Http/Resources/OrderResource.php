@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\OrderStatus;
 use App\Enums\UserRole;
+use App\Enums\Vehicle;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -71,6 +72,7 @@ class OrderResource extends JsonResource
                 fn (): ?array => $this->courier === null ? null : [
                     'id' => $this->courier->id,
                     'name' => $this->courier->name,
+                    'vehicle' => Vehicle::tryFrom($this->courier->vehicle ?? '')?->label(),
                 ],
             ),
 
