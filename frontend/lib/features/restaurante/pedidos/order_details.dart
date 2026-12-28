@@ -80,8 +80,16 @@ class OrderItems extends StatelessWidget {
 
 /// Lo que se consulta de vez en cuando: la entrega y las cuentas.
 class OrderDetails extends StatelessWidget {
-  const OrderDetails({required this.order, this.items = false, super.key});
+  const OrderDetails({
+    required this.order,
+    this.items = false,
+    this.pickedUp,
+    super.key,
+  });
   final Order order;
+
+  /// Ya se lo llevaron: la tarjeta es solo esta línea, con los platos adentro.
+  final String? pickedUp;
 
   /// Los platos van aquí adentro cuando la tarjeta no los muestra.
   final bool items;
@@ -89,6 +97,7 @@ class OrderDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final delivery = order.delivery;
+    final gone = pickedUp != null;
     return ExpansionTile(
       key: PageStorageKey('restaurant-detail-${order.id}'),
       tilePadding: EdgeInsets.zero,
@@ -97,10 +106,31 @@ class OrderDetails extends StatelessWidget {
       collapsedShape: const Border(),
       iconColor: AppTheme.ink,
       collapsedIconColor: AppTheme.ink,
-      title: const Text(
-        'Ver detalle del pedido',
-        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      leading: gone
+          ? Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE3F4EA),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(AppIcons.check, color: AppTheme.success),
+            )
+          : null,
+      title: Text(
+        gone ? '#${order.id}' : 'Ver detalle del pedido',
+        semanticsLabel: gone ? 'Pedido ${order.id}' : null,
+        style: TextStyle(
+          fontSize: gone ? 19 : 15,
+          fontWeight: gone ? FontWeight.w800 : FontWeight.w700,
+        ),
       ),
+      subtitle: gone
+          ? Text(
+              pickedUp!,
+              style: const TextStyle(fontSize: 14, color: AppTheme.inkMuted),
+            )
+          : null,
       children: [
         if (items) OrderItems(order: order),
         for (final (label, amount) in [

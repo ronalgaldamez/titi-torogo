@@ -73,9 +73,11 @@ class _CourierHistoryScreenState extends State<CourierHistoryScreen> {
       setState(() {
         _orders = more ? <Order>[..._orders, ...orders] : orders;
         _summary = data['summary'] as Map<String, dynamic>;
-        _range =
-            '${historyDate(DateTime.parse(data['from'] as String))} – '
-            '${historyDate(DateTime.parse(data['to'] as String))}';
+        // Un solo día se escribe una vez.
+        _range = {
+          for (final day in ['from', 'to'])
+            historyDate(DateTime.parse(data[day] as String)),
+        }.join(' – ');
         _next = data['next_page'] as int?;
         _loading = false;
       });

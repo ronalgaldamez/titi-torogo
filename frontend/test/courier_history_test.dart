@@ -90,6 +90,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(r'$2.50').first, findsOneWidget);
         expect(find.text(r'$1.00 propina'), findsOneWidget);
+        expect(find.text('07/10/2026'), findsOneWidget);
         await tapVisible(find.text('Restaurante'));
         await tester.pumpAndSettle();
         expect(find.text('Tu ganancia'), findsOneWidget);
