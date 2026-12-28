@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torogo/core/api_client.dart';
+import 'package:torogo/core/app_icons.dart';
 import 'package:torogo/core/widgets/food_category_icon.dart';
 import 'package:torogo/models/food_category.dart';
 
@@ -33,8 +34,8 @@ void main() {
           ),
         ),
       );
-      expect(find.byIcon(Icons.restaurant_rounded), findsNWidgets(2));
-      expect(find.byIcon(Icons.lunch_dining_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.food), findsNWidgets(2));
+      expect(find.byIcon(AppIcons.burger), findsOneWidget);
     },
   );
 
@@ -60,7 +61,7 @@ void main() {
       );
       // El cliente HTTP de widget tests responde 400: comprueba la recuperación.
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.restaurant_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.food), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },

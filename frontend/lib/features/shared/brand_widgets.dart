@@ -86,7 +86,11 @@ class FilterPill extends StatelessWidget {
         minimumSize: const Size(48, 48),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(
+          fontFamily: AppTheme.font,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       child: count == null
           ? Text(label)
@@ -187,7 +191,11 @@ class UnreadBadge extends StatelessWidget {
     textColor: Colors.white,
     largeSize: 22,
     padding: const EdgeInsets.symmetric(horizontal: 7),
-    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+    textStyle: const TextStyle(
+      fontFamily: AppTheme.font,
+      fontSize: 12,
+      fontWeight: FontWeight.w800,
+    ),
     label: Text(
       '$count',
       semanticsLabel: count == 1 ? '1 mensaje nuevo' : '$count mensajes nuevos',

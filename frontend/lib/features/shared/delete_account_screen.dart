@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/app_icons.dart';
 import '../../core/auth_storage.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
@@ -91,7 +92,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                   title: 'Se borra',
                   color: _danger,
                   background: Color(0xFFFDF1EE),
-                  icon: Icons.delete_outline_rounded,
+                  icon: AppIcons.delete,
                   lines: [
                     'Tu nombre, correo y teléfono',
                     'Tus direcciones guardadas',
@@ -102,7 +103,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                   title: 'Se conserva',
                   color: AppTheme.ink,
                   background: AppTheme.fill,
-                  icon: Icons.info_outline_rounded,
+                  icon: AppIcons.info,
                   lines: [
                     'Los productos, montos y fechas de tus pedidos, sin tus datos, para las cuentas de los negocios',
                   ],

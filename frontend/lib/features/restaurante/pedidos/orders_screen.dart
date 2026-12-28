@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/notifications.dart';
 import '../../../core/realtime.dart';
@@ -386,7 +387,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                 ),
                 IconButton(
                   tooltip: 'Historial de pedidos',
-                  icon: const Icon(Icons.history_rounded),
+                  icon: const Icon(AppIcons.history),
                   style: IconButton.styleFrom(
                     backgroundColor: AppTheme.fill,
                     foregroundColor: AppTheme.ink,
@@ -462,7 +463,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                     ),
             ),
             const Icon(
-              Icons.chevron_right_rounded,
+              AppIcons.chevronRight,
               size: 20,
               color: AppTheme.inkMuted,
             ),
@@ -484,7 +485,7 @@ class _OrdersScreenState extends State<OrdersScreen>
     if (_error != null) {
       return [
         EmptyNotice(
-          icon: Icons.cloud_off_rounded,
+          icon: AppIcons.cloudOff,
           title: 'No pudimos cargar los pedidos',
           message: _error!,
           action: FilledButton(
@@ -498,7 +499,7 @@ class _OrdersScreenState extends State<OrdersScreen>
     if (orders.isEmpty) {
       return [
         EmptyNotice(
-          icon: Icons.receipt_long_outlined,
+          icon: AppIcons.receipt,
           title: const [
             'No hay pedidos nuevos',
             'No hay nada en la cocina',
@@ -735,7 +736,11 @@ const _caption = TextStyle(fontSize: 14, height: 1.4, color: AppTheme.inkMuted);
 final _button = FilledButton.styleFrom(
   minimumSize: const Size(0, 58),
   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-  textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+  textStyle: const TextStyle(
+    fontFamily: AppTheme.font,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+  ),
 );
 
 /// El tiempo que queda para aceptar. En rojo cuando ya casi vence.
@@ -782,7 +787,7 @@ class _AcceptanceClockState extends State<_AcceptanceClock> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
               children: [
-                Icon(Icons.schedule_rounded, size: 20, color: color),
+                Icon(AppIcons.clock, size: 20, color: color),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(

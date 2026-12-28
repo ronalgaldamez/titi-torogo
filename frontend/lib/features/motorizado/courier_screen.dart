@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api_client.dart';
+import '../../core/app_icons.dart';
 import '../../core/auth_storage.dart';
 import '../../core/location.dart';
 import '../../core/notifications.dart';
@@ -12,6 +13,7 @@ import '../../core/push.dart';
 import '../../core/realtime.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/bottom_bar.dart';
 import '../shared/client_profile_widgets.dart';
 import '../shared/brand_widgets.dart';
 import '../shared/chat/order_chat_screen.dart';
@@ -698,40 +700,14 @@ class _CourierScreenState extends State<CourierScreen>
             ],
           ),
         ),
-        bottomNavigationBar: NavigationBarTheme(
-          data: NavigationBarThemeData(
-            iconTheme: WidgetStateProperty.resolveWith(
-              (states) => IconThemeData(
-                color: states.contains(WidgetState.selected)
-                    ? AppTheme.ink
-                    : AppTheme.inkMuted,
-              ),
-            ),
-            labelTextStyle: const WidgetStatePropertyAll(
-              TextStyle(color: AppTheme.ink, fontSize: 12),
-            ),
-          ),
-          child: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: _selectTab,
-            backgroundColor: Colors.white,
-            indicatorColor: AppTheme.fill,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.two_wheeler_rounded),
-                label: 'Inicio',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.history_rounded),
-                label: 'Historial',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded),
-                label: 'Perfil',
-              ),
-            ],
-          ),
+        bottomNavigationBar: BottomBar(
+          selected: _tab,
+          onSelected: _selectTab,
+          items: const [
+            (AppIcons.motorcycle, 'Inicio'),
+            (AppIcons.history, 'Historial'),
+            (AppIcons.person, 'Perfil'),
+          ],
         ),
       ),
     ),
@@ -740,7 +716,7 @@ class _CourierScreenState extends State<CourierScreen>
   Widget _refreshButton() => IconButton(
     onPressed: _busy ? null : _load,
     tooltip: 'Actualizar',
-    icon: const Icon(Icons.refresh_rounded),
+    icon: const Icon(AppIcons.refresh),
     style: IconButton.styleFrom(
       backgroundColor: AppTheme.fill,
       foregroundColor: AppTheme.ink,
@@ -810,7 +786,7 @@ class _CourierScreenState extends State<CourierScreen>
       return Center(
         child: SingleChildScrollView(
           child: EmptyNotice(
-            icon: Icons.cloud_off_rounded,
+            icon: AppIcons.cloudOff,
             title: 'No pudimos cargar tus pedidos',
             message: _error!,
             action: FilledButton(
@@ -879,13 +855,13 @@ class _CourierScreenState extends State<CourierScreen>
                   const SizedBox(height: 14),
                   if (!_available)
                     const EmptyNotice(
-                      icon: Icons.two_wheeler_rounded,
+                      icon: AppIcons.motorcycle,
                       title: 'Estás fuera de ruta',
                       message: 'Ponete disponible para ver los pedidos cerca.',
                     )
                   else if (_nearby.isEmpty)
                     EmptyNotice(
-                      icon: Icons.two_wheeler_rounded,
+                      icon: AppIcons.motorcycle,
                       title: 'No hay pedidos por ahora',
                       message: _connected
                           ? 'Dejá la app abierta: te avisamos cuando salga uno.'
@@ -937,6 +913,7 @@ class _CourierScreenState extends State<CourierScreen>
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(58),
                       textStyle: const TextStyle(
+                        fontFamily: AppTheme.font,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),

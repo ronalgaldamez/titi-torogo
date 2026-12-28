@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../../../models/product.dart';
 import '../../../models/restaurant.dart';
@@ -498,7 +499,7 @@ class _ProductPhoto extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Icon(Icons.add, size: 20, color: AppTheme.ink),
+            child: const Icon(AppIcons.add, size: 20, color: AppTheme.ink),
           ),
         ),
       ],
@@ -507,10 +508,6 @@ class _ProductPhoto extends StatelessWidget {
 
   Widget _placeholder() => ColoredBox(
     color: AppTheme.coverFor(product.id).first,
-    child: const Icon(
-      Icons.restaurant_menu,
-      size: 32,
-      color: AppTheme.inkMuted,
-    ),
+    child: const Icon(AppIcons.food, size: 32, color: AppTheme.inkMuted),
   );
 }

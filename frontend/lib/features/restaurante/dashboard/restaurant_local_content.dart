@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../../../models/restaurant.dart';
 import '../../shared/brand_widgets.dart';
@@ -109,7 +110,7 @@ class RestaurantLocalContent extends StatelessWidget {
                               ),
                             ),
                             const Icon(
-                              Icons.chevron_right_rounded,
+                              AppIcons.chevronRight,
                               size: 22,
                               color: Colors.white,
                             ),
@@ -124,7 +125,7 @@ class RestaurantLocalContent extends StatelessWidget {
               const SizedBox(height: 8),
               _Row(
                 key: const ValueKey('local-categories'),
-                icon: Icons.restaurant_rounded,
+                icon: AppIcons.food,
                 title: 'Tipos de comida',
                 subtitle: restaurant.foodCategories.isEmpty
                     ? 'Elegilos para que te encuentren'
@@ -134,7 +135,7 @@ class RestaurantLocalContent extends StatelessWidget {
                 onTap: saving ? null : onCategories,
               ),
               _Row(
-                icon: Icons.history_rounded,
+                icon: AppIcons.history,
                 title: 'Historial de pedidos',
                 subtitle: 'Entregados, rechazados y cancelados',
                 onTap: onHistory,
@@ -239,7 +240,7 @@ class _Row extends StatelessWidget {
       subtitle,
       style: const TextStyle(fontSize: 14, color: AppTheme.inkMuted),
     ),
-    trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.inkMuted),
+    trailing: const Icon(AppIcons.chevronRight, color: AppTheme.inkMuted),
     onTap: onTap,
   );
 }

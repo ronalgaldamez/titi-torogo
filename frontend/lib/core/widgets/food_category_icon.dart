@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/food_category.dart';
 import '../api_client.dart';
+import '../app_icons.dart';
 import '../theme.dart';
 
 /// El dibujo de una categoria: la imagen que suba el admin; si no hay, el
@@ -27,12 +28,11 @@ class FoodCategoryIcon extends StatelessWidget {
           )
         : Icon(
             switch (category.iconKey) {
-              'burger' => Icons.lunch_dining_rounded,
-              'menu' => Icons.restaurant_menu_rounded,
-              'fastfood' => Icons.fastfood_rounded,
-              'rice' => Icons.rice_bowl_rounded,
-              'all' => Icons.apps_rounded,
-              _ => Icons.restaurant_rounded,
+              'burger' => AppIcons.burger,
+              'fastfood' => AppIcons.fastFood,
+              'rice' => AppIcons.bowl,
+              'all' => AppIcons.grid,
+              _ => AppIcons.food,
             },
             size: size,
             color: color,

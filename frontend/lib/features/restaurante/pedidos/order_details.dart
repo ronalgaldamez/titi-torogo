@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../../../models/order.dart';
 
@@ -131,7 +132,7 @@ class OrderDetails extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.place_outlined, size: 20),
+              const Icon(AppIcons.place, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(

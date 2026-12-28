@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:torogo/core/app_icons.dart';
 import 'package:torogo/core/theme.dart';
 import 'package:torogo/features/restaurante/menu/restaurant_menu_screen.dart';
 import 'package:torogo/features/restaurante/pedidos/orders_screen.dart';
@@ -73,7 +74,7 @@ void main() {
         (photo.image as NetworkImage).url,
         'https://example.test/plato-1.jpg',
       );
-      expect(find.byIcon(Icons.restaurant_menu_rounded), findsWidgets);
+      expect(find.byIcon(AppIcons.food), findsWidgets);
       await tester.ensureVisible(find.text('Típicos').first);
       await tester.tap(find.text('Típicos').first);
       await tester.pumpAndSettle();

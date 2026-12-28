@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_icons.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/code_boxes.dart';
@@ -88,7 +89,7 @@ class CourierGpsLabel extends StatelessWidget {
           IconButton(
             tooltip: 'Activar seguimiento GPS',
             color: style.color,
-            icon: const Icon(Icons.my_location_rounded),
+            icon: const Icon(AppIcons.myLocation),
             onPressed: onStart,
           ),
       ],
@@ -188,7 +189,7 @@ class CourierStatusCard extends StatelessWidget {
                 minimumSize: const Size(48, 48),
               ),
               iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.chevron_right_rounded, size: 22),
+              icon: const Icon(AppIcons.chevronRight, size: 22),
               label: Text(
                 error != null
                     ? 'Ver historial'
@@ -274,7 +275,7 @@ class CourierAvailableCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.place_outlined, size: 17),
+                    const Icon(AppIcons.place, size: 17),
                     const SizedBox(width: 5),
                     Text(
                       'a ${distance.toStringAsFixed(1)} km',
@@ -301,7 +302,7 @@ class CourierAvailableCard extends StatelessWidget {
                 color: AppTheme.categoryTints[0],
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.storefront_outlined, size: 23),
+              child: const Icon(AppIcons.store, size: 23),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -333,6 +334,7 @@ class CourierAvailableCard extends StatelessWidget {
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(58),
             textStyle: const TextStyle(
+              fontFamily: AppTheme.font,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -375,13 +377,13 @@ class CourierDelivery extends StatelessWidget {
             MapPoint(
               latitude: order.restaurant.latitude,
               longitude: order.restaurant.longitude,
-              icon: Icons.storefront_rounded,
+              icon: AppIcons.store,
               color: delivering ? AppTheme.inkMuted : AppTheme.coral,
             ),
             MapPoint(
               latitude: delivery.latitude,
               longitude: delivery.longitude,
-              icon: Icons.home_rounded,
+              icon: AppIcons.home,
               color: delivering ? AppTheme.coral : AppTheme.inkMuted,
             ),
           ],
@@ -451,7 +453,7 @@ class CourierDelivery extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: onNavigate,
-                icon: const Icon(Icons.near_me_outlined, size: 21),
+                icon: const Icon(AppIcons.navigate, size: 21),
                 label: const Text('Cómo llegar'),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppTheme.ink,
@@ -463,7 +465,7 @@ class CourierDelivery extends StatelessWidget {
                 count: order.unreadMessages,
                 child: OutlinedButton.icon(
                   onPressed: onChat,
-                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+                  icon: const Icon(AppIcons.chat, size: 20),
                   label: const Text('Escribir al cliente'),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(54),

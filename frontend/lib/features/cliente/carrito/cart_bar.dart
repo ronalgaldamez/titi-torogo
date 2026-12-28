@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../core/theme.dart';
 import '../pedido/checkout_screen.dart';
 import '../restaurante/restaurant_detail_screen.dart';
@@ -127,7 +128,7 @@ class CartBar extends ConsumerWidget {
               ),
               child: Row(
                 children: <Widget>[
-                  const Icon(Icons.shopping_cart_outlined, color: foreground),
+                  const Icon(AppIcons.cart, color: foreground),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Column(
@@ -181,7 +182,7 @@ class CartBar extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  const Icon(Icons.chevron_right_rounded, color: foreground),
+                  const Icon(AppIcons.chevronRight, color: foreground),
                 ],
               ),
             ),

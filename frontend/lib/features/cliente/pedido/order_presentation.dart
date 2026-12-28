@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../models/order.dart';
 
 /// La fecha y el icono de estado de un pedido, para las tres apps.
@@ -24,11 +25,11 @@ class OrderPresentation {
   };
 
   static IconData statusIcon(Order order) => switch (order.status) {
-    'pending' => Icons.schedule_outlined,
-    'accepted' || 'preparing' => Icons.soup_kitchen_outlined,
-    'ready' => Icons.shopping_bag_outlined,
-    'picked_up' => Icons.delivery_dining_outlined,
-    'delivered' => Icons.check_circle_outline,
-    _ => Icons.cancel_outlined,
+    'pending' => AppIcons.clock,
+    'accepted' || 'preparing' => AppIcons.cooking,
+    'ready' => AppIcons.bag,
+    'picked_up' => AppIcons.motorcycle,
+    'delivered' => AppIcons.done,
+    _ => AppIcons.cancelled,
   };
 }

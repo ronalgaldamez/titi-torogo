@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/app_icons.dart';
 import '../../../core/location.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/torogo_map.dart';
@@ -114,7 +115,7 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                 center: MapPoint(
                   latitude: widget.start.latitude,
                   longitude: widget.start.longitude,
-                  icon: Icons.place_rounded,
+                  icon: AppIcons.place,
                   color: AppTheme.coral,
                 ),
                 zoom: 16,
@@ -126,6 +127,7 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                 child: Center(
                   child: Padding(
                     padding: EdgeInsets.only(bottom: 50),
+                    // Relleno: uno de línea se pierde sobre las calles.
                     child: Icon(
                       Icons.location_on_rounded,
                       size: 56,
@@ -145,7 +147,7 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                     foregroundColor: AppTheme.ink,
                     fixedSize: const Size.square(48),
                   ),
-                  icon: const Icon(Icons.my_location_rounded),
+                  icon: const Icon(AppIcons.myLocation),
                 ),
               ),
             ],

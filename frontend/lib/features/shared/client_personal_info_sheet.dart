@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/app_icons.dart';
 import '../../core/auth_storage.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
@@ -162,7 +163,7 @@ class _ClientPersonalInfoSheetState extends State<ClientPersonalInfoSheet> {
                   labelText: 'Correo electrónico',
                   helperText: 'El correo no se puede cambiar desde el perfil.',
                   suffixIcon: const Icon(
-                    Icons.lock_outline_rounded,
+                    AppIcons.lock,
                     size: 18,
                     color: AppTheme.inkMuted,
                   ),

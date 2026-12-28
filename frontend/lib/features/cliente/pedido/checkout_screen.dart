@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/location.dart';
 import '../../../core/money.dart';
@@ -775,7 +776,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.add_rounded, size: 20),
+                  icon: const Icon(AppIcons.add, size: 20),
                   label: const Text('Agregar más platos'),
                 ),
               TextButton(
@@ -832,11 +833,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               mainAxisSize: MainAxisSize.min,
               spacing: 8,
               children: [
-                Icon(
-                  Icons.payments_outlined,
-                  size: 20,
-                  color: AppTheme.success,
-                ),
+                Icon(AppIcons.cash, size: 20, color: AppTheme.success),
                 Flexible(
                   child: Text(
                     'Efectivo al recibir',
@@ -1216,11 +1213,7 @@ class _EmptyCart extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         children: [
-          const Icon(
-            Icons.shopping_bag_outlined,
-            size: 48,
-            color: AppTheme.inkMuted,
-          ),
+          const Icon(AppIcons.bag, size: 48, color: AppTheme.inkMuted),
           const SizedBox(height: AppSpacing.md),
           const Text(
             'Tu carrito está vacío.',
@@ -1309,7 +1302,7 @@ class _AddressCard extends StatelessWidget {
                       MapPoint(
                         latitude: address.latitude,
                         longitude: address.longitude,
-                        icon: Icons.home_rounded,
+                        icon: AppIcons.home,
                         color: AppTheme.ink,
                       ),
                     ],
@@ -1429,7 +1422,7 @@ class _Suggestion extends StatelessWidget {
                   child: CircleAvatar(
                     radius: 16,
                     backgroundColor: Colors.white,
-                    child: Icon(Icons.add, size: 20, color: AppTheme.ink),
+                    child: Icon(AppIcons.add, size: 20, color: AppTheme.ink),
                   ),
                 ),
               ],
@@ -1521,7 +1514,7 @@ class _AddressPicker extends StatelessWidget {
               IconButton(
                 tooltip: 'Cerrar direcciones',
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(AppIcons.close),
               ),
             ],
           ),
@@ -1535,8 +1528,8 @@ class _AddressPicker extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(
                   address.id == selectedId
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.radio_button_unchecked_rounded,
+                      ? AppIcons.done
+                      : AppIcons.unselected,
                   color: address.id == selectedId
                       ? AppTheme.success
                       : AppTheme.inkMuted,
@@ -1567,7 +1560,7 @@ class _AddressPicker extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           CheckoutAction(
             'Nueva dirección',
-            icon: Icons.add_rounded,
+            icon: AppIcons.add,
             onPressed: () => Navigator.of(
               context,
             ).pop(const _PickerResult(_PickerAction.create)),
@@ -1605,7 +1598,7 @@ class _ErrorBox extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          const Icon(Icons.error_outline_rounded, color: AppTheme.coralDeep),
+          const Icon(AppIcons.error, color: AppTheme.coralDeep),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(

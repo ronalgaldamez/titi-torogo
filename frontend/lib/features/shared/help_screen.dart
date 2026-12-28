@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_icons.dart';
 import '../../core/links.dart';
 import '../../core/theme.dart';
 
@@ -60,7 +61,7 @@ class HelpScreen extends StatelessWidget {
                     foregroundColor: AppTheme.ink,
                     minimumSize: const Size.fromHeight(54),
                   ),
-                  icon: const Icon(Icons.mail_outline_rounded, size: 22),
+                  icon: const Icon(AppIcons.mail, size: 22),
                   label: const Text('Mandar un correo'),
                 ),
                 const SizedBox(height: 12),

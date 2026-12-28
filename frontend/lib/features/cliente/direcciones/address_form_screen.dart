@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/location.dart';
 import '../../../core/session.dart';
@@ -421,7 +422,7 @@ class _AddressFormScreenState extends State<AddressFormScreen>
           if (_isEditing)
             IconButton(
               onPressed: _saving ? null : _delete,
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const Icon(AppIcons.delete),
               color: AppTheme.coralDeep,
               tooltip: 'Borrar dirección',
             ),
@@ -680,10 +681,10 @@ class _LocationCard extends StatelessWidget {
     const foreground = AppTheme.ink;
 
     final IconData icon = switch (state) {
-      _LocationState.good => Icons.my_location_rounded,
-      _LocationState.approximate => Icons.gps_not_fixed_rounded,
-      _LocationState.blocked => Icons.lock_outline_rounded,
-      _ => Icons.location_searching_rounded,
+      _LocationState.good => AppIcons.myLocation,
+      _LocationState.approximate => AppIcons.locating,
+      _LocationState.blocked => AppIcons.lock,
+      _ => AppIcons.locating,
     };
 
     final String title = switch (state) {
@@ -748,7 +749,7 @@ class _LocationCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Row(
               children: <Widget>[
-                Icon(Icons.check_circle_rounded, size: 14, color: foreground),
+                Icon(AppIcons.done, size: 14, color: foreground),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -784,7 +785,7 @@ class _LocationCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           OutlinedButton.icon(
             onPressed: onPick,
-            icon: const Icon(Icons.map_outlined),
+            icon: const Icon(AppIcons.map),
             label: const Text('Marcar en el mapa'),
           ),
           Align(

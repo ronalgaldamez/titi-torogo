@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_icons.dart';
 import '../../core/links.dart';
 import '../../core/theme.dart';
 import '../../models/user.dart';
@@ -64,7 +65,7 @@ class ClientProfileContent extends StatelessWidget {
                       child: IconButton(
                         onPressed: savingAvatar ? null : onAvatar,
                         tooltip: 'Cambiar avatar',
-                        icon: const Icon(Icons.edit_rounded, size: 16),
+                        icon: const Icon(AppIcons.edit, size: 16),
                         style: IconButton.styleFrom(
                           backgroundColor: AppTheme.ink,
                           foregroundColor: Colors.white,
@@ -110,6 +111,7 @@ class ClientProfileContent extends StatelessWidget {
                     onPressed: onPersonalInfo,
                     style: OutlinedButton.styleFrom(
                       textStyle: const TextStyle(
+                        fontFamily: AppTheme.font,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -147,20 +149,20 @@ class ClientProfileContent extends StatelessWidget {
             rows: [
               if (onOrders != null)
                 _ProfileRow(
-                  icon: Icons.receipt_long_outlined,
+                  icon: AppIcons.receipt,
                   title: 'Mis pedidos',
                   subtitle: 'En curso e historial',
                   onTap: onOrders,
                 ),
               if (onAddresses != null)
                 _ProfileRow(
-                  icon: Icons.place_outlined,
+                  icon: AppIcons.place,
                   title: 'Mis direcciones',
                   subtitle: 'Dónde te llevamos tus pedidos',
                   onTap: onAddresses,
                 ),
               _ProfileRow(
-                icon: Icons.person_outline_rounded,
+                icon: AppIcons.person,
                 title: 'Datos personales',
                 subtitle: user.email,
                 onTap: onPersonalInfo,
@@ -171,7 +173,7 @@ class ClientProfileContent extends StatelessWidget {
             title: 'AYUDA',
             rows: [
               _ProfileRow(
-                icon: Icons.help_outline_rounded,
+                icon: AppIcons.help,
                 title: 'Centro de ayuda',
                 subtitle: 'Contacto y problemas con un pedido',
                 onTap: () => Navigator.push<void>(
@@ -182,8 +184,8 @@ class ClientProfileContent extends StatelessWidget {
                 ),
               ),
               for (final (icon, title, document) in const [
-                (Icons.shield_outlined, 'Privacidad', 'privacidad'),
-                (Icons.description_outlined, 'Términos', 'terminos'),
+                (AppIcons.shield, 'Privacidad', 'privacidad'),
+                (AppIcons.document, 'Términos', 'terminos'),
               ])
                 _ProfileRow(
                   icon: icon,
@@ -197,7 +199,7 @@ class ClientProfileContent extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
               child: OutlinedButton.icon(
                 onPressed: onLogout,
-                icon: const Icon(Icons.logout_rounded, size: 20),
+                icon: const Icon(AppIcons.logout, size: 20),
                 label: const Text('Cerrar sesión'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(54),
@@ -212,7 +214,7 @@ class ClientProfileContent extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: TextButton.icon(
                 onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                icon: const Icon(AppIcons.delete, size: 18),
                 label: const Text('Eliminar mi cuenta'),
                 style: TextButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
@@ -348,7 +350,7 @@ class _ProfileRow extends StatelessWidget {
             subtitle!,
             style: const TextStyle(fontSize: 13, color: AppTheme.inkMuted),
           ),
-    trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.inkMuted),
+    trailing: const Icon(AppIcons.chevronRight, color: AppTheme.inkMuted),
   );
 }
 
@@ -414,7 +416,7 @@ class ProfileSheet extends StatelessWidget {
                     onPressed: onClose,
                     tooltip: 'Cerrar',
                     icon: Icon(
-                      Icons.close_rounded,
+                      AppIcons.close,
                       size: 22,
                       color: colors.onSurfaceVariant,
                     ),
@@ -540,7 +542,7 @@ class _ClientAvatarSheetState extends State<ClientAvatarSheet> {
                               top: 0,
                               right: 1,
                               child: Icon(
-                                Icons.check_rounded,
+                                AppIcons.check,
                                 size: 13,
                                 color: colors.primary,
                               ),

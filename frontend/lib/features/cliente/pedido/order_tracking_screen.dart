@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/realtime.dart';
 import '../../../core/session.dart';
@@ -343,7 +344,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
                 IconButton(
                   onPressed: _reload,
                   tooltip: 'Actualizar',
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const Icon(AppIcons.refresh),
                 ),
             ],
           ),
@@ -480,11 +481,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.cloud_off_rounded,
-            size: 40,
-            color: AppTheme.inkMuted,
-          ),
+          const Icon(AppIcons.cloudOff, size: 40, color: AppTheme.inkMuted),
           const SizedBox(height: 16),
           Text(
             error is ApiException
@@ -530,14 +527,14 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
       MapPoint(
         latitude: order.restaurant.latitude,
         longitude: order.restaurant.longitude,
-        icon: Icons.storefront_rounded,
+        icon: AppIcons.store,
         color: AppTheme.inkMuted,
       ),
       if (delivery != null)
         MapPoint(
           latitude: delivery.latitude,
           longitude: delivery.longitude,
-          icon: Icons.home_rounded,
+          icon: AppIcons.home,
           color: AppTheme.ink,
         ),
       // El motorista va de último para que quede encima de los otros dos.
@@ -545,7 +542,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
         MapPoint(
           latitude: location.latitude,
           longitude: location.longitude,
-          icon: Icons.delivery_dining_rounded,
+          icon: AppIcons.motorcycle,
           color: AppTheme.coral,
         ),
     ];
@@ -609,7 +606,7 @@ class _OrderMapState extends State<_OrderMap> {
                 children: [
                   if (widget.showBack)
                     _MapButton(
-                      icon: Icons.arrow_back_rounded,
+                      icon: AppIcons.back,
                       tooltip: 'Volver',
                       onPressed: () => Navigator.of(context).pop(),
                     ),
@@ -624,13 +621,13 @@ class _OrderMapState extends State<_OrderMap> {
                   Column(
                     children: [
                       _MapButton(
-                        icon: Icons.refresh_rounded,
+                        icon: AppIcons.refresh,
                         tooltip: 'Actualizar',
                         onPressed: widget.onRefresh,
                       ),
                       const SizedBox(height: 8),
                       _MapButton(
-                        icon: Icons.my_location_rounded,
+                        icon: AppIcons.myLocation,
                         tooltip: widget.courier == null
                             ? 'Centrar mapa'
                             : 'Ver motorista en el mapa',

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_icons.dart';
 import '../../core/push.dart';
+import '../../core/widgets/bottom_bar.dart';
 import '../../models/restaurant.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'menu/restaurant_menu_screen.dart';
@@ -60,24 +62,13 @@ class _RestauranteShellState extends State<RestauranteShell> {
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (int index) => setState(() => _tab = index),
-        destinations: const <NavigationDestination>[
-          NavigationDestination(
-            icon: Icon(Icons.shopping_bag_outlined),
-            selectedIcon: Icon(Icons.shopping_bag_rounded),
-            label: 'Pedidos',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.restaurant_menu_rounded),
-            label: 'Mi menú',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront_rounded),
-            label: 'Mi local',
-          ),
+      bottomNavigationBar: BottomBar(
+        selected: _tab,
+        onSelected: (index) => setState(() => _tab = index),
+        items: const [
+          (AppIcons.bag, 'Pedidos'),
+          (AppIcons.food, 'Mi menú'),
+          (AppIcons.store, 'Mi local'),
         ],
       ),
     );

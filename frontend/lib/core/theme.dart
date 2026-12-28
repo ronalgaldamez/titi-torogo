@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'app_icons.dart';
+
 /// Identidad visual de ToroGo: blanco, texto casi negro y UN color de acción
 /// (el coral). El marino y el amarillo del logo quedan para lo más importante.
 class AppTheme {
+  /// La letra de la app. El tema ya la pone en todo, menos en el `textStyle` de
+  /// un botón: ese reemplaza al del tema y tiene que decirla.
+  static const String font = 'Inter';
+
   /// Teal oscuro del logo, para detalles sobre [tealSoft].
   static const Color tealDeep = Color(0xFF0A6C7D);
 
@@ -66,7 +72,13 @@ class AppTheme {
 
   /// Tema claro de toda la app.
   static ThemeData light() {
-    final base = ThemeData(useMaterial3: true);
+    final base = ThemeData(
+      fontFamily: font,
+      // Material separa las letras pensando en Roboto; Inter no lo necesita.
+      typography: Typography.material2021(
+        englishLike: Typography.englishLike2021.apply(letterSpacingFactor: 0),
+      ),
+    );
     const scheme = ColorScheme.light(
       primary: coral,
       onPrimary: Colors.white,
@@ -86,30 +98,53 @@ class AppTheme {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
     );
-    const label = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
+    const label = TextStyle(
+      fontFamily: font,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+    );
+    const title = TextStyle(
+      fontFamily: font,
+      color: ink,
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+    );
     return base.copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: Colors.white,
       textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
       iconTheme: const IconThemeData(color: ink),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(AppIcons.back),
+        closeButtonIconBuilder: (_) => const Icon(AppIcons.close),
+      ),
       dividerTheme: const DividerThemeData(color: line, space: 1),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: ink,
         surfaceTintColor: Colors.transparent,
+        titleTextStyle: title,
       ),
+      dialogTheme: const DialogThemeData(titleTextStyle: title),
       navigationBarTheme: NavigationBarThemeData(
+        height: 72,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: fill,
+        // Sin óvalo: la pestaña elegida se nota por el color y el grosor.
+        indicatorColor: Colors.transparent,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             color: states.contains(WidgetState.selected) ? ink : inkMuted,
           ),
         ),
-        labelTextStyle: const WidgetStatePropertyAll(
-          TextStyle(color: ink, fontSize: 12),
-        ),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            color: selected ? ink : inkMuted,
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          );
+        }),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -132,7 +167,10 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: ink,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: font,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
