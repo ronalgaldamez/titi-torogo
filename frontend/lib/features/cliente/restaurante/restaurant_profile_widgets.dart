@@ -288,9 +288,9 @@ class RestaurantProfileHeader extends StatelessWidget {
   );
 }
 
-/// Platos con descuento vigente, en fotos grandes que se deslizan.
-class RestaurantOffers extends StatelessWidget {
-  const RestaurantOffers({
+/// Platos destacados de la carta, en fotos grandes que se deslizan.
+class RestaurantPhotoRow extends StatelessWidget {
+  const RestaurantPhotoRow({
     required this.products,
     required this.onOpen,
     this.padding = const EdgeInsets.symmetric(horizontal: 20),
@@ -312,13 +312,19 @@ class RestaurantOffers extends StatelessWidget {
           SizedBox(
             width: 220,
             child: InkWell(
-              key: ValueKey('menu-offer-${product.id}'),
+              key: ValueKey('menu-photo-${product.id}'),
               onTap: () => onOpen(product),
               borderRadius: BorderRadius.circular(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _ProductPhoto(product: product, size: 220, height: 180),
+                  Stack(
+                    children: [
+                      _ProductPhoto(product: product, size: 220, height: 200),
+                      if (product.hasDiscount)
+                        const Positioned(top: 10, left: 10, child: _OfferTag()),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     product.name,
@@ -337,6 +343,29 @@ class RestaurantOffers extends StatelessWidget {
             ),
           ),
       ],
+    ),
+  );
+}
+
+class _OfferTag extends StatelessWidget {
+  const _OfferTag();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppTheme.coralDeep,
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+    ),
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Text(
+        'Oferta',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     ),
   );
 }

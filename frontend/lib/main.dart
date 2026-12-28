@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +45,10 @@ class ToroGoApp extends StatelessWidget {
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
       theme: AppTheme.light(),
+      // En la compu, las filas de fotos también se arrastran con el mouse.
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: PointerDeviceKind.values.toSet(),
+      ),
       // «Atrás», «Copiar», los calendarios: lo que escribe Flutter solo.
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // US y no SV: es el español latino que trae la hora con AM/PM.

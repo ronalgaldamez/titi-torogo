@@ -42,6 +42,8 @@ void main() {
       return http.Response(
         jsonEncode({
           'restaurant': restaurant,
+          // El 99 ya no está en la carta: se salta.
+          'top_product_ids': [99, 2],
           'categories': [
             for (final entry in [
               (1, 'Pizzas', 'Pizza personal'),
@@ -117,11 +119,13 @@ void main() {
       expect(find.text('Limonada'), findsOneWidget);
       // La oferta solo sale en "Todo el menú"; el buscador filtra por nombre.
       expect(find.text('En oferta'), findsNothing);
+      expect(find.text('Lo más pedido'), findsNothing);
       await tester.tap(find.widgetWithText(ChoiceChip, 'Todo el menú'));
       await tester.pumpAndSettle();
       expect(find.text('En oferta'), findsOneWidget);
-      expect(find.byKey(const ValueKey('menu-offer-1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('menu-offer-2')), findsNothing);
+      expect(find.byKey(const ValueKey('menu-photo-1')), findsOneWidget);
+      expect(find.text('Lo más pedido'), findsOneWidget);
+      expect(find.byKey(const ValueKey('menu-photo-2')), findsOneWidget);
       await tester.tap(find.byTooltip('Buscar en el menú'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'sushi');
@@ -162,6 +166,77 @@ void main() {
       expect(container.read(cartProvider).quantityOf(2), 2);
       expect(find.text('Ver pedido').hitTestable(), findsOneWidget);
       expect(tester.getSize(find.byType(CartBar)).height, lessThan(160));
+      expect(tester.takeException(), isNull);
+    }, () => client);
+  });
+
+  testWidgets('Una oferta que es lo más pedido sale una vez, con etiqueta', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final restaurant = <String, dynamic>{
+      'id': 1,
+      'name': 'Restaurante de prueba',
+      'address': 'Centro de Tejutla',
+      'latitude': 14.1,
+      'longitude': -89.1,
+      'is_open': true,
+      'is_busy': false,
+      'estimated_delivery_minutes': 30,
+      'delivery_fee': '2.00',
+      'distance_km': 0.9,
+    };
+    Map<String, dynamic> dish(int id, String name, String regular) => {
+      'id': id,
+      'name': name,
+      'price': '4.50',
+      'regular_price': regular,
+      'is_available': true,
+      'sort_order': id,
+    };
+    final client = MockClient(
+      (_) async => http.Response(
+        jsonEncode({
+          'restaurant': restaurant,
+          'top_product_ids': [2, 1],
+          'categories': [
+            {
+              'id': 1,
+              'name': 'Platos',
+              'sort_order': 1,
+              'products': [
+                dish(1, 'Pizza', '6.00'),
+                dish(2, 'Limonada', '4.50'),
+              ],
+            },
+          ],
+        }),
+        200,
+      ),
+    );
+    addTearDown(client.close);
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: RestaurantDetailScreen(
+              restaurant: Restaurant.fromJson(restaurant),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Lo más pedido'), findsOneWidget);
+      expect(find.text('En oferta'), findsNothing);
+      expect(find.text('Oferta'), findsOneWidget);
+      double left(int id) =>
+          tester.getTopLeft(find.byKey(ValueKey('menu-photo-$id'))).dx;
+      expect(left(2), lessThan(left(1)));
       expect(tester.takeException(), isNull);
     }, () => client);
   });

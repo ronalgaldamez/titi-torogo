@@ -1,10 +1,15 @@
 import '../../../core/api_client.dart';
 import '../../../models/menu_category.dart';
+import '../../../models/product.dart';
 import '../../../models/restaurant.dart';
 
 /// Lo que devuelve `GET /api/restaurants/{id}`.
 class RestaurantDetail {
-  const RestaurantDetail({required this.restaurant, required this.categories});
+  const RestaurantDetail({
+    required this.restaurant,
+    required this.categories,
+    required this.topProducts,
+  });
 
   final Restaurant restaurant;
 
@@ -14,6 +19,9 @@ class RestaurantDetail {
   /// Ese filtro lo hace el backend (RestaurantController::show), no la
   /// pantalla: la app no tiene por que saber que existe lo agotado.
   final List<MenuCategory> categories;
+
+  /// Lo más pedido, del más al menos. Vacía mientras haya pocos pedidos.
+  final List<Product> topProducts;
 
   bool get hasMenu => categories.isNotEmpty;
 }
@@ -48,14 +56,24 @@ class RestaurantDetailRepository {
     final List<dynamic> raw =
         (json['categories'] as List<dynamic>?) ?? <dynamic>[];
 
+    final categories = raw
+        .cast<Map<String, dynamic>>()
+        .map(MenuCategory.fromJson)
+        .toList();
+    final products = {
+      for (final category in categories)
+        for (final product in category.products) product.id: product,
+    };
+
     return RestaurantDetail(
       restaurant: Restaurant.fromJson(
         json['restaurant'] as Map<String, dynamic>,
       ),
-      categories: raw
-          .cast<Map<String, dynamic>>()
-          .map(MenuCategory.fromJson)
-          .toList(),
+      categories: categories,
+      topProducts: [
+        for (final id in json['top_product_ids'] as List<dynamic>? ?? const [])
+          ?products[id],
+      ],
     );
   }
 }
