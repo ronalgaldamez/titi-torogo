@@ -26,10 +26,14 @@ class Restaurant {
     this.distanceKm,
     this.foodCategories = const [],
     this.isLocal = false,
+    this.arrivalLabel,
   });
 
   /// Negocio de aquí (no una cadena): sale en «Sabor de mi pueblo».
   final bool isLocal;
+
+  /// «20–35 min»: cuánto tardaría en llegar. Solo al cotizar una dirección.
+  final String? arrivalLabel;
 
   final List<FoodCategory> foodCategories;
   final int id;
@@ -87,6 +91,10 @@ class Restaurant {
       latitude: (json['latitude'] as num).toDouble(),
       longitude: (json['longitude'] as num).toDouble(),
       isLocal: json['is_local'] as bool? ?? false,
+      arrivalLabel: switch (json['arrival_minutes']) {
+        {'from': final int from, 'to': final int to} => '$from–$to min',
+        _ => null,
+      },
       isOpen: json['is_open'] as bool,
       isBusy: json['is_busy'] as bool,
       estimatedDeliveryMinutes: json['estimated_delivery_minutes'] as int,

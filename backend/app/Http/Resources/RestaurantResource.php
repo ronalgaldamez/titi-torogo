@@ -60,6 +60,9 @@ class RestaurantResource extends JsonResource
                 ? round((float) $this->distance_km, 1)
                 : null,
 
+            // Cuánto tardaría en llegar. Solo en el detalle y dentro de la zona.
+            'arrival_minutes' => $this->arrival_minutes ?? null,
+
             // Tarifa final: la propia si es una promocion, o la de la zona.
             'delivery_fee' => $this->resolved_delivery_fee ?? null,
         ];

@@ -18,6 +18,7 @@ use App\Models\Restaurant;
 use App\Models\RestaurantCategory;
 use App\Http\Resources\RestaurantCategoryResource;
 use App\Support\Geometry;
+use App\Support\OrderArrival;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 
@@ -151,6 +152,9 @@ class RestaurantController extends Controller
                 'resolved_delivery_fee',
                 $model->delivery_fee ?? $zone?->deliveryFee(),
             );
+            if ($zone !== null) {
+                $model->setAttribute('arrival_minutes', OrderArrival::minutes($model, $model->distance_km));
+            }
         }
 
         return response()->json([

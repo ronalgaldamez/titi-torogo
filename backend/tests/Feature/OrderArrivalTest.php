@@ -85,4 +85,25 @@ class OrderArrivalTest extends TestCase
         $move(['status' => 'delivered']);
         $this->assertNull($minutes('', 'order.arrival'));
     }
+
+    public function test_the_cart_shows_how_long_it_would_take_only_inside_the_zone(): void
+    {
+        DB::table('delivery_zones')->insert([
+            'name' => 'Zona', 'polygon' => json_encode(['type' => 'Polygon',
+                'coordinates' => [[[-90, 14], [-89, 14], [-89, 15], [-90, 15], [-90, 14]]]]),
+            'courier_fee' => '1.50', 'platform_fee' => '0.50', 'is_active' => true,
+        ]);
+        $restaurant = DB::table('restaurants')->insertGetId([
+            'user_id' => User::factory()->restaurant()->create()->id, 'name' => 'Local', 'address' => 'Centro',
+            'phone' => '70000000', 'latitude' => 14.1, 'longitude' => -89.1,
+            'prep_time_min_minutes' => 20, 'prep_time_minutes' => 30,
+        ]);
+        $arrival = fn (string $query): ?array => $this->getJson("/api/restaurants/{$restaurant}{$query}")
+            ->assertOk()->json('restaurant.arrival_minutes');
+
+        // 27 a 56 minutos, como en el seguimiento, de 5 en 5 hacia arriba.
+        $this->assertSame(['from' => 30, 'to' => 60], $arrival('?latitude=14.12&longitude=-89.1'));
+        $this->assertNull($arrival('?latitude=13.5&longitude=-89.1'));
+        $this->assertNull($arrival(''));
+    }
 }

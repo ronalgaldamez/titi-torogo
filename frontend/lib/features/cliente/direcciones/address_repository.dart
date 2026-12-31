@@ -65,6 +65,7 @@ class AddressRepository {
     required double longitude,
     String? reference,
     bool isDefault = false,
+    String? expectedVersion,
   }) async {
     final Map<String, dynamic> json = await _api.put(
       '/addresses/$id',
@@ -75,6 +76,7 @@ class AddressRepository {
         'latitude': latitude,
         'longitude': longitude,
         if (isDefault) 'is_default': true,
+        'expected_address_version': ?expectedVersion,
       },
     );
 

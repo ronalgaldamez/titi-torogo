@@ -48,6 +48,9 @@ class AddressRequest extends FormRequest
             'longitude' => ['required', 'numeric', 'between:-180,180'],
 
             'is_default' => ['sometimes', 'boolean'],
+
+            // La que el cliente tenía a la vista: si cambió en otro teléfono, no se pisa.
+            'expected_address_version' => ['sometimes', 'string', 'size:64'],
         ];
     }
 

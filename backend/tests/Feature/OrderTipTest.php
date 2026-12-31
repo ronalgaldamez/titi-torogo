@@ -117,6 +117,25 @@ class OrderTipTest extends TestCase
         $this->assertDatabaseCount('orders', 1);
     }
 
+    public function test_the_cart_cannot_overwrite_an_address_that_changed_elsewhere(): void
+    {
+        $path = '/api/addresses/'.$this->payload['address_id'];
+        $address = ['label' => 'Casa', 'address' => 'Centro', 'latitude' => 14.3, 'longitude' => -89.25];
+        $seen = $this->putJson($path, $address)->assertOk()->json('address.delivery_version');
+
+        $saved = $this->putJson($path, [...$address, 'reference' => 'Portón verde', 'expected_address_version' => $seen])
+            ->assertOk()->json('address');
+        $this->assertSame('Portón verde', $saved['reference']);
+
+        // La respuesta se perdió y lo manda otra vez: ya está guardado.
+        $this->putJson($path, [...$address, 'reference' => 'Portón verde', 'expected_address_version' => $seen])
+            ->assertOk()->assertJsonPath('address', $saved);
+
+        $this->putJson($path, [...$address, 'reference' => 'Tarde', 'expected_address_version' => $seen])
+            ->assertUnprocessable()->assertJsonValidationErrors('expected_address_version');
+        $this->assertSame($saved, $this->getJson('/api/addresses')->json('addresses.0'));
+    }
+
     public function test_delivery_quote_must_match_and_retries_keep_the_original_charge(): void
     {
         $payload = $this->payload;

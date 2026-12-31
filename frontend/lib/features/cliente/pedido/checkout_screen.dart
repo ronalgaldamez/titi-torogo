@@ -97,6 +97,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   bool _customTip = false;
   final TextEditingController _tipController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
+  final TextEditingController _referenceController = TextEditingController();
 
   /// El menu del restaurante, que ya llega con la tarifa: de ahi salen las
   /// sugerencias.
@@ -107,8 +108,49 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     _tipController.dispose();
     _cashController.dispose();
     _notesController.dispose();
+    _referenceController.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  bool get _referenceChanged =>
+      _address != null &&
+      _referenceController.text.trim() != (_address!.reference ?? '').trim();
+
+  /// Si se recarga la misma dirección, lo que la persona ya escribió se queda,
+  /// salvo que la referencia guardada sea otra: esa es más nueva.
+  void _useAddress(Address? address) {
+    final typed =
+        address?.id == _address?.id &&
+        address?.reference == _address?.reference &&
+        _referenceChanged;
+    _address = address;
+    if (!typed) _referenceController.text = address?.reference ?? '';
+  }
+
+  /// Guarda la referencia escrita aquí en la dirección, para este pedido y los
+  /// que siguen.
+  Future<Address> _saveReference(Address address) async {
+    if (!_referenceChanged) return address;
+    final reference = _referenceController.text.trim();
+    final saved = await AddressRepository(await _session.client()).update(
+      id: address.id,
+      label: address.label,
+      address: address.address,
+      reference: reference.isEmpty ? null : reference,
+      latitude: address.latitude,
+      longitude: address.longitude,
+      expectedVersion: address.deliveryVersion,
+    );
+    if (mounted) {
+      setState(() {
+        _addresses = [for (final a in _addresses) a.id == saved.id ? saved : a];
+        // Es el mismo lugar: si ya dijo que ahí, no se le pregunta otra vez.
+        if (_farConfirmed == address) _farConfirmed = saved;
+        _useAddress(saved);
+      });
+    }
+    return saved;
   }
 
   String? get _tipError {
@@ -197,7 +239,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         setState(() {
           _pending = pending;
           _notesController.text = pending.notes ?? '';
-          _address = pending.address;
+          _useAddress(pending.address);
           _deliveryFee = pending.deliveryFee;
           _feeReady = true;
           _loading = false;
@@ -231,7 +273,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       setState(() {
         _pending = null;
         _addresses = addresses;
-        _address = selected;
+        _useAddress(selected);
         _loading = false;
         _feeReady = selected == null;
       });
@@ -363,7 +405,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       final Address address = result.address!;
 
       setState(() {
-        _address = address;
+        _useAddress(address);
         _error = null;
       });
 
@@ -390,7 +432,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
       // Si acaba de crear una, se elige sola: es la que quiere usar.
       setState(() {
-        _address = created;
+        _useAddress(created);
         _error = null;
       });
 
@@ -434,7 +476,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       selected ??= addresses.isEmpty ? null : addresses.first;
       setState(() {
         _addresses = addresses;
-        _address = selected;
+        _useAddress(selected);
         _feeReady = selected == null;
       });
       if (selected != null) await _resolveFee(selected);
@@ -574,7 +616,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           recovered ??
           await repository.create(
             cart: cart,
-            address: address!,
+            address: await _saveReference(address!),
             deliveryFee: _deliveryFee!,
             tipAmount: _tipAmount,
             cashWith: _cashWith,
@@ -631,7 +673,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         _sending = false;
         _pending = pending;
         if (pending != null) {
-          _address = pending.address;
+          _useAddress(pending.address);
           _deliveryFee = pending.deliveryFee;
           _feeReady = true;
         }
@@ -736,7 +778,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     Text(
                       _closed
                           ? 'Cerrado en este momento'
-                          : 'Preparación ${restaurant.preparationTimeLabel}',
+                          : restaurant.arrivalLabel == null
+                          ? 'Preparación ${restaurant.preparationTimeLabel}'
+                          : 'Llega en ${restaurant.arrivalLabel}',
                       style: const TextStyle(
                         color: AppTheme.inkMuted,
                         fontSize: 13,
@@ -797,7 +841,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             const _SectionTitle('¿Le agregás algo?'),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
+              // En el celular pasa hasta el borde; en ancho saldría del cuadro.
+              clipBehavior: isWide(context) ? Clip.hardEdge : Clip.none,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 12,
@@ -919,20 +964,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           children: <Widget>[
             const _SectionTitle('Entrega'),
             _AddressCard(address: _address, onTap: _openAddressPicker),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
+            if (_address != null)
+              _NoteField(
+                key: const ValueKey('checkout-reference'),
+                label: 'Punto de referencia para el motorista',
+                hint: 'Ej.: portón verde, frente a la iglesia',
+                helper: 'Se guarda en esta dirección al hacer el pedido.',
+                controller: _referenceController,
+                enabled: !locked,
+              ),
+            _NoteField(
               key: const ValueKey('checkout-notes'),
+              label: 'Nota para la cocina (opcional)',
+              hint: 'Ej.: la carne bien cocida',
               controller: _notesController,
               enabled: !locked,
-              maxLength: 255,
-              minLines: 1,
-              maxLines: 3,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nota para la cocina (opcional)',
-                hintText: 'Ej.: la carne bien cocida',
-                counterText: '',
-              ),
             ),
           ],
         ),
@@ -1331,16 +1377,6 @@ class _AddressCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(address.address, style: muted),
-                              if (address.reference?.isNotEmpty ?? false)
-                                Text(address.reference!, style: muted)
-                              else
-                                const Text(
-                                  'Sin punto de referencia. Agregalo para que el motorista llegue fácil.',
-                                  style: TextStyle(
-                                    color: AppTheme.warning,
-                                    fontSize: 13,
-                                  ),
-                                ),
                             ],
                           ),
                   ),
@@ -1357,6 +1393,59 @@ class _AddressCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Un texto corto con el título arriba: así se lee completo con letra grande.
+class _NoteField extends StatelessWidget {
+  const _NoteField({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.controller,
+    required this.enabled,
+    this.helper,
+  });
+
+  final String label;
+  final String hint;
+  final String? helper;
+  final TextEditingController controller;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.md),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 6,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+        ),
+        Semantics(
+          label: label,
+          child: TextField(
+            controller: controller,
+            enabled: enabled,
+            maxLength: 255,
+            minLines: 1,
+            maxLines: 3,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              hintText: hint,
+              hintMaxLines: 2,
+              helperText: helper,
+              helperMaxLines: 2,
+              counterText: '',
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Un monto para elegir: la propina o el billete.
