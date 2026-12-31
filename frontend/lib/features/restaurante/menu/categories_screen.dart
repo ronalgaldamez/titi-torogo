@@ -5,6 +5,7 @@ import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/web_layout.dart';
 import '../../shared/brand_widgets.dart';
 import '../../shared/client_profile_widgets.dart';
 import '../../../models/menu_category.dart';
@@ -171,7 +172,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(),
+    appBar: formBar(context),
     body: SafeArea(
       top: false,
       child: Column(
@@ -179,7 +180,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           if (_busy) const LinearProgressIndicator(minHeight: 3),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              padding:
+                  formSides(context) +
+                  EdgeInsets.only(top: isWide(context) ? 24 : 0, bottom: 16),
               children: [
                 const Text(
                   'Categorías',
@@ -215,7 +218,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            padding:
+                formSides(context) + const EdgeInsets.only(top: 8, bottom: 16),
             child: SizedBox(
               width: double.infinity,
               child: FilledButton.icon(

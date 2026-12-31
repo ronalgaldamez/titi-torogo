@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../core/app_icons.dart';
 import '../../core/push.dart';
 import '../../core/widgets/bottom_bar.dart';
+import '../../core/widgets/web_layout.dart';
 import '../../models/restaurant.dart';
 import 'dashboard/dashboard_screen.dart';
+import 'local_web.dart';
 import 'menu/restaurant_menu_screen.dart';
 import 'pedidos/orders_screen.dart';
 
@@ -29,6 +31,15 @@ class _RestauranteShellState extends State<RestauranteShell> {
   /// Lo carga «Mi local» y se muestra también en Pedidos.
   Restaurant? _restaurant;
 
+  /// Los que esperan respuesta, para el menú de la computadora.
+  int _newOrders = 0;
+
+  static const _items = [
+    (AppIcons.bag, 'Pedidos'),
+    (AppIcons.food, 'Mi menú'),
+    (AppIcons.store, 'Mi local'),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -45,32 +56,54 @@ class _RestauranteShellState extends State<RestauranteShell> {
 
   @override
   Widget build(BuildContext context) {
+    final wide = isWide(context);
+    void select(int index) => setState(() => _tab = index);
     return Scaffold(
-      // IndexedStack y no un switch: asi cada pestana conserva su scroll y su
-      // estado cuando el restaurante va y vuelve.
-      body: IndexedStack(
-        index: _tab,
-        children: <Widget>[
-          OrdersScreen(
-            restaurant: _restaurant,
-            onStatus: () => setState(() => _tab = 2),
-          ),
-          const RestaurantMenuScreen(),
-          DashboardScreen(
-            onRestaurant: (value) => setState(() => _restaurant = value),
-            onLogout: widget.onLogout,
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (wide)
+            LocalSideMenu(
+              selected: _tab,
+              onSelected: select,
+              items: _items,
+              newOrders: _newOrders,
+              restaurant: _restaurant,
+            ),
+          Expanded(
+            // Con llave: al cambiar el tamaño de la ventana no se pierde nada.
+            key: const ValueKey('local-tabs'),
+            child: Center(
+              child: ConstrainedBox(
+                // En pantallas enormes tampoco se estira.
+                constraints: const BoxConstraints(maxWidth: 1376),
+                // IndexedStack y no un switch: asi cada pestana conserva su
+                // scroll y su estado cuando el restaurante va y vuelve.
+                child: IndexedStack(
+                  index: _tab,
+                  children: <Widget>[
+                    OrdersScreen(
+                      restaurant: _restaurant,
+                      onStatus: () => select(2),
+                      onNewOrders: (count) =>
+                          setState(() => _newOrders = count),
+                    ),
+                    const RestaurantMenuScreen(),
+                    DashboardScreen(
+                      onRestaurant: (value) =>
+                          setState(() => _restaurant = value),
+                      onLogout: widget.onLogout,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
-      bottomNavigationBar: BottomBar(
-        selected: _tab,
-        onSelected: (index) => setState(() => _tab = index),
-        items: const [
-          (AppIcons.bag, 'Pedidos'),
-          (AppIcons.food, 'Mi menú'),
-          (AppIcons.store, 'Mi local'),
-        ],
-      ),
+      bottomNavigationBar: wide
+          ? null
+          : BottomBar(selected: _tab, onSelected: select, items: _items),
     );
   }
 }

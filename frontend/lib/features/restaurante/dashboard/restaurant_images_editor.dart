@@ -9,6 +9,7 @@ import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/web_layout.dart';
 import '../../../models/restaurant.dart';
 
 class RestaurantImagesEditor extends StatefulWidget {
@@ -153,10 +154,31 @@ class _RestaurantImagesEditorState extends State<RestaurantImagesEditor> {
     return fallback;
   }
 
-  static const _coverHeight = 160.0;
+  double get _coverHeight => isWide(context) ? 200 : 160;
 
   Widget _camera(String slot, bool disabled) {
     final cover = slot == 'cover';
+    if (isWide(context)) {
+      return OutlinedButton.icon(
+        key: ValueKey('pick-$slot'),
+        onPressed: disabled ? null : () => _pick(slot),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: AppTheme.ink,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: const StadiumBorder(),
+          side: const BorderSide(color: Color(0xFFE3E5E8), width: 1.5),
+          textStyle: const TextStyle(
+            fontFamily: AppTheme.font,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        icon: const Icon(AppIcons.camera, size: 18),
+        label: Text(cover ? 'Cambiar portada' : 'Cambiar logo'),
+      );
+    }
     return IconButton(
       key: ValueKey('pick-$slot'),
       tooltip: cover ? 'Cambiar portada' : 'Cambiar logo',
@@ -205,7 +227,7 @@ class _RestaurantImagesEditorState extends State<RestaurantImagesEditor> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, _coverHeight - 34, 16, 0),
+          padding: EdgeInsets.fromLTRB(16, _coverHeight - 34, 16, 0),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -250,11 +272,12 @@ class _RestaurantImagesEditorState extends State<RestaurantImagesEditor> {
                         ),
                       ),
                     ),
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: _camera('logo', disabled),
-                    ),
+                    if (!isWide(context))
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: _camera('logo', disabled),
+                      ),
                   ],
                 ),
               ),
@@ -262,15 +285,24 @@ class _RestaurantImagesEditorState extends State<RestaurantImagesEditor> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 42),
-                  child: Text(
-                    name,
-                    key: const ValueKey('local-business-name'),
-                    style: const TextStyle(
-                      fontSize: 24,
-                      height: 1.2,
-                      letterSpacing: -.5,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      Text(
+                        name,
+                        key: const ValueKey('local-business-name'),
+                        style: const TextStyle(
+                          fontSize: 24,
+                          height: 1.2,
+                          letterSpacing: -.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (isWide(context)) _camera('logo', disabled),
+                    ],
                   ),
                 ),
               ),

@@ -7,12 +7,14 @@ import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/web_layout.dart';
 import '../../../models/restaurant.dart';
 import '../../shared/brand_widgets.dart';
 import '../../shared/client_profile_widgets.dart';
 import '../pedidos/restaurant_history_screen.dart';
 import 'restaurant_status_repository.dart';
 import 'restaurant_local_content.dart';
+import '../local_web.dart';
 import 'restaurant_categories_dialog.dart';
 
 /// El dashboard del restaurante: el estado de su local.
@@ -294,6 +296,19 @@ class _DashboardScreenState extends State<DashboardScreen>
         padding: const EdgeInsets.only(bottom: 24),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
+          if (isWide(context))
+            LocalHeader(
+              title: 'Mi local',
+              actions: [
+                if (widget.onLogout != null)
+                  LocalButton(
+                    key: const ValueKey('restaurant-local-logout'),
+                    icon: AppIcons.logout,
+                    label: 'Cerrar sesión',
+                    onPressed: _saving ? null : _confirmLogout,
+                  ),
+              ],
+            ),
           if (restaurant == null)
             EmptyNotice(
               icon: AppIcons.cloudOff,
@@ -341,7 +356,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 }
               },
             ),
-          if (widget.onLogout != null)
+          if (widget.onLogout != null && !isWide(context))
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
               child: FilledButton.icon(

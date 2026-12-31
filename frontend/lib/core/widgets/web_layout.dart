@@ -13,6 +13,26 @@ EdgeInsets pageSides(BuildContext context, {double max = 1312}) {
   return EdgeInsets.symmetric(horizontal: free < 32 ? 32 : free);
 }
 
+/// Formularios y listas de una sola columna: angostos en computadora.
+const double _formWidth = 720;
+
+EdgeInsets formSides(BuildContext context) => isWide(context)
+    ? pageSides(context, max: _formWidth)
+    : const EdgeInsets.symmetric(horizontal: 16);
+
+/// La barra de esas pantallas. El logo vuelve atrás, igual que la flecha: así
+/// respeta las que no dejan salir mientras guardan.
+PreferredSizeWidget formBar(
+  BuildContext context, {
+  List<Widget> actions = const [],
+}) => isWide(context)
+    ? WebBar(
+        max: _formWidth,
+        onHome: () => Navigator.of(context).maybePop(),
+        actions: actions,
+      )
+    : AppBar(actions: actions);
+
 /// La barra de arriba en computadora: logo, algo al centro y acciones.
 class WebBar extends StatelessWidget implements PreferredSizeWidget {
   const WebBar({

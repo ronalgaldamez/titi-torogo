@@ -99,32 +99,49 @@ class FilterPill extends StatelessWidget {
               children: [
                 Text(label),
                 const SizedBox(width: 7),
-                Container(
-                  constraints: const BoxConstraints(minWidth: 22),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: urgent
-                        ? AppTheme.coralDeep
-                        : selected
-                        ? Colors.white
-                        : const Color(0xFFE3E5E8),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Text(
-                    '$count',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: urgent ? Colors.white : AppTheme.ink,
-                    ),
-                  ),
+                CountBadge(
+                  count!,
+                  color: urgent
+                      ? AppTheme.coralDeep
+                      : selected
+                      ? Colors.white
+                      : const Color(0xFFE3E5E8),
+                  textColor: urgent ? Colors.white : AppTheme.ink,
                 ),
               ],
             ),
+    ),
+  );
+}
+
+/// El número redondo de cuántos hay.
+class CountBadge extends StatelessWidget {
+  const CountBadge(
+    this.count, {
+    required this.color,
+    this.textColor = Colors.white,
+    super.key,
+  });
+  final int count;
+  final Color color;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 22),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(11),
+    ),
+    child: Text(
+      '$count',
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w800,
+        color: textColor,
+      ),
     ),
   );
 }

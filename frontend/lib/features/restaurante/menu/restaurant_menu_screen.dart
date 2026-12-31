@@ -5,9 +5,11 @@ import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/web_layout.dart';
 import '../../../models/menu_category.dart';
 import '../../../models/product.dart';
 import '../../shared/brand_widgets.dart';
+import '../local_web.dart';
 import 'categories_screen.dart';
 import 'menu_repository.dart';
 import 'product_form_screen.dart';
@@ -42,7 +44,9 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   int _category = -1;
   int _availability = -1;
   int _page = 0;
-  static const int _pageSize = 8;
+
+  /// En computadora, 12: llena las filas de 2, de 3 y de 4 tarjetas.
+  int get _pageSize => isWide(context) ? 12 : 8;
 
   @override
   void dispose() {
@@ -222,49 +226,71 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     await _load();
   }
 
+  void _addDish() => _openForm(categoryId: _category > 0 ? _category : null);
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       bottom: false,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 4, 10),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Mi menú',
-                    style: TextStyle(
-                      fontSize: 28,
-                      letterSpacing: -.7,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                TextButton.icon(
+          if (isWide(context))
+            LocalHeader(
+              title: 'Mi menú',
+              actions: [
+                LocalButton(
+                  icon: AppIcons.grid,
+                  label: 'Categorías',
                   onPressed: _loading || _error != null
                       ? null
                       : _openCategories,
-                  iconAlignment: IconAlignment.end,
-                  icon: const Icon(AppIcons.chevronRight, size: 22),
-                  label: const Text(
-                    'Categorías',
-                    style: TextStyle(fontSize: 15),
-                  ),
+                ),
+                LocalButton(
+                  icon: AppIcons.add,
+                  label: 'Agregar plato',
+                  main: true,
+                  onPressed: _loading || _error != null ? null : _addDish,
                 ),
               ],
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 4, 10),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Mi menú',
+                      style: TextStyle(
+                        fontSize: 28,
+                        letterSpacing: -.7,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _loading || _error != null
+                        ? null
+                        : _openCategories,
+                    iconAlignment: IconAlignment.end,
+                    icon: const Icon(AppIcons.chevronRight, size: 22),
+                    label: const Text(
+                      'Categorías',
+                      style: TextStyle(fontSize: 15),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
           Expanded(child: _body()),
         ],
       ),
     ),
-    floatingActionButton: _loading || _error != null
+    floatingActionButton: isWide(context) || _loading || _error != null
         ? null
         : FloatingActionButton.extended(
-            onPressed: () =>
-                _openForm(categoryId: _category > 0 ? _category : null),
+            onPressed: _addDish,
             backgroundColor: AppTheme.coral,
             foregroundColor: Colors.white,
             shape: const StadiumBorder(),
@@ -340,92 +366,118 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       entries.length + 1,
     );
     final page = _page.clamp(0, pages - 1);
-    final visible = filtered.skip(page * _pageSize).take(_pageSize);
+    final visible = filtered.skip(page * _pageSize).take(_pageSize).toList();
+    final wide = isWide(context);
+    Widget tile(
+      ({Product product, int categoryId, String categoryName}) entry,
+    ) => _ProductTile(
+      key: ValueKey(entry.product.id),
+      card: wide,
+      product: entry.product,
+      categoryName: entry.categoryName,
+      saving: _saving.contains(entry.product.id),
+      onChanged: (value) => _toggle(entry.product, value),
+      onTap: () => _openForm(
+        product: entry.product,
+        categoryId: entry.categoryId == 0 ? null : entry.categoryId,
+      ),
+    );
+    final search = TextField(
+      controller: _search,
+      onChanged: (_) => setState(() => _page = 0),
+      decoration: const InputDecoration(
+        hintText: 'Buscar un plato',
+        prefixIcon: Icon(AppIcons.search),
+      ),
+    );
+    final pills = [
+      for (final (index, label, value) in const [
+        (0, 'Todos', -1),
+        (1, 'Disponibles', 1),
+        (2, 'Agotados', 0),
+      ])
+        FilterPill(
+          key: ValueKey('menu-availability-$index'),
+          label: label,
+          count: matching
+              .where(
+                (entry) =>
+                    value == -1 || entry.product.isAvailable == (value == 1),
+              )
+              .length,
+          selected: _availability == value,
+          onTap: () => setState(() {
+            _availability = value;
+            _page = 0;
+          }),
+        ),
+    ];
+    final category = TextButton.icon(
+      key: const ValueKey('menu-category-filter'),
+      onPressed: _pickCategory,
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+      ),
+      iconAlignment: IconAlignment.end,
+      icon: const Icon(AppIcons.chevronDown, size: 20),
+      label: Text(
+        _category == -1
+            ? 'Todas las categorías'
+            : _category == 0
+            ? 'Sin categoría'
+            : _categories
+                  .firstWhere((category) => category.id == _category)
+                  .name,
+      ),
+    );
+    final count = Text(
+      '${filtered.length} de ${entries.length} platos',
+      style: const TextStyle(fontSize: 14, color: AppTheme.inkMuted),
+    );
     return RefreshIndicator(
       onRefresh: _load,
       child: SingleChildScrollView(
         key: const ValueKey('menu-scroll'),
         physics: const AlwaysScrollableScrollPhysics(),
         // Abajo queda lugar para que el botón no tape la última fila.
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        padding: wide
+            ? const EdgeInsets.fromLTRB(32, 0, 32, 32)
+            : const EdgeInsets.fromLTRB(16, 0, 16, 96),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
-              controller: _search,
-              onChanged: (_) => setState(() => _page = 0),
-              decoration: const InputDecoration(
-                hintText: 'Buscar un plato',
-                prefixIcon: Icon(AppIcons.search),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                spacing: 8,
+            if (wide)
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  for (final (index, label, value) in const [
-                    (0, 'Todos', -1),
-                    (1, 'Disponibles', 1),
-                    (2, 'Agotados', 0),
-                  ])
-                    FilterPill(
-                      key: ValueKey('menu-availability-$index'),
-                      label: label,
-                      count: matching
-                          .where(
-                            (entry) =>
-                                value == -1 ||
-                                entry.product.isAvailable == (value == 1),
-                          )
-                          .length,
-                      selected: _availability == value,
-                      onTap: () => setState(() {
-                        _availability = value;
-                        _page = 0;
-                      }),
+                  SizedBox(width: 340, child: search),
+                  ...pills,
+                  category,
+                  count,
+                ],
+              )
+            else ...[
+              search,
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(spacing: 8, children: pills),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: category,
                     ),
+                  ),
+                  const SizedBox(width: 12),
+                  count,
                 ],
               ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      key: const ValueKey('menu-category-filter'),
-                      onPressed: _pickCategory,
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                      ),
-                      iconAlignment: IconAlignment.end,
-                      icon: const Icon(AppIcons.chevronDown, size: 20),
-                      label: Text(
-                        _category == -1
-                            ? 'Todas las categorías'
-                            : _category == 0
-                            ? 'Sin categoría'
-                            : _categories
-                                  .firstWhere(
-                                    (category) => category.id == _category,
-                                  )
-                                  .name,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '${filtered.length} de ${entries.length} platos',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppTheme.inkMuted,
-                  ),
-                ),
-              ],
-            ),
+            ],
             if (_category != -1 ||
                 _availability != -1 ||
                 _search.text.isNotEmpty)
@@ -446,18 +498,11 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                 title: 'No hay platos con estos filtros',
                 message: 'Probá otra búsqueda o limpiá los filtros.',
               ),
-            for (final entry in visible)
-              _ProductTile(
-                key: ValueKey(entry.product.id),
-                product: entry.product,
-                categoryName: entry.categoryName,
-                saving: _saving.contains(entry.product.id),
-                onChanged: (value) => _toggle(entry.product, value),
-                onTap: () => _openForm(
-                  product: entry.product,
-                  categoryId: entry.categoryId == 0 ? null : entry.categoryId,
-                ),
-              ),
+            if (wide && visible.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              _grid([for (final entry in visible) tile(entry)]),
+            ] else
+              for (final entry in visible) tile(entry),
             if (pages > 1)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -484,6 +529,33 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       ),
     );
   }
+
+  /// Tarjetas del mismo ancho, y del mismo alto en cada fila.
+  Widget _grid(List<Widget> tiles) => LayoutBuilder(
+    builder: (context, box) {
+      final columns = (box.maxWidth / 316).floor().clamp(1, 4);
+      return Column(
+        spacing: 16,
+        children: [
+          for (var start = 0; start < tiles.length; start += columns)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 16,
+                children: [
+                  for (var i = start; i < start + columns; i++)
+                    Expanded(
+                      child: i < tiles.length
+                          ? tiles[i]
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+    },
+  );
 
   Future<void> _pickCategory() async {
     final selected = await showModalBottomSheet<int>(
@@ -566,6 +638,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
 }
 
 /// Una fila del menu: el plato a la izquierda, su interruptor a la derecha.
+/// En computadora es una tarjeta, con el interruptor abajo.
 ///
 /// Tocar la fila abre el formulario para editarlo. El interruptor es SOLO
 /// para agotar: son dos acciones distintas y por eso estan separadas.
@@ -577,8 +650,10 @@ class _ProductTile extends StatelessWidget {
     required this.saving,
     required this.onChanged,
     required this.onTap,
+    required this.card,
   });
 
+  final bool card;
   final String categoryName;
   final Product product;
   final bool saving;
@@ -594,133 +669,169 @@ class _ProductTile extends StatelessWidget {
       color: AppTheme.categoryTints[0],
       child: const Icon(AppIcons.food, color: AppTheme.inkMuted),
     );
+    final info = InkWell(
+      onTap: saving ? null : onTap,
+      child: Padding(
+        padding: card
+            ? const EdgeInsets.all(14)
+            : const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          children: [
+            Opacity(
+              opacity: available ? 1 : .5,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox.square(
+                  dimension: 72,
+                  child: product.imageUrl == null
+                      ? placeholder
+                      : Image.network(
+                          product.imageUrl!,
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                          errorBuilder: (_, error, stackTrace) => placeholder,
+                        ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name,
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.25,
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Flexible(child: Text(categoryName, style: muted)),
+                      if (!card) ...[
+                        const SizedBox(width: 6),
+                        const Icon(
+                          AppIcons.edit,
+                          size: 16,
+                          color: AppTheme.inkMuted,
+                          semanticLabel: 'Editar plato',
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '\$${product.price}',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: ink,
+                        ),
+                      ),
+                      if (product.hasDiscount) ...[
+                        Text(
+                          '\$${product.regularPrice}',
+                          style: muted.copyWith(
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                        const Text(
+                          'Oferta',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.coralDeep,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final toggle = SizedBox(
+      height: 48,
+      child: Center(
+        child: saving
+            ? const SizedBox.square(
+                dimension: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Semantics(
+                label: '${product.name} disponible',
+                child: BrandSwitch(value: available, onChanged: onChanged),
+              ),
+      ),
+    );
+    final label = Text(
+      available ? 'Disponible' : 'Agotado',
+      style: TextStyle(
+        fontSize: card ? 14 : 12,
+        fontWeight: FontWeight.w600,
+        color: available ? AppTheme.success : AppTheme.inkMuted,
+      ),
+    );
+    if (card) {
+      // Material y no Container: recorta la sombra del mouse en las esquinas.
+      return Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: Color(0xFFE3E5E8), width: 1.5),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: info),
+            const Divider(height: 1, indent: 14, endIndent: 14),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+              child: Row(
+                children: [
+                  toggle,
+                  const SizedBox(width: 6),
+                  Expanded(child: label),
+                  TextButton.icon(
+                    onPressed: saving ? null : onTap,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.ink,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    icon: const Icon(AppIcons.edit, size: 18),
+                    label: Text(
+                      'Editar',
+                      semanticsLabel: 'Editar ${product.name}',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return DecoratedBox(
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppTheme.line)),
       ),
       child: Row(
         children: [
-          Expanded(
-            child: InkWell(
-              onTap: saving ? null : onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Row(
-                  children: [
-                    Opacity(
-                      opacity: available ? 1 : .5,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: SizedBox.square(
-                          dimension: 72,
-                          child: product.imageUrl == null
-                              ? placeholder
-                              : Image.network(
-                                  product.imageUrl!,
-                                  fit: BoxFit.cover,
-                                  excludeFromSemantics: true,
-                                  errorBuilder: (_, error, stackTrace) =>
-                                      placeholder,
-                                ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            product.name,
-                            style: TextStyle(
-                              fontSize: 16,
-                              height: 1.25,
-                              fontWeight: FontWeight.w700,
-                              color: ink,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              Flexible(child: Text(categoryName, style: muted)),
-                              const SizedBox(width: 6),
-                              const Icon(
-                                AppIcons.edit,
-                                size: 16,
-                                color: AppTheme.inkMuted,
-                                semanticLabel: 'Editar plato',
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Wrap(
-                            spacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                '\$${product.price}',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: ink,
-                                ),
-                              ),
-                              if (product.hasDiscount) ...[
-                                Text(
-                                  '\$${product.regularPrice}',
-                                  style: muted.copyWith(
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
-                                ),
-                                const Text(
-                                  'Oferta',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.coralDeep,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          Expanded(child: info),
           const SizedBox(width: 8),
-          Column(
-            children: [
-              SizedBox(
-                height: 48,
-                child: Center(
-                  child: saving
-                      ? const SizedBox.square(
-                          dimension: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Semantics(
-                          label: '${product.name} disponible',
-                          child: BrandSwitch(
-                            value: available,
-                            onChanged: onChanged,
-                          ),
-                        ),
-                ),
-              ),
-              Text(
-                available ? 'Disponible' : 'Agotado',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: available ? AppTheme.success : AppTheme.inkMuted,
-                ),
-              ),
-            ],
-          ),
+          Column(children: [toggle, label]),
         ],
       ),
     );
