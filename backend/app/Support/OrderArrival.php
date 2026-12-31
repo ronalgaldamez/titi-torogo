@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\OrderStatus;
 use App\Enums\Vehicle;
 use App\Models\Order;
+use App\Models\Restaurant;
 
 /** Entre qué horas llega un pedido, más o menos. */
 class OrderArrival
@@ -22,6 +23,28 @@ class OrderArrival
 
     /** Parqueo, buscar la casa, un semáforo. */
     private const MARGIN_MINUTES = 5;
+
+    /**
+     * Antes de pedir: en cuántos minutos llegaría si lo aceptan ya, de 5 en 5
+     * hacia arriba. Con los mismos tiempos que la hora del seguimiento.
+     *
+     * @return array{from: int, to: int}
+     */
+    public static function minutes(Restaurant $restaurant, float $km): array
+    {
+        $ride = self::rideMinutes($km, self::KM_PER_HOUR);
+        $round = fn (float $minutes): int => (int) ceil($minutes / 5) * 5;
+
+        return [
+            'from' => $round($restaurant->estimatedPreparationMinimumMinutes() + $ride),
+            'to' => $round($restaurant->estimatedDeliveryMinutes() + self::PICKUP_MINUTES + $ride * 1.5 + self::MARGIN_MINUTES),
+        ];
+    }
+
+    private static function rideMinutes(float $km, int $speed): float
+    {
+        return $km * self::ROAD_FACTOR / $speed * 60;
+    }
 
     /**
      * Null cuando no se puede decir algo honesto: nadie aceptó, no hay
@@ -60,7 +83,7 @@ class OrderArrival
             $km += Geometry::distanceKm(...$stops[$i - 1], ...$stops[$i]);
         }
         $speed = $order->courier?->vehicle === Vehicle::Bicycle->value ? self::BICYCLE_KM_PER_HOUR : self::KM_PER_HOUR;
-        $ride = $km * self::ROAD_FACTOR / $speed * 60;
+        $ride = self::rideMinutes($km, $speed);
         $to = $latest->copy()->addSeconds((int) round(($ride * 1.5 + self::MARGIN_MINUTES) * 60));
 
         return $to->isPast() ? null : [

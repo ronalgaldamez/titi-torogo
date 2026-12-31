@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Las direcciones guardadas del cliente.
@@ -88,14 +89,22 @@ class AddressController extends Controller
         $user = $request->user();
 
         // Sobre la relacion: la direccion de otro responde 404.
-        $model = $user->addresses()->findOrFail($address);
+        $model = DB::transaction(function () use ($user, $address, $request): Address {
+            $model = $user->addresses()->lockForUpdate()->findOrFail($address);
+            $version = $request->validated('expected_address_version');
+            $changed = $version !== null && $version !== $model->deliveryVersion();
 
-        DB::transaction(function () use ($user, $model, $request): void {
             $model->label = $request->validated('label');
             $model->address = $request->validated('address');
             $model->reference = $request->validated('reference');
             $model->latitude = $request->validated('latitude');
             $model->longitude = $request->validated('longitude');
+            // Si ya está igual, es un reintento al que no le llegó la respuesta.
+            if ($changed && $model->isDirty()) {
+                throw ValidationException::withMessages([
+                    'expected_address_version' => 'La dirección cambió. Revisá dónde querés recibir el pedido antes de confirmar.',
+                ]);
+            }
             $model->save();
 
             // Si pidieron marcarla, se marca. Si no pidieron nada, se deja
@@ -104,6 +113,8 @@ class AddressController extends Controller
             if ($request->validated('is_default') === true) {
                 $this->makeDefault($user, $model);
             }
+
+            return $model;
         });
 
         return response()->json([
