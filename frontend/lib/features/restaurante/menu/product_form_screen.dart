@@ -8,6 +8,7 @@ import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/web_layout.dart';
 import '../../../core/money.dart';
 import '../../../models/menu_category.dart';
 import '../../../models/product.dart';
@@ -406,13 +407,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     return PopScope(
       canPop: !disabled,
       child: Scaffold(
-        appBar: AppBar(),
+        appBar: formBar(context),
         body: SafeArea(
           top: false,
           child: Form(
             key: _formKey,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              padding:
+                  formSides(context) +
+                  EdgeInsets.only(top: isWide(context) ? 24 : 0, bottom: 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

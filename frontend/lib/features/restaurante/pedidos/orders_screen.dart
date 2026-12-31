@@ -9,11 +9,13 @@ import '../../../core/notifications.dart';
 import '../../../core/realtime.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/web_layout.dart';
 import '../../../models/order.dart';
 import '../../../models/order_item.dart';
 import '../../../models/restaurant.dart';
 import '../../cliente/pedido/order_presentation.dart';
 import '../../shared/brand_widgets.dart';
+import '../local_web.dart';
 import 'order_details.dart';
 import 'restaurant_order_repository.dart';
 import 'restaurant_history_screen.dart';
@@ -27,13 +29,21 @@ import 'restaurant_history_screen.dart';
 /// avisa por el canal de tiempo real del restaurante (ver core/realtime.dart).
 /// La consulta periódica recupera los avisos perdidos mientras la app está abierta.
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({this.restaurant, this.onStatus, super.key});
+  const OrdersScreen({
+    this.restaurant,
+    this.onStatus,
+    this.onNewOrders,
+    super.key,
+  });
 
   /// Lo último que cargó «Mi local». Null = todavía no se sabe.
   final Restaurant? restaurant;
 
   /// Lleva a «Mi local», donde se abre y se cierra.
   final VoidCallback? onStatus;
+
+  /// Cuántos esperan respuesta, cada vez que se cargan.
+  final ValueChanged<int>? onNewOrders;
 
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
@@ -175,6 +185,7 @@ class _OrdersScreenState extends State<OrdersScreen>
         _error = null;
         _offline = false;
       });
+      widget.onNewOrders?.call(_inStage(0).length);
 
       // El id del restaurante viene en la misma respuesta, asi que recien
       // ahora se puede escuchar el canal de la cocina.
@@ -362,74 +373,158 @@ class _OrdersScreenState extends State<OrdersScreen>
     ];
   }
 
+  void _openHistory() => Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(builder: (_) => const RestaurantHistoryScreen()),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       bottom: false,
       child: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          children: [
-            Row(
+        child: isWide(context) ? _wide() : _narrow(),
+      ),
+    ),
+  );
+
+  /// En computadora se ven las tres etapas a la vez, cada una con su scroll.
+  Widget _wide() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      LocalHeader(
+        title: 'Pedidos',
+        actions: [
+          if (_offline) _offlineLine,
+          LocalButton(
+            icon: AppIcons.history,
+            label: 'Historial',
+            onPressed: _openHistory,
+          ),
+        ],
+      ),
+      Expanded(
+        child: _loading || _error != null
+            ? ListView(primary: false, children: _list(_stage))
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(32, 0, 32, 32),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 16,
+                  children: [
+                    for (var stage = 0; stage < 3; stage++)
+                      Expanded(child: _column(stage)),
+                  ],
+                ),
+              ),
+      ),
+    ],
+  );
+
+  Widget _column(int stage) => Container(
+    key: ValueKey('orders-column-$stage'),
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: const Color(0xFFF6F6F7),
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 9,
+            children: [
+              Text(
+                _stages[stage],
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (_inStage(stage).isNotEmpty)
+                CountBadge(
+                  _inStage(stage).length,
+                  color: stage == 0 ? AppTheme.coralDeep : AppTheme.ink,
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            key: PageStorageKey('orders-column-$stage'),
+            primary: false,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            children: _list(stage),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _narrow() => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Pedidos',
-                        style: TextStyle(
-                          fontSize: 28,
-                          letterSpacing: -.7,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      _status(),
-                    ],
+                const Text(
+                  'Pedidos',
+                  style: TextStyle(
+                    fontSize: 28,
+                    letterSpacing: -.7,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Historial de pedidos',
-                  icon: const Icon(AppIcons.history),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppTheme.fill,
-                    foregroundColor: AppTheme.ink,
-                    fixedSize: const Size.square(48),
-                  ),
-                  onPressed: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const RestaurantHistoryScreen(),
-                    ),
-                  ),
-                ),
+                _status(),
               ],
             ),
-            const SizedBox(height: 12),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                spacing: 8,
-                children: [
-                  for (var index = 0; index < 3; index++)
-                    FilterPill(
-                      key: ValueKey('restaurant-stage-$index'),
-                      label: _stages[index],
-                      count: _inStage(index).length,
-                      urgent: index == 0 && _inStage(0).isNotEmpty,
-                      selected: _stage == index,
-                      onTap: () => setState(() => _stage = index),
-                    ),
-                ],
-              ),
+          ),
+          IconButton(
+            tooltip: 'Historial de pedidos',
+            icon: const Icon(AppIcons.history),
+            style: IconButton.styleFrom(
+              backgroundColor: AppTheme.fill,
+              foregroundColor: AppTheme.ink,
+              fixedSize: const Size.square(48),
             ),
-            const SizedBox(height: 16),
-            ..._list(),
+            onPressed: _openHistory,
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: 8,
+          children: [
+            for (var index = 0; index < 3; index++)
+              FilterPill(
+                key: ValueKey('restaurant-stage-$index'),
+                label: _stages[index],
+                count: _inStage(index).length,
+                urgent: index == 0 && _inStage(0).isNotEmpty,
+                selected: _stage == index,
+                onTap: () => setState(() => _stage = index),
+              ),
           ],
         ),
       ),
-    ),
+      const SizedBox(height: 16),
+      ..._list(_stage),
+    ],
+  );
+
+  static const _offlineLine = StatusLine(
+    color: AppTheme.coralDeep,
+    text: 'Sin conexión: pueden faltar pedidos',
   );
 
   Widget _status() {
@@ -437,10 +532,7 @@ class _OrdersScreenState extends State<OrdersScreen>
     if (_offline) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 8),
-        child: _StatusLine(
-          color: AppTheme.coralDeep,
-          text: 'Sin conexión: pueden faltar pedidos',
-        ),
+        child: _offlineLine,
       );
     }
     if (restaurant == null) return const SizedBox.shrink();
@@ -453,20 +545,7 @@ class _OrdersScreenState extends State<OrdersScreen>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Flexible(
-              child: !restaurant.isOpen
-                  ? const _StatusLine(
-                      color: AppTheme.coralDeep,
-                      text: 'Cerrado: no te llegan pedidos',
-                    )
-                  : _StatusLine(
-                      color: restaurant.isBusy
-                          ? AppTheme.brandYellow
-                          : AppTheme.success,
-                      text:
-                          '${restaurant.isBusy ? 'Muy ocupado' : 'Abierto'} · ${restaurant.preparationTimeLabel}',
-                    ),
-            ),
+            Flexible(child: LocalStatus(restaurant)),
             const Icon(
               AppIcons.chevronRight,
               size: 20,
@@ -478,7 +557,7 @@ class _OrdersScreenState extends State<OrdersScreen>
     );
   }
 
-  List<Widget> _list() {
+  List<Widget> _list(int stage) {
     if (_loading) {
       return const [
         Padding(
@@ -500,7 +579,7 @@ class _OrdersScreenState extends State<OrdersScreen>
         ),
       ];
     }
-    final orders = _inStage(_stage);
+    final orders = _inStage(stage);
     if (orders.isEmpty) {
       return [
         EmptyNotice(
@@ -509,8 +588,8 @@ class _OrdersScreenState extends State<OrdersScreen>
             'No hay pedidos nuevos',
             'No hay nada en la cocina',
             'No hay pedidos listos',
-          ][_stage],
-          message: _stage == 0
+          ][stage],
+          message: stage == 0
               ? 'Cuando entre uno, te avisamos aquí.'
               : 'Los pedidos aparecen aquí cuando los vas avanzando.',
         ),
@@ -528,27 +607,6 @@ class _OrdersScreenState extends State<OrdersScreen>
         ),
     ];
   }
-}
-
-class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.color, required this.text});
-  final Color color;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(Icons.circle, size: 9, color: color),
-      const SizedBox(width: 6),
-      Flexible(
-        child: Text(
-          text,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
-      ),
-    ],
-  );
 }
 
 /// Una tarjeta de pedido, con lo que el restaurante necesita para trabajarlo.
@@ -733,20 +791,25 @@ class _OrderCard extends StatelessWidget {
                 if (action != null || saving)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: MediaQuery.textScalerOf(context).scale(10) > 15
-                        // Con letra muy grande no caben uno al lado del otro.
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 10,
-                            children: [main, ?reject],
-                          )
-                        : Row(
-                            spacing: 10,
-                            children: [
-                              ?reject,
-                              Expanded(child: main),
-                            ],
-                          ),
+                    child: LayoutBuilder(
+                      builder: (context, box) =>
+                          // Con letra muy grande, o en una columna angosta, no
+                          // caben uno al lado del otro.
+                          MediaQuery.textScalerOf(context).scale(10) > 15 ||
+                              box.maxWidth < 240
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 10,
+                              children: [main, ?reject],
+                            )
+                          : Row(
+                              spacing: 10,
+                              children: [
+                                ?reject,
+                                Expanded(child: main),
+                              ],
+                            ),
+                    ),
                   ),
                 OrderDetails(
                   order: order,

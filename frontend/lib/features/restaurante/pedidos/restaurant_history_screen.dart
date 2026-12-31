@@ -5,6 +5,7 @@ import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/web_layout.dart';
 import '../../../models/order.dart';
 import '../../cliente/pedido/order_presentation.dart';
 import '../../shared/brand_widgets.dart';
@@ -70,7 +71,8 @@ class _RestaurantHistoryScreenState extends State<RestaurantHistoryScreen> {
     final history = _history;
     final ready = !_loading && _error == null && history != null;
     return Scaffold(
-      appBar: AppBar(
+      appBar: formBar(
+        context,
         actions: [
           IconButton(
             tooltip: 'Actualizar historial',
@@ -86,7 +88,9 @@ class _RestaurantHistoryScreenState extends State<RestaurantHistoryScreen> {
           child: ListView(
             key: ValueKey('history-list-$_status-$_period-${history?.page}'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            padding:
+                formSides(context) +
+                EdgeInsets.only(top: isWide(context) ? 24 : 0, bottom: 24),
             children: [
               const Text(
                 'Historial',
