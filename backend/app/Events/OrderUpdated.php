@@ -27,13 +27,7 @@ use Illuminate\Queue\SerializesModels;
  * El canal compartido de motorizados recibe CouriersUpdated: solo el id.
  * El pedido completo nunca se publica en ese canal.
  *
- * POR QUE ShouldBroadcastNow Y NO ShouldBroadcast
- *
- * ShouldBroadcast ENCOLA el aviso. Hoy NO hay ningun worker de colas corriendo
- * (el docker-compose no levanta ninguno), asi que ese aviso se quedaria en la
- * cola de Redis para siempre y pareceria que Reverb esta roto. Con Now, el
- * aviso sale en el momento. El dia que montemos el worker, se cambia esta
- * interfaz por ShouldBroadcast y listo.
+ * ShouldBroadcastNow: sale en el momento, para no esperar la cola.
  *
  * Los avisos solo identifican el pedido; la API valida el acceso actual al detalle.
  */
