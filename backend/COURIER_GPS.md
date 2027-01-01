@@ -34,6 +34,10 @@ motorista, sin tabla ni historial de movimientos. Los pedidos cerrados no la
 devuelven; después de una reasignación no se lee la posición del motorista anterior.
 Las respuestas del cliente usan `private, no-store`.
 
+El pedido guarda además la hora de la última señal (`courier_seen_at`), sin
+coordenadas. Si el motorista que lo lleva pasa 5 minutos sin darla, el panel
+muestra una alerta. Nada se cancela ni se reasigna solo.
+
 ## Disponibilidad para pedidos nuevos
 
 `PATCH /api/courier/presence` requiere cuenta de motorista activa y disponible,

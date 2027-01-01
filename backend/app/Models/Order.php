@@ -40,6 +40,9 @@ class Order extends Model
      */
     public const COURIER_WAIT_SECONDS = [150, 300, 600];
 
+    /** Minutos sin señal del motorista que lleva el pedido antes de avisar en el panel. */
+    public const COURIER_SILENT_MINUTES = 5;
+
     protected $hidden = ['pickup_pin', 'delivery_pin'];
 
     protected static function booted(): void
@@ -58,6 +61,10 @@ class Order extends Model
                 $order->courier_wait_step = 0;
             } else {
                 $order->courier_wait_since ??= now();
+            }
+            // Un motorista recién puesto tiene sus minutos completos para dar señal.
+            if ($order->isDirty('courier_id')) {
+                $order->courier_seen_at = $order->courier_id === null ? null : now();
             }
         });
     }
@@ -109,6 +116,7 @@ class Order extends Model
             'accepted_at' => 'datetime',
             'acceptance_expires_at' => 'datetime',
             'courier_wait_since' => 'datetime',
+            'courier_seen_at' => 'datetime',
             'ready_at' => 'datetime',
             'picked_up_at' => 'datetime',
             'delivered_at' => 'datetime',
@@ -142,6 +150,14 @@ class Order extends Model
     {
         return $this->courier_id !== null
             && in_array($this->status, [OrderStatus::Ready, OrderStatus::PickedUp], true);
+    }
+
+    /** Los que lleva un motorista que dejó de mandar su ubicación. */
+    public function scopeWithSilentCourier(Builder $query): void
+    {
+        $query->whereNotNull('courier_id')
+            ->whereIn('status', [OrderStatus::Ready->value, OrderStatus::PickedUp->value])
+            ->where('courier_seen_at', '<=', now()->subMinutes(self::COURIER_SILENT_MINUTES));
     }
 
     /**
