@@ -147,7 +147,10 @@ class _AddressFormScreenState extends State<AddressFormScreen>
     final before = _place;
     setState(() => _locating = true);
 
-    final Place place = await LocationService().current(ask: ask);
+    final Place place = await LocationService().current(
+      ask: ask,
+      precise: true,
+    );
 
     if (!mounted) {
       return;
@@ -673,7 +676,13 @@ class _LocationCard extends StatelessWidget {
 
     final _LocationState state = _state;
 
+    // Se puede guardar, pero el pin quizá no está en la puerta.
+    final bool unsure =
+        state == _LocationState.good &&
+        (place.accuracyMeters ?? 0) > Place.doorMeters;
+
     final accent = switch (state) {
+      _ when unsure => AppTheme.warning,
       _LocationState.good => AppTheme.success,
       _LocationState.outside => AppTheme.coralDeep,
       _ => AppTheme.warning,
@@ -697,6 +706,9 @@ class _LocationCard extends StatelessWidget {
     };
 
     final String message = switch (state) {
+      _ when unsure =>
+        'El GPS puede fallar unos ${place.accuracyMeters!.round()} m. '
+            'Revisá en el mapa que el punto quede en tu puerta.',
       _LocationState.good =>
         'Esta dirección usará la ubicación indicada abajo. Si estás creando una nueva, marcá en el mapa la puerta donde la vas a recibir.',
       _LocationState.approximate =>
