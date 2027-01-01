@@ -29,6 +29,7 @@ import 'categories_screen.dart';
 import 'home_repository.dart';
 import 'local_screen.dart';
 import 'offers_screen.dart';
+import 'widgets/home_banner.dart';
 import 'widgets/home_sections.dart';
 import 'widgets/iphone_hint.dart';
 import 'widgets/local_section.dart';
@@ -546,6 +547,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Padding(
                   padding: side.copyWith(top: AppSpacing.md),
                   child: _LocationNotice(place: _place, onPick: _pickPlace),
+                ),
+              if (data.banner case final banner? when browsing)
+                Padding(
+                  padding: side.copyWith(top: 20),
+                  child: HomeBannerCard(
+                    banner: banner,
+                    onTap: () => _openRestaurant(banner.restaurant),
+                  ),
                 ),
               if (offers.isNotEmpty) ...[
                 const SizedBox(height: 28),
