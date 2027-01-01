@@ -30,8 +30,11 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
   final _map = MapController();
   bool _locating = false;
 
-  /// Movió el mapa mientras se buscaba su ubicación: manda lo que puso.
-  bool _dragged = false;
+  /// El error de la última lectura del GPS. null = el punto lo puso la persona.
+  double? _error;
+
+  /// La búsqueda que vale. Mover el mapa la cambia: manda lo que puso la persona.
+  int _search = 0;
 
   /// Donde se puso el mapa solo, sin que la persona lo moviera.
   late LatLng _from;
@@ -49,7 +52,15 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
       final moved =
           event.source == MapEventSource.onDrag ||
           event.source == MapEventSource.keyboard;
-      if (moved) _dragged = true;
+      if (moved) {
+        _search++;
+        if (_locating || _error != null) {
+          setState(() {
+            _locating = false;
+            _error = null;
+          });
+        }
+      }
       if (!_chosen &&
           moved &&
           const Distance()(event.camera.center, _from) > 15) {
@@ -70,17 +81,22 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
   }
 
   Future<void> _goToMe() async {
-    _dragged = false;
-    setState(() => _locating = true);
-    final place = await LocationService().current();
-    if (!mounted) return;
+    final search = ++_search;
     setState(() {
-      _locating = false;
-      if (place.isReal && !_dragged) _startAt(place);
+      _locating = true;
+      _error = null;
     });
-    if (_dragged) return;
+    final place = await LocationService().current(
+      precise: true,
+      onReading: (reading) {
+        if (search == _search) _show(reading);
+      },
+    );
+    if (!mounted || search != _search) return;
+    setState(() => _locating = false);
     if (place.isReal) {
-      _map.move(_from, 17);
+      // Si hubo lecturas, la mejor ya está en el mapa.
+      if (_error == null) _show(place);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -88,6 +104,32 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
         ),
       );
     }
+  }
+
+  /// Lleva el pin a esa lectura.
+  void _show(Place place) {
+    if (!mounted) return;
+    // Solo la primera acerca el mapa: después manda el zoom de la persona.
+    final zoom = _error == null ? 18.0 : _map.camera.zoom;
+    setState(() {
+      _startAt(place);
+      _error = place.accuracyMeters;
+    });
+    _map.move(_from, zoom);
+  }
+
+  String get _hint {
+    if (_locating) {
+      return _error == null || _error! > Place.preciseMeters
+          ? 'Buscando tu punto exacto…'
+          : 'Buscando tu punto exacto… (±${_error!.round()} m)';
+    }
+    if ((_error ?? 0) > Place.preciseMeters) {
+      return 'Tu ubicación es aproximada. Mové el mapa hasta tu puerta.';
+    }
+    return (_error ?? 0) > Place.doorMeters
+        ? 'El GPS puede fallar unos ${_error!.round()} m. Mové el mapa hasta que el pin quede en tu puerta.'
+        : 'Mové el mapa hasta que el pin quede en tu puerta.';
   }
 
   void _use() {
@@ -144,10 +186,16 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                   onPressed: _locating ? null : _goToMe,
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.white,
+                    disabledBackgroundColor: Colors.white,
                     foregroundColor: AppTheme.ink,
                     fixedSize: const Size.square(48),
                   ),
-                  icon: const Icon(AppIcons.myLocation),
+                  icon: _locating
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(AppIcons.myLocation),
                 ),
               ),
             ],
@@ -159,10 +207,10 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                const Text(
-                  'Mové el mapa hasta que el pin quede en tu puerta.',
+                Text(
+                  _hint,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppTheme.inkMuted),
+                  style: const TextStyle(color: AppTheme.inkMuted),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(

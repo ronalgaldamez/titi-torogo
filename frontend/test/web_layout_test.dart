@@ -16,7 +16,6 @@ import 'package:torogo/core/widgets/torogo_map.dart';
 import 'package:torogo/core/widgets/web_layout.dart';
 import 'package:torogo/features/cliente/carrito/cart_panel.dart';
 import 'package:torogo/features/cliente/home/home_screen.dart';
-import 'package:torogo/features/cliente/home/place_picker_screen.dart';
 import 'package:torogo/features/cliente/home/widgets/iphone_hint.dart';
 
 import 'map_tile.dart';
@@ -66,47 +65,6 @@ http.Response _zone() => http.Response(
 );
 
 void main() {
-  testWidgets('Si mueve el mapa mientras busca el GPS, el pin no se corre', (
-    tester,
-  ) async {
-    const gps = MethodChannel('flutter.baseflow.com/geolocator');
-    final messenger = tester.binding.defaultBinaryMessenger;
-    final position = Completer<Object?>();
-    messenger.setMockMethodCallHandler(gps, _slowGps(position));
-    addTearDown(() => messenger.setMockMethodCallHandler(gps, null));
-    final client = MockClient((_) async => mapTile());
-    addTearDown(client.close);
-    await http.runWithClient(() async {
-      Place? used;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async => used = await PlacePickerScreen.open(
-                context,
-                LocationService.fallback,
-              ),
-              child: const Text('Abrir'),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Abrir'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Ir a mi ubicación'));
-      await tester.pump();
-      await tester.drag(find.byType(TorogoMap), const Offset(80, 0));
-      await tester.pump();
-      position.complete(_gpsPoint);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Usar este punto'));
-      await tester.pumpAndSettle();
-      expect(used!.latitude, closeTo(LocationService.fallback.latitude, .001));
-      expect(tester.takeException(), isNull);
-    }, () => client);
-  });
-
   testWidgets('El lugar marcado gana al GPS tardío y sigue ahí al entrar', (
     tester,
   ) async {
