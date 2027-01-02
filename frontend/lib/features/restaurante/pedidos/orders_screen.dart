@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/app_icons.dart';
 import '../../../core/auth_storage.dart';
 import '../../../core/notifications.dart';
+import '../../../core/order_sound.dart';
 import '../../../core/realtime.dart';
 import '../../../core/session.dart';
 import '../../../core/theme.dart';
@@ -103,7 +105,9 @@ class _OrdersScreenState extends State<OrdersScreen>
     WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
     _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      // En la computadora la ventana puede estar detrás de otra: se sigue mirando.
+      if (kIsWeb ||
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
         unawaited(_load(silent: true));
       }
     });
@@ -122,6 +126,7 @@ class _OrdersScreenState extends State<OrdersScreen>
     _refreshTimer?.cancel();
     _liveSub?.cancel();
     _connectedSub?.cancel();
+    OrderSound.instance.ring(false);
 
     // Cerrar la escucha NO es opcional: si no, el telefono quedaria suscrito al
     // canal del restaurante y el backend seguiria mandando eventos a una
@@ -186,6 +191,7 @@ class _OrdersScreenState extends State<OrdersScreen>
         _offline = false;
       });
       widget.onNewOrders?.call(_inStage(0).length);
+      OrderSound.instance.ring(_inStage(0).isNotEmpty);
 
       // El id del restaurante viene en la misma respuesta, asi que recien
       // ahora se puede escuchar el canal de la cocina.
@@ -194,6 +200,13 @@ class _OrdersScreenState extends State<OrdersScreen>
     } on ApiException catch (error) {
       if (!mounted) {
         return;
+      }
+
+      // Sin conexión no se puede aceptar ni saber si ya venció: se calla.
+      OrderSound.instance.ring(false);
+      // La sesión venció con el local abierto: que alguien vuelva a entrar.
+      if (error.statusCode == 401 && widget.restaurant?.isOpen != false) {
+        OrderSound.instance.ringUntilTouch();
       }
 
       // Si la que fallo fue una recarga silenciosa, se deja lo que ya estaba.
@@ -403,6 +416,7 @@ class _OrdersScreenState extends State<OrdersScreen>
           ),
         ],
       ),
+      _soundNotice(const EdgeInsets.fromLTRB(32, 0, 32, 16)),
       Expanded(
         child: _loading || _error != null
             ? ListView(primary: false, children: _list(_stage))
@@ -500,6 +514,7 @@ class _OrdersScreenState extends State<OrdersScreen>
         ],
       ),
       const SizedBox(height: 12),
+      _soundNotice(const EdgeInsets.only(bottom: 12)),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
@@ -520,6 +535,20 @@ class _OrdersScreenState extends State<OrdersScreen>
       const SizedBox(height: 16),
       ..._list(_stage),
     ],
+  );
+
+  /// Al recargar la página, el navegador la deja muda hasta el primer toque.
+  Widget _soundNotice(EdgeInsets padding) => ValueListenableBuilder<bool>(
+    valueListenable: OrderSound.instance.blocked,
+    builder: (context, blocked, _) => blocked
+        ? Padding(
+            padding: padding,
+            child: const StatusLine(
+              color: AppTheme.coralDeep,
+              text: 'Sin sonido: tocá la pantalla para que suenen los pedidos',
+            ),
+          )
+        : const SizedBox.shrink(),
   );
 
   static const _offlineLine = StatusLine(
