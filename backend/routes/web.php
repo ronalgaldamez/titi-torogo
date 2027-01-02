@@ -34,6 +34,7 @@ Route::get('/', [LandingController::class, 'index'])->name('landing');
 Route::get('/pedir', [LandingController::class, 'order'])->name('web.order');
 Route::get('/informacion/{document}', [LandingController::class, 'legal'])
     ->whereIn('document', ['privacidad', 'terminos', 'cookies', 'eliminar-cuenta'])->name('landing.legal');
+Route::get('/web/banner', [LandingController::class, 'banner'])->name('banner.image');
 Route::get('/web/imagenes/{slot}', [LandingController::class, 'image'])->whereIn('slot', array_keys(config('landing.images')))->name('landing.image');
 
 Route::prefix('admin')->group(function (): void {
@@ -169,6 +170,8 @@ Route::prefix('admin')->group(function (): void {
 
         Route::get('/configuracion', [SettingsController::class, 'index'])
             ->name('admin.settings.index');
+        Route::put('/configuracion/banner', [SettingsController::class, 'updateBanner'])
+            ->middleware('throttle:30,1')->name('admin.settings.banner');
         Route::post('/configuracion/{zone}', [SettingsController::class, 'update'])
             ->name('admin.settings.update');
     });

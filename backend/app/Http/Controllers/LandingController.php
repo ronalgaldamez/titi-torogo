@@ -66,6 +66,18 @@ class LandingController extends Controller
         return view('landing.legal', compact('policy', 'content', 'document'));
     }
 
+    /** La foto del banner del Inicio. Es una sola: la dirección cambia con ?v=. */
+    public function banner(): StreamedResponse
+    {
+        $path = LandingPage::banner()->images['photo'] ?? null;
+        abort_unless($path && Storage::disk('public')->exists($path), 404);
+
+        return Storage::disk('public')->response($path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=31536000, immutable',
+        ]);
+    }
+
     public function image(Request $request, string $slot): StreamedResponse
     {
         abort_unless(array_key_exists($slot, config('landing.images')), 404);

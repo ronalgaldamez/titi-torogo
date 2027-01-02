@@ -28,6 +28,12 @@ class LandingPage extends Model
         return static::where('slug', 'home')->first() ?? new static(['slug' => 'home']);
     }
 
+    /** El banner del Inicio de la app: content trae title, restaurant_id e is_active; images, photo. */
+    public static function banner(): self
+    {
+        return static::where('slug', 'banner')->first() ?? (new static)->forceFill(['slug' => 'banner']);
+    }
+
     public function texts(): array
     {
         $defaults = static::defaults();

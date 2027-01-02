@@ -4,9 +4,16 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryZone;
+use App\Models\LandingPage;
+use App\Models\Restaurant;
 use App\Support\Money;
+use App\Support\WebPhoto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -45,6 +52,8 @@ class SettingsController extends Controller
 
         return view('admin.settings.index', [
             'zones' => $zones,
+            'banner' => LandingPage::banner(),
+            'restaurants' => Restaurant::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'totalToCustomer' => $zones->mapWithKeys(fn (DeliveryZone $zone): array => [
                 $zone->id => Money::add($zone->courier_fee, $zone->platform_fee),
             ]),
@@ -83,5 +92,55 @@ class SettingsController extends Controller
                 '($'.$zone->courier_fee.' para el motorizado y $'.$zone->platform_fee.' para ToroGo). '.
                 'Los pedidos ya hechos no cambian.',
             );
+    }
+
+    /**
+     * PUT /admin/configuracion/banner
+     */
+    public function updateBanner(Request $request): RedirectResponse
+    {
+        $banner = LandingPage::banner();
+        $old = $banner->images['photo'] ?? null;
+        $data = $request->validate(
+            [
+                'title' => ['required', 'string', 'max:60'],
+                'restaurant_id' => ['required', 'integer', Rule::exists('restaurants', 'id')->where('is_active', true)],
+                'photo' => [$old === null ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072', 'dimensions:max_width=3000,max_height=3000'],
+                'is_active' => ['required', 'boolean'],
+            ],
+            [
+                'title.required' => 'Escribí el título del banner.',
+                'title.max' => 'El título puede tener hasta 60 letras.',
+                'restaurant_id.*' => 'Elegí el restaurante que se abre al tocarlo.',
+                'photo.required' => 'Elegí la foto del banner.',
+                'photo.dimensions' => 'La foto no puede superar 3000 × 3000 píxeles.',
+                'photo.*' => 'Usá una foto JPG, PNG o WebP de hasta 3 MB.',
+            ],
+        );
+
+        $path = $old;
+        if ($request->hasFile('photo')) {
+            $photo = WebPhoto::shrink($request->file('photo')->get(), 1200);
+            $path = 'banner/'.Str::random(40).'.webp';
+            if ($photo === null || ! Storage::disk('public')->put($path, $photo)) {
+                throw ValidationException::withMessages(['photo' => 'No se pudo guardar la foto. Probá con otra.']);
+            }
+        }
+
+        $banner->content = [
+            'title' => $data['title'],
+            'restaurant_id' => (int) $data['restaurant_id'],
+            'is_active' => (bool) $data['is_active'],
+        ];
+        $banner->images = ['photo' => $path];
+        $banner->save();
+        if ($old !== null && $old !== $path) {
+            Storage::disk('public')->delete($old);
+        }
+
+        return redirect()->route('admin.settings.index')->with(
+            'status',
+            $data['is_active'] ? 'Banner guardado. Ya se ve en el Inicio mientras el restaurante esté abierto.' : 'Banner guardado y apagado.',
+        );
     }
 }

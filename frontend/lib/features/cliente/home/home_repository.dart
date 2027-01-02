@@ -7,6 +7,9 @@ import '../../../models/product.dart';
 /// Un plato en oferta y el local que lo vende.
 typedef HomeOffer = ({Restaurant restaurant, Product product});
 
+/// La foto con título que se pone desde el panel, y el local que abre.
+typedef HomeBanner = ({Restaurant restaurant, String title, String imageUrl});
+
 /// Todo lo que necesita la pantalla del Home de una sola vez.
 class HomeData {
   const HomeData({
@@ -14,7 +17,10 @@ class HomeData {
     required this.restaurants,
     this.categories = const [],
     this.offers = const [],
+    this.banner,
   });
+
+  final HomeBanner? banner;
 
   /// Las vigentes al cargar, de mayor a menor descuento.
   final List<HomeOffer> offers;
@@ -58,7 +64,17 @@ class HomeRepository {
         .toList();
     final byId = {for (final r in restaurants) r.id: r};
 
+    final banner = json['banner'] as Map<String, dynamic>?;
+    final bannerPlace = byId[banner?['restaurant_id']];
+
     return HomeData(
+      banner: banner == null || bannerPlace == null
+          ? null
+          : (
+              restaurant: bannerPlace,
+              title: banner['title'] as String,
+              imageUrl: banner['image_url'] as String,
+            ),
       offers: [
         for (final offer in json['offers'] as List<dynamic>? ?? [])
           if (byId[offer['restaurant_id']] case final restaurant?)

@@ -6,8 +6,9 @@
 
     <div>
         <h1 class="text-2xl font-extrabold">Configuración</h1>
-        <p class="mt-1 text-sm text-navy/60">Las tarifas de envío y la comisión de ToroGo.</p>
+        <p class="mt-1 text-sm text-navy/60">Las tarifas de envío, la comisión de ToroGo y el banner del Inicio.</p>
     </div>
+    @if ($errors->any())<div role="alert" class="admin-notice admin-notice-error mt-6">No se guardó. {{ $errors->first() }}</div>@endif
 
     {{--
         Este aviso no es decoracion: es la diferencia entre cambiar un precio
@@ -73,6 +74,43 @@
             </form>
         </div>
     @endforeach
+
+    @php $photo = $banner->images['photo'] ?? null; @endphp
+    <form method="POST" action="{{ route('admin.settings.banner') }}" enctype="multipart/form-data" id="banner"
+          class="mt-6 max-w-xl space-y-5 rounded-2xl bg-white p-6 shadow-sm" data-confirm-title="¿Guardar el banner?" data-confirm="Si lo dejás encendido, los clientes lo verán en el Inicio de la app.">
+        @csrf @method('PUT')
+        <div>
+            <h2 class="text-lg font-bold">Banner del Inicio</h2>
+            <p class="mt-1 text-xs text-navy/60">Una foto con título, arriba en el Inicio de la app. Al tocarla se abre el restaurante. Solo se ve mientras ese restaurante está abierto.</p>
+        </div>
+        @if ($photo)
+            <img src="{{ route('banner.image', ['v' => sha1($photo)]) }}" alt="Foto actual del banner" class="h-40 w-full rounded-xl object-cover">
+        @endif
+        <div>
+            <label for="banner-photo" class="mb-1 block text-sm font-semibold">{{ $photo ? 'Cambiar la foto' : 'Foto' }}</label>
+            <input id="banner-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" @required(! $photo) aria-describedby="banner-photo-help" class="block w-full rounded-xl border border-navy/20 p-3 text-sm">
+            <p id="banner-photo-help" class="mt-1 text-xs text-navy/60">Horizontal, el doble de ancho que de alto (1200 × 600). JPG, PNG o WebP de hasta 3 MB.</p>
+            @error('photo')<p class="mt-1 text-xs font-medium text-coral">{{ $message }}</p>@enderror
+        </div>
+        <div>
+            <label for="banner-title" class="mb-1 block text-sm font-semibold">Título</label>
+            <input id="banner-title" name="title" required maxlength="60" placeholder="Ej: Hoy pupusas a 2x1" value="{{ old('title', $banner->content['title'] ?? '') }}" class="w-full rounded-xl border border-navy/15 px-4 py-2.5">
+            @error('title')<p class="mt-1 text-xs font-medium text-coral">{{ $message }}</p>@enderror
+        </div>
+        <div>
+            <label for="banner-restaurant" class="mb-1 block text-sm font-semibold">Restaurante que se abre</label>
+            <select id="banner-restaurant" name="restaurant_id" required class="w-full rounded-xl border border-navy/15 bg-white px-4 py-2.5">
+                <option value="">Elegí…</option>
+                @foreach ($restaurants as $restaurant)
+                    <option value="{{ $restaurant->id }}" @selected((int) old('restaurant_id', $banner->content['restaurant_id'] ?? 0) === $restaurant->id)>{{ $restaurant->name }}</option>
+                @endforeach
+            </select>
+            @error('restaurant_id')<p class="mt-1 text-xs font-medium text-coral">{{ $message }}</p>@enderror
+        </div>
+        <input type="hidden" name="is_active" value="0">
+        <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $banner->content['is_active'] ?? true))> Mostrarlo en el Inicio</label>
+        <button type="submit" class="rounded-xl bg-teal px-6 py-2.5 font-bold text-white transition hover:bg-teal-deep">Guardar banner</button>
+    </form>
 
     {{--
         Lo que NO se edita aca, dicho de frente. Si no se explicara, alguien

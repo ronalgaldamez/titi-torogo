@@ -16,6 +16,7 @@ import 'package:torogo/features/cliente/home/categories_screen.dart';
 import 'package:torogo/features/cliente/home/home_repository.dart';
 import 'package:torogo/features/cliente/home/home_screen.dart';
 import 'package:torogo/features/cliente/home/offers_screen.dart';
+import 'package:torogo/features/cliente/home/widgets/home_banner.dart';
 import 'package:torogo/features/cliente/home/widgets/home_sections.dart';
 import 'package:torogo/features/cliente/home/widgets/local_section.dart';
 import 'package:torogo/features/cliente/home/widgets/offer_card.dart';
@@ -86,6 +87,7 @@ void main() {
   late List<String> asked;
   late bool localOpen;
   late List<Map<String, dynamic>> offers;
+  Map<String, dynamic>? banner;
   late Set<int> locals;
   Completer<void>? slowMenu;
   late ProviderContainer container;
@@ -96,6 +98,7 @@ void main() {
     ordersFail = false;
     localOpen = true;
     offers = [];
+    banner = null;
     locals = {};
     slowMenu = null;
     asked = [];
@@ -218,6 +221,7 @@ void main() {
           {'id': 2, 'name': 'Pizza'},
         ],
         'offers': offers,
+        'banner': banner,
         'restaurants': [
           _place(1, 'Local 1', local: locals.contains(1)),
           _place(2, 'Local 2', local: locals.contains(2)),
@@ -314,6 +318,51 @@ void main() {
       from(20, 2),
     ]);
     expect(shown.map((o) => o.product.id), [1, 2, 3, 20]);
+  });
+
+  testWidgets('El banner abre su local, y sin banner no queda hueco', (
+    tester,
+  ) async {
+    final client = server();
+    await http.runWithClient(() async {
+      await open(tester, signedIn: false);
+      expect(find.byType(HomeBannerCard), findsNothing);
+      await close(tester);
+
+      banner = {
+        'restaurant_id': 1,
+        'title': 'Hoy pupusas a 2x1 en todos los combos de la casa hasta las 8',
+        'image_url': 'http://localhost/web/banner',
+      };
+      await open(tester, signedIn: false, textScale: 2);
+      expect(tester.takeException(), isNull, reason: 'con letra grande crece');
+      final semantics = tester.ensureSemantics();
+      expect(
+        tester.getSemantics(find.text(banner!['title'] as String)),
+        isSemantics(
+          label: '${banner!['title']}\nLocal 1',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      semantics.dispose();
+      await tester.enterText(find.byType(TextField).first, 'Local');
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeBannerCard), findsNothing);
+      await tester.enterText(find.byType(TextField).first, '');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(HomeBannerCard));
+      await tester.pumpAndSettle();
+      expect(asked.any((url) => url.contains('/restaurants/1?')), isTrue);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+
+      // De un local que no vino en la lista no se muestra.
+      banner!['restaurant_id'] = 99;
+      await open(tester, signedIn: false);
+      expect(find.byType(HomeBannerCard), findsNothing);
+      await close(tester);
+    }, () => client);
   });
 
   testWidgets('«Ofertas de hoy» sale solo si hay, y sin las que vencieron', (

@@ -11,6 +11,7 @@ use App\Http\Resources\MenuCategoryResource;
 use App\Http\Resources\ProductResource;
 use App\Http\Resources\RestaurantResource;
 use App\Models\DeliveryZone;
+use App\Models\LandingPage;
 use App\Models\MenuCategory;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -87,6 +88,7 @@ class RestaurantController extends Controller
         return response()->json([
             'zone' => new DeliveryZoneResource($zone),
             'restaurants' => RestaurantResource::collection($restaurants),
+            'banner' => $this->banner($restaurants->where('is_open', true)),
             'offers' => $this->offers($restaurants->where('is_open', true)),
             'food_categories' => RestaurantCategoryResource::collection(
                 RestaurantCategory::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(),
@@ -162,6 +164,27 @@ class RestaurantController extends Controller
             'categories' => MenuCategoryResource::collection($categories),
             'top_product_ids' => $this->topProductIds($model, $categories),
         ]);
+    }
+
+    /**
+     * El banner del Inicio, solo si su restaurante está en la lista y abierto.
+     *
+     * @param  Collection<int, Restaurant>  $restaurants
+     * @return array{restaurant_id: int, title: string, image_url: string}|null
+     */
+    private function banner(Collection $restaurants): ?array
+    {
+        $banner = LandingPage::banner();
+        $content = $banner->content;
+        if (! ($content['is_active'] ?? false) || ! $restaurants->contains('id', $content['restaurant_id'])) {
+            return null;
+        }
+
+        return [
+            'restaurant_id' => $content['restaurant_id'],
+            'title' => $content['title'],
+            'image_url' => route('banner.image', ['v' => sha1($banner->images['photo'])]),
+        ];
     }
 
     /**
