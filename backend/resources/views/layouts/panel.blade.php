@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @if (request()->routeIs('admin.dashboard'))
-        {{-- Se recarga para mostrar la alerta de pedidos sin motorista. Para a las 8 horas: cada recarga mantiene viva la sesión. --}}
+        {{-- Se recarga para mostrar las alertas de pedidos sin motorista o con uno sin señal. Para a las 8 horas: cada recarga mantiene viva la sesión. --}}
         @php $since = request()->integer('auto') ?: now()->timestamp; @endphp
         @if (now()->timestamp - $since < 8 * 3600)
             <meta http-equiv="refresh" content="60;url={{ route('admin.dashboard', ['auto' => $since]) }}">
@@ -34,6 +34,7 @@
         $currentSection = collect($sections)->first(fn ($section) => request()->routeIs($section[0]));
         $openReports = \App\Models\OrderReport::whereNull('resolved_at')->count();
         $withoutCourier = \App\Models\Order::where('courier_wait_step', '>=', 2)->orderBy('courier_wait_since')->pluck('id');
+        $silentCourier = \App\Models\Order::withSilentCourier()->orderBy('courier_seen_at')->get(['id', 'status', 'courier_seen_at']);
         $backupResult = \App\Models\Backup::whereIn('status', ['succeeded', 'failed'])->latest('id')->first();
     @endphp
     <button type="button" class="admin-menu-shade" data-menu-close aria-label="Cerrar menú" hidden></button>
@@ -79,6 +80,9 @@
             @endif
             @foreach ($withoutCourier as $orderId)
                 <div role="alert" class="admin-notice admin-notice-error">El pedido #{{ $orderId }} está listo y sin motorista desde hace más de 5 minutos. <a class="underline" href="{{ route('admin.orders.show', $orderId) }}">Asignar o cancelar</a>.</div>
+            @endforeach
+            @foreach ($silentCourier as $silent)
+                <div role="alert" class="admin-notice admin-notice-error">El motorista del pedido #{{ $silent->id }} no manda su ubicación desde el {{ $silent->courier_seen_at->format('d/m, h:i A') }}. Puede estar sin internet o bajo techo. {{ $silent->status === \App\Enums\OrderStatus::PickedUp ? 'Ya recogió la comida.' : 'Todavía no recoge la comida.' }} <a class="underline" href="{{ route('admin.orders.show', $silent->id) }}">Ver pedido o cambiar motorista</a>.</div>
             @endforeach
             @if ($openReports > 0 && ! request()->routeIs('admin.reports.*'))
                 <div role="alert" class="admin-notice admin-notice-error">{{ $openReports === 1 ? 'Hay 1 reporte sin revisar.' : "Hay {$openReports} reportes sin revisar." }} <a class="underline" href="{{ route('admin.reports.index') }}">Ver reportes</a>.</div>

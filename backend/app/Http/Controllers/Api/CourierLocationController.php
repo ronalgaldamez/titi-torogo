@@ -57,6 +57,7 @@ class CourierLocationController extends Controller
                 'captured_at' => $captured->toISOString(),
                 'received_at' => now()->toIso8601String(),
             ], now()->addMinutes(2));
+            DB::table('orders')->where('id', $model->id)->update(['courier_seen_at' => now()]);
 
             return response()->json(['accepted' => true]);
         });
